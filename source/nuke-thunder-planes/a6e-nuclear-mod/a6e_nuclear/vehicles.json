@@ -1,0 +1,13 @@
+[
+  {
+    "id": "mod_a6e_nuclear_a6e_tram",
+    "base": "nt_a_6e_tram",
+    "displayName": "A-6E TRAM 核弹型",
+    "rank": 7,
+    "battleRating": 10.7,
+    "research": 210000,
+    "silver": 580000,
+    "nativeFile": "native/nt_a_6e_tram.blk",
+    "techTreeFolderWith": "a_6e_tram"
+  }
+]

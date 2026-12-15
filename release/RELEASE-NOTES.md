@@ -1,0 +1,115 @@
+# Release Notes — 2026-12-15
+
+## 版本
+
+- 名称：Nuclear Escalation Offline 发布包（WOP 0.9.6 / client 2.61.0.11）
+- 发布日期：2026-12-15
+- 当前安装基线：GUI `6a219089...`，ACES `1e9c17c0...`
+- 当前 WOP GUI 最后补丁：`nuclear-loadouts-f16cm-f105d-f111f-gui@1.0.2`
+- 当前 WOP ACES 最后补丁：`nuclear-loadouts-f16cm-f105d-f111f-aces@1.0.0`
+
+## 本版重点
+
+### 1. 新核弹挂载（独立补丁，不覆盖 F-16A 补丁）
+
+- F-16CM（`f_16c_block_50`）、F-16CM PoBIT（`f_16c_block_52_aesa`）：
+  B61 5kt / 30kt / 400kt，机腹中线 slot 5。
+- F-105D（`f-105d`）：B28 1.45Mt，机腹中线 slot 3。
+- F-111F（`f_111f`）：B28 1.45Mt，内侧翼下 slot 3。
+- ACES 增加挂点预设与标准挂载文件；GUI 增加标准行、组件与 custom_presets。
+- B28 复用现成 `us_b28` 弹体（1450kt）；B61 复用现有 5/30/400kt 弹体。
+- 阶段：B61 5kt 阶段 1、30kt 阶段 2、400kt/B28 阶段 3。
+
+### 2. AI 第 3 条命 / 自定义空战 AI 无限补位
+
+- 原因：原生 `changeUnit` 受任务级 `maxRespawns` 限制；空战历史 AI lineup 只有 1 架，
+  自定义房间有限重生数还会让后端提前 `departed`。
+- 修复：核战包装器 + GUI `battle.nut` 强制任务级 `maxRespawns=-2`；后端自定义空战 AI
+  无视房间重生次数、无限复用 lineup；核战逻辑保留。
+- 玩家自定义房间的重生总次数仍由 WOP/`customSettings` 校验。
+
+### 3. 玩家同一架飞机重复复活
+
+- `slotbarwidget.nut` 离线复活界面改为以 `offlineCombat.canSpawn` 为准，不再被原生
+  “已使用乘员”预置的 `isSelectable=false` 卡住。
+- 任务级 `maxRespawns=-2` 同时解除原生玩家重生次数限制；后端对核战/自定义房间不再要求
+  同机备份。
+- 自定义房间玩家房间重生次数仍生效。
+
+### 4. 紧急修复：GUI 1.0.0 → 1.0.1
+
+- 16:19 实机测试发现：GUI 1.0.0 的 B28 行在 `sum_weapons` 用 `removeBlock` 删除
+  `bombguns_us_b61_5kt`，但该键是 DataBlock **参数**，导致仍引用不存在的 B61 组件。
+- `f-105d` 加载 B28 时在 `initUnitWeapons.nut:178` 抛 Squirrel 异常，商店/科技树空军
+  页显示异常（截图显示成地面载具），游戏随后退出；不是存档损坏。
+- 1.0.1：改为 `removeParam`；并修复 F-16A 400kt 行的同类残留。
+- 旧 1.0.0 从 WOP 启用列表移除并标记 BROKEN；发布包只含 1.0.2。
+
+## 验证状态
+
+- 已做：静态/脚本校验、WOP dry-run、成员级对比、日志定位；GUI 1.0.1/1.0.2 已安装；最新为 1.0.2。
+- **待实机复测**（16:19 测试因上述 bug 中断，尚未重新进入完整测试）：
+  - 科技树空军页正常、无 Squirrel 异常；
+  - F-16CM/PoBIT 的 B61 5/30/400kt、F-105D/F-111F 的 B28 可见可选；
+  - 核战/自定义空战 AI 第 3 次阵亡补位与无限补位；
+  - 玩家同一架飞机重复复活（核战不再弹备用载具窗口）；
+  - 标准/编辑挂载均可实际起飞投放。
+- 既有测试结论：AI 第 2 条命路径、核战基础、nt_ 借用机、Kamchatka 镜像已在前几轮验证；
+  第 3 条命和玩家同机复活在 15:22 日志中确认尚未生效，修复后待测。
+
+## 已知问题
+
+- 64 人以上空战原生崩溃（`0xC0000005 at aces.exe+0x5f8f8f`）；建议 ≤31 bots。
+- AI 不投核弹/不用核弹机；`nt_` 借用机只对玩家开放。
+- 核战地图池仅 Kamchatka、South Eastern City；Archipelago 未开放。
+- B28 仅阶段 3；标准挂载仅核弹（无 AIM-9/副油箱）。
+- 自定义空战玩家重生限制仍按房间设置；AI 补位不受限制。
+
+## 回滚
+
+安装脚本自动备份到 `backups/release-install-<时间戳>/`；使用同目录 `restore.ps1` 恢复。
+
+
+## 16:44 补充修复（entitlement 表）
+
+- F-111F/F-105D 挂 B28 出战报「无效的载具挂载预设」/「无效的自定义挂载位置」：
+  新挂载未加入 `weapon-entitlements.json`。已补 F-16A 自定义 B61、F-16CM/PoBIT B61、
+  F-105D/F-111F B28 的 presets/slots；后端 `validate()` 测试全通过。
+- 新版 `weapon-entitlements.json` SHA256 `03949bbebb9f3af9d627fdec4b659dc50bbcc2710d55783e63b709719e07cb1d`；已写入运行目录；需重启游戏生效。
+
+
+## 16:53 GUI 1.0.2：核战备用载具窗口
+
+- 16:40 日志：F-15EX 阵亡后复活界面加载 `RespawnSpareWnd`，要求备用载具。
+- 原因：`backups.nut requiresSpare()` 只排除 `customRoom`，未排除 `nuclearEscalation`。
+- 修复：`requiresSpare()` 排除核战；GUI 1.0.2。自定义房间行为不变。
+- 当前 GUI `6a219089...`；补丁 `nuclear-loadouts-f16cm-f105d-f111f-gui@1.0.2`。
+- 需重启游戏；与 entitlement 修复一起生效。
+
+
+## 17:40 附加：核弹/武器挂载工具 1.0.0
+
+- 新增便携 GUI 工具 `payload/tools/NuclearLoadoutTool/`，不是游戏补丁，不改变当前安装哈希。
+- 支持任意现有武器模板（核弹/常规炸弹/火箭导弹/挂架容器/吊舱）、多挂点组合、克隆生成新武器变体（如 B28 → 300kt）。
+- 自动生成 ACES/GUI 补丁与 entitlement 更新，支持备份/安装/回滚；安装时检测运行中的游戏。
+- 工具说明：`payload/docs/TOOL-nuclear-loadout-tool.md`。
+- 当前 GUI/ACES/entitlement 仍为 `6a219089...` / `1e9c17c0...` / `03949bbe...`；游戏运行中未执行安装测试。
+
+
+## 18:10 工具更新：NuclearLoadoutTool 1.1.0
+
+- 全武器目录：新增副油箱、助推器/挂载、鱼雷、水雷；共 8 类约 2600 个武器文件。
+- 武器模板继承：目标预设 trigger/bullets/external/separate/machLimit 取现有武器模板；节点/发射器取目标槽位 donor；支持极端组合（P-47D 挂 AIM-9L）。
+- 高级配置：每挂点可覆盖 trigger/emitter/ShowNodes/bullets/external/separate/machLimit；展开无 donor 槽位。
+- SQLite 缓存：机型/武器/槽位/1789 模板；ACES/GUI 变化自动失效；预建缓存约 112s；发布包附带预热缓存。
+- 验证：P-47D AIM-9L+B28 安装→回滚成功，哈希恢复；F-15E 四类混装与变体生成/校验通过；游戏内极端挂载发射行为待验证。
+
+
+## 19:05 工具 v1.2.0：武器挂载/挂载方案拆分、多绑定、F-15EX、操作指引
+
+- 界面拆成“开始/使用说明”“① 武器挂载库”“② 挂载方案”；默认打开使用说明，每页有步骤条；按钮区分保存/生成/仅自定义挂载安装。
+- 武器挂载库：独立保存武器变体（library/weapons）；一个武器挂载可绑定多个机型/多个槽位；仅部署到自定义挂载不建标准行；挂载方案可直接选用未安装的本地武器；方案保存/加载（library/loadouts）。
+- F-15EX 新版文本 BLK 格式支持；GBU-53 自定义/标准挂载生成与安装回滚验证；原生 GBU-53 数据已存在。
+- 修复回滚：备份/恢复 client-build.json、base-aces、registry/rebuild-state；解决 v1.1.x 回滚后 WOP 安装报 Installed client hash differs / base-aces 不一致。
+- v1.1.1 的“当量输入框禁用”修复已包含。
+- 当前安装状态仍为基线 `6a219089...`/`1e9c17c0...`/`03949bbe...`；新格式/自定义挂载的实机显示与发射待验证。

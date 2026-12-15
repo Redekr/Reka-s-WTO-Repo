@@ -1,0 +1,16 @@
+{
+  "patchFile": "a6e-b61-30kt-loadout-1.0.0.woppatch",
+  "patchId": "a6e-b61-30kt-loadout",
+  "patchVersion": "1.0.0",
+  "patchSHA256": "0a06ec6ba9117ca7d75f80d5bd48a29437fc2f5df4131f7b5d17576eec15e61e",
+  "archive": "gui",
+  "clientVersion": "2.61.0.11",
+  "changed": [
+    "scripts/offline/modregistry.nut"
+  ],
+  "baseGuiSHA256": "1a226804043e223037ddf423db374b9ec4823c4837c349d5cac01cd4ed6088c0",
+  "targetGuiSHA256": "5ad4ddc0fe22981f6ea389e652277a54e2cfc26d01d98bebe4d838c14f80bed9",
+  "modregistryPreimageSHA1": "3d9071bd154e6c5565ce9fdcc47d6cdfee39be08",
+  "modregistryTargetSHA1": "1f922df67ca4dfe7c754247d009b8fd39f1b621d",
+  "status": "dry-run and temp-apply verified on current GUI; not installed; not added to WOP-PatchLoader state"
+}

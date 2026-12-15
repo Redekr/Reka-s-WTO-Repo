@@ -1,0 +1,13 @@
+[
+  {
+    "id": "mod_b52h_nuclear_b52h",
+    "base": "nt_b_52h",
+    "displayName": "B-52H 核弹型",
+    "rank": 6,
+    "battleRating": 11.3,
+    "research": 260000,
+    "silver": 720000,
+    "nativeFile": "native/nt_b_52h.blk",
+    "techTreeFolderWith": "b_52h"
+  }
+]

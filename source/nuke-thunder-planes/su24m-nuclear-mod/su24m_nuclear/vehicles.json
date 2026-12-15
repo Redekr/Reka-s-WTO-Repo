@@ -1,0 +1,13 @@
+[
+  {
+    "id": "mod_su24m_nuclear_su24m",
+    "base": "nt_su_24m",
+    "displayName": "Su-24M 核弹型",
+    "rank": 7,
+    "battleRating": 10.3,
+    "research": 260000,
+    "silver": 720000,
+    "nativeFile": "native/nt_su_24m.blk",
+    "techTreeFolderWith": "su_24m"
+  }
+]

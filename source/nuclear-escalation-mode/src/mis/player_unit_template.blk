@@ -1,0 +1,2953 @@
+"selected_tag":t = ""
+"bin_dump_file":t = ""
+"mission_settings" {
+  "player" {
+    "army":i = 1
+  }
+  "player_teamB" {
+    "army":i = 2
+  }
+  "mission" {
+    "level":t = "levels/guadalcanal.bin"
+    "type":t = "domination"
+    "environment":t = "Evening"
+    "weather":t = "clear"
+    "restoreType":t = "attempts"
+    "optionalTakeOff":b = false
+  }
+  "atmosphere" {
+    "pressure":r = 760
+    "temperature":r = 0
+  }
+  "spectator_points" {
+  }
+}
+"imports" {
+}
+"triggers" {
+  "isCategory":b = true
+  "is_enabled":b = true
+}
+"mission_objectives" {
+  "isCategory":b = true
+  "is_enabled":b = true
+}
+"variables" {
+}
+"dialogs" {
+}
+"airfields" {
+}
+"effects" {
+}
+"units" {
+  "armada" {
+    "name":t = "t1_player01"
+    "tm":m = [[1, 0, 0] [0, 1, 0] [0, 0, 1] [0, 1000, 0]]
+    "unit_class":t = "dummy_plane"
+    "closed_waypoints":b = false
+    "isShipSpline":b = false
+    "shipTurnRadius":r = 100
+    "weapons":t = ""
+    "bullets0":t = ""
+    "bullets1":t = ""
+    "bullets2":t = ""
+    "bullets3":t = ""
+    "bulletsCount0":i = 0
+    "bulletsCount1":i = 0
+    "bulletsCount2":i = 0
+    "bulletsCount3":i = 0
+    "crewSkillK":r = 0
+    "applyAllMods":b = false
+    "props" {
+      "army":i = 2
+      "count":i = 1
+      "free_distance":r = 70
+      "floating_distance":r = 50
+      "minimum_distance_to_earth":r = 20
+      "altLimit":r = 6000
+      "attack_type":t = "fire_at_will"
+      "skill":i = 4
+      "player":b = true
+      "plane" {
+        "wing_formation":t = "Diamond"
+        "row_distances":r = 3
+        "col_distances":r = 3
+        "super_formation":t = "Diamond"
+        "super_row_distances":r = 1.5
+        "super_col_distances":r = 1.5
+        "ai_skill":t = "NORMAL"
+        "task":t = "FLY_WAYPOINT"
+      }
+    }
+    "way" {
+    }
+  }
+  "armada" {
+    "name":t = "t1_player02"
+    "tm":m = [[1, 0, 0] [0, 1, 0] [0, 0, 1] [1, 1000, 0]]
+    "unit_class":t = "dummy_plane"
+    "closed_waypoints":b = false
+    "isShipSpline":b = false
+    "shipTurnRadius":r = 100
+    "weapons":t = ""
+    "bullets0":t = ""
+    "bullets1":t = ""
+    "bullets2":t = ""
+    "bullets3":t = ""
+    "bulletsCount0":i = 0
+    "bulletsCount1":i = 0
+    "bulletsCount2":i = 0
+    "bulletsCount3":i = 0
+    "crewSkillK":r = 0
+    "applyAllMods":b = false
+    "props" {
+      "army":i = 2
+      "count":i = 1
+      "free_distance":r = 70
+      "floating_distance":r = 50
+      "minimum_distance_to_earth":r = 20
+      "altLimit":r = 6000
+      "attack_type":t = "fire_at_will"
+      "skill":i = 4
+      "player":b = true
+      "plane" {
+        "wing_formation":t = "Diamond"
+        "row_distances":r = 3
+        "col_distances":r = 3
+        "super_formation":t = "Diamond"
+        "super_row_distances":r = 1.5
+        "super_col_distances":r = 1.5
+        "ai_skill":t = "NORMAL"
+        "task":t = "FLY_WAYPOINT"
+      }
+    }
+    "way" {
+    }
+  }
+  "armada" {
+    "name":t = "t1_player03"
+    "tm":m = [[1, 0, 0] [0, 1, 0] [0, 0, 1] [2, 1000, 0]]
+    "unit_class":t = "dummy_plane"
+    "closed_waypoints":b = false
+    "isShipSpline":b = false
+    "shipTurnRadius":r = 100
+    "weapons":t = ""
+    "bullets0":t = ""
+    "bullets1":t = ""
+    "bullets2":t = ""
+    "bullets3":t = ""
+    "bulletsCount0":i = 0
+    "bulletsCount1":i = 0
+    "bulletsCount2":i = 0
+    "bulletsCount3":i = 0
+    "crewSkillK":r = 0
+    "applyAllMods":b = false
+    "props" {
+      "army":i = 2
+      "count":i = 1
+      "free_distance":r = 70
+      "floating_distance":r = 50
+      "minimum_distance_to_earth":r = 20
+      "altLimit":r = 6000
+      "attack_type":t = "fire_at_will"
+      "skill":i = 4
+      "player":b = true
+      "plane" {
+        "wing_formation":t = "Diamond"
+        "row_distances":r = 3
+        "col_distances":r = 3
+        "super_formation":t = "Diamond"
+        "super_row_distances":r = 1.5
+        "super_col_distances":r = 1.5
+        "ai_skill":t = "NORMAL"
+        "task":t = "FLY_WAYPOINT"
+      }
+    }
+    "way" {
+    }
+  }
+  "armada" {
+    "name":t = "t1_player04"
+    "tm":m = [[1, 0, 0] [0, 1, 0] [0, 0, 1] [3, 1000, 0]]
+    "unit_class":t = "dummy_plane"
+    "closed_waypoints":b = false
+    "isShipSpline":b = false
+    "shipTurnRadius":r = 100
+    "weapons":t = ""
+    "bullets0":t = ""
+    "bullets1":t = ""
+    "bullets2":t = ""
+    "bullets3":t = ""
+    "bulletsCount0":i = 0
+    "bulletsCount1":i = 0
+    "bulletsCount2":i = 0
+    "bulletsCount3":i = 0
+    "crewSkillK":r = 0
+    "applyAllMods":b = false
+    "props" {
+      "army":i = 2
+      "count":i = 1
+      "free_distance":r = 70
+      "floating_distance":r = 50
+      "minimum_distance_to_earth":r = 20
+      "altLimit":r = 6000
+      "attack_type":t = "fire_at_will"
+      "skill":i = 4
+      "player":b = true
+      "plane" {
+        "wing_formation":t = "Diamond"
+        "row_distances":r = 3
+        "col_distances":r = 3
+        "super_formation":t = "Diamond"
+        "super_row_distances":r = 1.5
+        "super_col_distances":r = 1.5
+        "ai_skill":t = "NORMAL"
+        "task":t = "FLY_WAYPOINT"
+      }
+    }
+    "way" {
+    }
+  }
+  "armada" {
+    "name":t = "t1_player05"
+    "tm":m = [[1, 0, 0] [0, 1, 0] [0, 0, 1] [4, 1000, 0]]
+    "unit_class":t = "dummy_plane"
+    "closed_waypoints":b = false
+    "isShipSpline":b = false
+    "shipTurnRadius":r = 100
+    "weapons":t = ""
+    "bullets0":t = ""
+    "bullets1":t = ""
+    "bullets2":t = ""
+    "bullets3":t = ""
+    "bulletsCount0":i = 0
+    "bulletsCount1":i = 0
+    "bulletsCount2":i = 0
+    "bulletsCount3":i = 0
+    "crewSkillK":r = 0
+    "applyAllMods":b = false
+    "props" {
+      "army":i = 2
+      "count":i = 1
+      "free_distance":r = 70
+      "floating_distance":r = 50
+      "minimum_distance_to_earth":r = 20
+      "altLimit":r = 6000
+      "attack_type":t = "fire_at_will"
+      "skill":i = 4
+      "player":b = true
+      "plane" {
+        "wing_formation":t = "Diamond"
+        "row_distances":r = 3
+        "col_distances":r = 3
+        "super_formation":t = "Diamond"
+        "super_row_distances":r = 1.5
+        "super_col_distances":r = 1.5
+        "ai_skill":t = "NORMAL"
+        "task":t = "FLY_WAYPOINT"
+      }
+    }
+    "way" {
+    }
+  }
+  "armada" {
+    "name":t = "t1_player06"
+    "tm":m = [[1, 0, 0] [0, 1, 0] [0, 0, 1] [5, 1000, 0]]
+    "unit_class":t = "dummy_plane"
+    "closed_waypoints":b = false
+    "isShipSpline":b = false
+    "shipTurnRadius":r = 100
+    "weapons":t = ""
+    "bullets0":t = ""
+    "bullets1":t = ""
+    "bullets2":t = ""
+    "bullets3":t = ""
+    "bulletsCount0":i = 0
+    "bulletsCount1":i = 0
+    "bulletsCount2":i = 0
+    "bulletsCount3":i = 0
+    "crewSkillK":r = 0
+    "applyAllMods":b = false
+    "props" {
+      "army":i = 2
+      "count":i = 1
+      "free_distance":r = 70
+      "floating_distance":r = 50
+      "minimum_distance_to_earth":r = 20
+      "altLimit":r = 6000
+      "attack_type":t = "fire_at_will"
+      "skill":i = 4
+      "player":b = true
+      "plane" {
+        "wing_formation":t = "Diamond"
+        "row_distances":r = 3
+        "col_distances":r = 3
+        "super_formation":t = "Diamond"
+        "super_row_distances":r = 1.5
+        "super_col_distances":r = 1.5
+        "ai_skill":t = "NORMAL"
+        "task":t = "FLY_WAYPOINT"
+      }
+    }
+    "way" {
+    }
+  }
+  "armada" {
+    "name":t = "t1_player07"
+    "tm":m = [[1, 0, 0] [0, 1, 0] [0, 0, 1] [6, 1000, 0]]
+    "unit_class":t = "dummy_plane"
+    "closed_waypoints":b = false
+    "isShipSpline":b = false
+    "shipTurnRadius":r = 100
+    "weapons":t = ""
+    "bullets0":t = ""
+    "bullets1":t = ""
+    "bullets2":t = ""
+    "bullets3":t = ""
+    "bulletsCount0":i = 0
+    "bulletsCount1":i = 0
+    "bulletsCount2":i = 0
+    "bulletsCount3":i = 0
+    "crewSkillK":r = 0
+    "applyAllMods":b = false
+    "props" {
+      "army":i = 2
+      "count":i = 1
+      "free_distance":r = 70
+      "floating_distance":r = 50
+      "minimum_distance_to_earth":r = 20
+      "altLimit":r = 6000
+      "attack_type":t = "fire_at_will"
+      "skill":i = 4
+      "player":b = true
+      "plane" {
+        "wing_formation":t = "Diamond"
+        "row_distances":r = 3
+        "col_distances":r = 3
+        "super_formation":t = "Diamond"
+        "super_row_distances":r = 1.5
+        "super_col_distances":r = 1.5
+        "ai_skill":t = "NORMAL"
+        "task":t = "FLY_WAYPOINT"
+      }
+    }
+    "way" {
+    }
+  }
+  "armada" {
+    "name":t = "t1_player08"
+    "tm":m = [[1, 0, 0] [0, 1, 0] [0, 0, 1] [7, 1000, 0]]
+    "unit_class":t = "dummy_plane"
+    "closed_waypoints":b = false
+    "isShipSpline":b = false
+    "shipTurnRadius":r = 100
+    "weapons":t = ""
+    "bullets0":t = ""
+    "bullets1":t = ""
+    "bullets2":t = ""
+    "bullets3":t = ""
+    "bulletsCount0":i = 0
+    "bulletsCount1":i = 0
+    "bulletsCount2":i = 0
+    "bulletsCount3":i = 0
+    "crewSkillK":r = 0
+    "applyAllMods":b = false
+    "props" {
+      "army":i = 2
+      "count":i = 1
+      "free_distance":r = 70
+      "floating_distance":r = 50
+      "minimum_distance_to_earth":r = 20
+      "altLimit":r = 6000
+      "attack_type":t = "fire_at_will"
+      "skill":i = 4
+      "player":b = true
+      "plane" {
+        "wing_formation":t = "Diamond"
+        "row_distances":r = 3
+        "col_distances":r = 3
+        "super_formation":t = "Diamond"
+        "super_row_distances":r = 1.5
+        "super_col_distances":r = 1.5
+        "ai_skill":t = "NORMAL"
+        "task":t = "FLY_WAYPOINT"
+      }
+    }
+    "way" {
+    }
+  }
+  "armada" {
+    "name":t = "t1_player09"
+    "tm":m = [[1, 0, 0] [0, 1, 0] [0, 0, 1] [8, 1000, 0]]
+    "unit_class":t = "dummy_plane"
+    "closed_waypoints":b = false
+    "isShipSpline":b = false
+    "shipTurnRadius":r = 100
+    "weapons":t = ""
+    "bullets0":t = ""
+    "bullets1":t = ""
+    "bullets2":t = ""
+    "bullets3":t = ""
+    "bulletsCount0":i = 0
+    "bulletsCount1":i = 0
+    "bulletsCount2":i = 0
+    "bulletsCount3":i = 0
+    "crewSkillK":r = 0
+    "applyAllMods":b = false
+    "props" {
+      "army":i = 2
+      "count":i = 1
+      "free_distance":r = 70
+      "floating_distance":r = 50
+      "minimum_distance_to_earth":r = 20
+      "altLimit":r = 6000
+      "attack_type":t = "fire_at_will"
+      "skill":i = 4
+      "player":b = true
+      "plane" {
+        "wing_formation":t = "Diamond"
+        "row_distances":r = 3
+        "col_distances":r = 3
+        "super_formation":t = "Diamond"
+        "super_row_distances":r = 1.5
+        "super_col_distances":r = 1.5
+        "ai_skill":t = "NORMAL"
+        "task":t = "FLY_WAYPOINT"
+      }
+    }
+    "way" {
+    }
+  }
+  "armada" {
+    "name":t = "t1_player10"
+    "tm":m = [[1, 0, 0] [0, 1, 0] [0, 0, 1] [9, 1000, 0]]
+    "unit_class":t = "dummy_plane"
+    "closed_waypoints":b = false
+    "isShipSpline":b = false
+    "shipTurnRadius":r = 100
+    "weapons":t = ""
+    "bullets0":t = ""
+    "bullets1":t = ""
+    "bullets2":t = ""
+    "bullets3":t = ""
+    "bulletsCount0":i = 0
+    "bulletsCount1":i = 0
+    "bulletsCount2":i = 0
+    "bulletsCount3":i = 0
+    "crewSkillK":r = 0
+    "applyAllMods":b = false
+    "props" {
+      "army":i = 2
+      "count":i = 1
+      "free_distance":r = 70
+      "floating_distance":r = 50
+      "minimum_distance_to_earth":r = 20
+      "altLimit":r = 6000
+      "attack_type":t = "fire_at_will"
+      "skill":i = 4
+      "player":b = true
+      "plane" {
+        "wing_formation":t = "Diamond"
+        "row_distances":r = 3
+        "col_distances":r = 3
+        "super_formation":t = "Diamond"
+        "super_row_distances":r = 1.5
+        "super_col_distances":r = 1.5
+        "ai_skill":t = "NORMAL"
+        "task":t = "FLY_WAYPOINT"
+      }
+    }
+    "way" {
+    }
+  }
+  "armada" {
+    "name":t = "t1_player11"
+    "tm":m = [[1, 0, 0] [0, 1, 0] [0, 0, 1] [10, 1000, 0]]
+    "unit_class":t = "dummy_plane"
+    "closed_waypoints":b = false
+    "isShipSpline":b = false
+    "shipTurnRadius":r = 100
+    "weapons":t = ""
+    "bullets0":t = ""
+    "bullets1":t = ""
+    "bullets2":t = ""
+    "bullets3":t = ""
+    "bulletsCount0":i = 0
+    "bulletsCount1":i = 0
+    "bulletsCount2":i = 0
+    "bulletsCount3":i = 0
+    "crewSkillK":r = 0
+    "applyAllMods":b = false
+    "props" {
+      "army":i = 2
+      "count":i = 1
+      "free_distance":r = 70
+      "floating_distance":r = 50
+      "minimum_distance_to_earth":r = 20
+      "altLimit":r = 6000
+      "attack_type":t = "fire_at_will"
+      "skill":i = 4
+      "player":b = true
+      "plane" {
+        "wing_formation":t = "Diamond"
+        "row_distances":r = 3
+        "col_distances":r = 3
+        "super_formation":t = "Diamond"
+        "super_row_distances":r = 1.5
+        "super_col_distances":r = 1.5
+        "ai_skill":t = "NORMAL"
+        "task":t = "FLY_WAYPOINT"
+      }
+    }
+    "way" {
+    }
+  }
+  "armada" {
+    "name":t = "t1_player12"
+    "tm":m = [[1, 0, 0] [0, 1, 0] [0, 0, 1] [11, 1000, 0]]
+    "unit_class":t = "dummy_plane"
+    "closed_waypoints":b = false
+    "isShipSpline":b = false
+    "shipTurnRadius":r = 100
+    "weapons":t = ""
+    "bullets0":t = ""
+    "bullets1":t = ""
+    "bullets2":t = ""
+    "bullets3":t = ""
+    "bulletsCount0":i = 0
+    "bulletsCount1":i = 0
+    "bulletsCount2":i = 0
+    "bulletsCount3":i = 0
+    "crewSkillK":r = 0
+    "applyAllMods":b = false
+    "props" {
+      "army":i = 2
+      "count":i = 1
+      "free_distance":r = 70
+      "floating_distance":r = 50
+      "minimum_distance_to_earth":r = 20
+      "altLimit":r = 6000
+      "attack_type":t = "fire_at_will"
+      "skill":i = 4
+      "player":b = true
+      "plane" {
+        "wing_formation":t = "Diamond"
+        "row_distances":r = 3
+        "col_distances":r = 3
+        "super_formation":t = "Diamond"
+        "super_row_distances":r = 1.5
+        "super_col_distances":r = 1.5
+        "ai_skill":t = "NORMAL"
+        "task":t = "FLY_WAYPOINT"
+      }
+    }
+    "way" {
+    }
+  }
+  "armada" {
+    "name":t = "t1_player13"
+    "tm":m = [[1, 0, 0] [0, 1, 0] [0, 0, 1] [12, 1000, 0]]
+    "unit_class":t = "dummy_plane"
+    "closed_waypoints":b = false
+    "isShipSpline":b = false
+    "shipTurnRadius":r = 100
+    "weapons":t = ""
+    "bullets0":t = ""
+    "bullets1":t = ""
+    "bullets2":t = ""
+    "bullets3":t = ""
+    "bulletsCount0":i = 0
+    "bulletsCount1":i = 0
+    "bulletsCount2":i = 0
+    "bulletsCount3":i = 0
+    "crewSkillK":r = 0
+    "applyAllMods":b = false
+    "props" {
+      "army":i = 2
+      "count":i = 1
+      "free_distance":r = 70
+      "floating_distance":r = 50
+      "minimum_distance_to_earth":r = 20
+      "altLimit":r = 6000
+      "attack_type":t = "fire_at_will"
+      "skill":i = 4
+      "player":b = true
+      "plane" {
+        "wing_formation":t = "Diamond"
+        "row_distances":r = 3
+        "col_distances":r = 3
+        "super_formation":t = "Diamond"
+        "super_row_distances":r = 1.5
+        "super_col_distances":r = 1.5
+        "ai_skill":t = "NORMAL"
+        "task":t = "FLY_WAYPOINT"
+      }
+    }
+    "way" {
+    }
+  }
+  "armada" {
+    "name":t = "t1_player14"
+    "tm":m = [[1, 0, 0] [0, 1, 0] [0, 0, 1] [13, 1000, 0]]
+    "unit_class":t = "dummy_plane"
+    "closed_waypoints":b = false
+    "isShipSpline":b = false
+    "shipTurnRadius":r = 100
+    "weapons":t = ""
+    "bullets0":t = ""
+    "bullets1":t = ""
+    "bullets2":t = ""
+    "bullets3":t = ""
+    "bulletsCount0":i = 0
+    "bulletsCount1":i = 0
+    "bulletsCount2":i = 0
+    "bulletsCount3":i = 0
+    "crewSkillK":r = 0
+    "applyAllMods":b = false
+    "props" {
+      "army":i = 2
+      "count":i = 1
+      "free_distance":r = 70
+      "floating_distance":r = 50
+      "minimum_distance_to_earth":r = 20
+      "altLimit":r = 6000
+      "attack_type":t = "fire_at_will"
+      "skill":i = 4
+      "player":b = true
+      "plane" {
+        "wing_formation":t = "Diamond"
+        "row_distances":r = 3
+        "col_distances":r = 3
+        "super_formation":t = "Diamond"
+        "super_row_distances":r = 1.5
+        "super_col_distances":r = 1.5
+        "ai_skill":t = "NORMAL"
+        "task":t = "FLY_WAYPOINT"
+      }
+    }
+    "way" {
+    }
+  }
+  "armada" {
+    "name":t = "t1_player15"
+    "tm":m = [[1, 0, 0] [0, 1, 0] [0, 0, 1] [14, 1000, 0]]
+    "unit_class":t = "dummy_plane"
+    "closed_waypoints":b = false
+    "isShipSpline":b = false
+    "shipTurnRadius":r = 100
+    "weapons":t = ""
+    "bullets0":t = ""
+    "bullets1":t = ""
+    "bullets2":t = ""
+    "bullets3":t = ""
+    "bulletsCount0":i = 0
+    "bulletsCount1":i = 0
+    "bulletsCount2":i = 0
+    "bulletsCount3":i = 0
+    "crewSkillK":r = 0
+    "applyAllMods":b = false
+    "props" {
+      "army":i = 2
+      "count":i = 1
+      "free_distance":r = 70
+      "floating_distance":r = 50
+      "minimum_distance_to_earth":r = 20
+      "altLimit":r = 6000
+      "attack_type":t = "fire_at_will"
+      "skill":i = 4
+      "player":b = true
+      "plane" {
+        "wing_formation":t = "Diamond"
+        "row_distances":r = 3
+        "col_distances":r = 3
+        "super_formation":t = "Diamond"
+        "super_row_distances":r = 1.5
+        "super_col_distances":r = 1.5
+        "ai_skill":t = "NORMAL"
+        "task":t = "FLY_WAYPOINT"
+      }
+    }
+    "way" {
+    }
+  }
+  "armada" {
+    "name":t = "t1_player16"
+    "tm":m = [[1, 0, 0] [0, 1, 0] [0, 0, 1] [15, 1000, 0]]
+    "unit_class":t = "dummy_plane"
+    "closed_waypoints":b = false
+    "isShipSpline":b = false
+    "shipTurnRadius":r = 100
+    "weapons":t = ""
+    "bullets0":t = ""
+    "bullets1":t = ""
+    "bullets2":t = ""
+    "bullets3":t = ""
+    "bulletsCount0":i = 0
+    "bulletsCount1":i = 0
+    "bulletsCount2":i = 0
+    "bulletsCount3":i = 0
+    "crewSkillK":r = 0
+    "applyAllMods":b = false
+    "props" {
+      "army":i = 2
+      "count":i = 1
+      "free_distance":r = 70
+      "floating_distance":r = 50
+      "minimum_distance_to_earth":r = 20
+      "altLimit":r = 6000
+      "attack_type":t = "fire_at_will"
+      "skill":i = 4
+      "player":b = true
+      "plane" {
+        "wing_formation":t = "Diamond"
+        "row_distances":r = 3
+        "col_distances":r = 3
+        "super_formation":t = "Diamond"
+        "super_row_distances":r = 1.5
+        "super_col_distances":r = 1.5
+        "ai_skill":t = "NORMAL"
+        "task":t = "FLY_WAYPOINT"
+      }
+    }
+    "way" {
+    }
+  }
+  "armada" {
+    "name":t = "t1_player17"
+    "tm":m = [[1, 0, 0] [0, 1, 0] [0, 0, 1] [16, 1000, 0]]
+    "unit_class":t = "dummy_plane"
+    "closed_waypoints":b = false
+    "isShipSpline":b = false
+    "shipTurnRadius":r = 100
+    "weapons":t = ""
+    "bullets0":t = ""
+    "bullets1":t = ""
+    "bullets2":t = ""
+    "bullets3":t = ""
+    "bulletsCount0":i = 0
+    "bulletsCount1":i = 0
+    "bulletsCount2":i = 0
+    "bulletsCount3":i = 0
+    "crewSkillK":r = 0
+    "applyAllMods":b = false
+    "props" {
+      "army":i = 2
+      "count":i = 1
+      "free_distance":r = 70
+      "floating_distance":r = 50
+      "minimum_distance_to_earth":r = 20
+      "altLimit":r = 6000
+      "attack_type":t = "fire_at_will"
+      "skill":i = 4
+      "player":b = true
+      "plane" {
+        "wing_formation":t = "Diamond"
+        "row_distances":r = 3
+        "col_distances":r = 3
+        "super_formation":t = "Diamond"
+        "super_row_distances":r = 1.5
+        "super_col_distances":r = 1.5
+        "ai_skill":t = "NORMAL"
+        "task":t = "FLY_WAYPOINT"
+      }
+    }
+    "way" {
+    }
+  }
+  "armada" {
+    "name":t = "t1_player18"
+    "tm":m = [[1, 0, 0] [0, 1, 0] [0, 0, 1] [17, 1000, 0]]
+    "unit_class":t = "dummy_plane"
+    "closed_waypoints":b = false
+    "isShipSpline":b = false
+    "shipTurnRadius":r = 100
+    "weapons":t = ""
+    "bullets0":t = ""
+    "bullets1":t = ""
+    "bullets2":t = ""
+    "bullets3":t = ""
+    "bulletsCount0":i = 0
+    "bulletsCount1":i = 0
+    "bulletsCount2":i = 0
+    "bulletsCount3":i = 0
+    "crewSkillK":r = 0
+    "applyAllMods":b = false
+    "props" {
+      "army":i = 2
+      "count":i = 1
+      "free_distance":r = 70
+      "floating_distance":r = 50
+      "minimum_distance_to_earth":r = 20
+      "altLimit":r = 6000
+      "attack_type":t = "fire_at_will"
+      "skill":i = 4
+      "player":b = true
+      "plane" {
+        "wing_formation":t = "Diamond"
+        "row_distances":r = 3
+        "col_distances":r = 3
+        "super_formation":t = "Diamond"
+        "super_row_distances":r = 1.5
+        "super_col_distances":r = 1.5
+        "ai_skill":t = "NORMAL"
+        "task":t = "FLY_WAYPOINT"
+      }
+    }
+    "way" {
+    }
+  }
+  "armada" {
+    "name":t = "t1_player19"
+    "tm":m = [[1, 0, 0] [0, 1, 0] [0, 0, 1] [18, 1000, 0]]
+    "unit_class":t = "dummy_plane"
+    "closed_waypoints":b = false
+    "isShipSpline":b = false
+    "shipTurnRadius":r = 100
+    "weapons":t = ""
+    "bullets0":t = ""
+    "bullets1":t = ""
+    "bullets2":t = ""
+    "bullets3":t = ""
+    "bulletsCount0":i = 0
+    "bulletsCount1":i = 0
+    "bulletsCount2":i = 0
+    "bulletsCount3":i = 0
+    "crewSkillK":r = 0
+    "applyAllMods":b = false
+    "props" {
+      "army":i = 2
+      "count":i = 1
+      "free_distance":r = 70
+      "floating_distance":r = 50
+      "minimum_distance_to_earth":r = 20
+      "altLimit":r = 6000
+      "attack_type":t = "fire_at_will"
+      "skill":i = 4
+      "player":b = true
+      "plane" {
+        "wing_formation":t = "Diamond"
+        "row_distances":r = 3
+        "col_distances":r = 3
+        "super_formation":t = "Diamond"
+        "super_row_distances":r = 1.5
+        "super_col_distances":r = 1.5
+        "ai_skill":t = "NORMAL"
+        "task":t = "FLY_WAYPOINT"
+      }
+    }
+    "way" {
+    }
+  }
+  "armada" {
+    "name":t = "t1_player20"
+    "tm":m = [[1, 0, 0] [0, 1, 0] [0, 0, 1] [19, 1000, 0]]
+    "unit_class":t = "dummy_plane"
+    "closed_waypoints":b = false
+    "isShipSpline":b = false
+    "shipTurnRadius":r = 100
+    "weapons":t = ""
+    "bullets0":t = ""
+    "bullets1":t = ""
+    "bullets2":t = ""
+    "bullets3":t = ""
+    "bulletsCount0":i = 0
+    "bulletsCount1":i = 0
+    "bulletsCount2":i = 0
+    "bulletsCount3":i = 0
+    "crewSkillK":r = 0
+    "applyAllMods":b = false
+    "props" {
+      "army":i = 2
+      "count":i = 1
+      "free_distance":r = 70
+      "floating_distance":r = 50
+      "minimum_distance_to_earth":r = 20
+      "altLimit":r = 6000
+      "attack_type":t = "fire_at_will"
+      "skill":i = 4
+      "player":b = true
+      "plane" {
+        "wing_formation":t = "Diamond"
+        "row_distances":r = 3
+        "col_distances":r = 3
+        "super_formation":t = "Diamond"
+        "super_row_distances":r = 1.5
+        "super_col_distances":r = 1.5
+        "ai_skill":t = "NORMAL"
+        "task":t = "FLY_WAYPOINT"
+      }
+    }
+    "way" {
+    }
+  }
+  "armada" {
+    "name":t = "t1_player21"
+    "tm":m = [[1, 0, 0] [0, 1, 0] [0, 0, 1] [20, 1000, 0]]
+    "unit_class":t = "dummy_plane"
+    "closed_waypoints":b = false
+    "isShipSpline":b = false
+    "shipTurnRadius":r = 100
+    "weapons":t = ""
+    "bullets0":t = ""
+    "bullets1":t = ""
+    "bullets2":t = ""
+    "bullets3":t = ""
+    "bulletsCount0":i = 0
+    "bulletsCount1":i = 0
+    "bulletsCount2":i = 0
+    "bulletsCount3":i = 0
+    "crewSkillK":r = 0
+    "applyAllMods":b = false
+    "props" {
+      "army":i = 2
+      "count":i = 1
+      "free_distance":r = 70
+      "floating_distance":r = 50
+      "minimum_distance_to_earth":r = 20
+      "altLimit":r = 6000
+      "attack_type":t = "fire_at_will"
+      "skill":i = 4
+      "player":b = true
+      "plane" {
+        "wing_formation":t = "Diamond"
+        "row_distances":r = 3
+        "col_distances":r = 3
+        "super_formation":t = "Diamond"
+        "super_row_distances":r = 1.5
+        "super_col_distances":r = 1.5
+        "ai_skill":t = "NORMAL"
+        "task":t = "FLY_WAYPOINT"
+      }
+    }
+    "way" {
+    }
+  }
+  "armada" {
+    "name":t = "t1_player22"
+    "tm":m = [[1, 0, 0] [0, 1, 0] [0, 0, 1] [21, 1000, 0]]
+    "unit_class":t = "dummy_plane"
+    "closed_waypoints":b = false
+    "isShipSpline":b = false
+    "shipTurnRadius":r = 100
+    "weapons":t = ""
+    "bullets0":t = ""
+    "bullets1":t = ""
+    "bullets2":t = ""
+    "bullets3":t = ""
+    "bulletsCount0":i = 0
+    "bulletsCount1":i = 0
+    "bulletsCount2":i = 0
+    "bulletsCount3":i = 0
+    "crewSkillK":r = 0
+    "applyAllMods":b = false
+    "props" {
+      "army":i = 2
+      "count":i = 1
+      "free_distance":r = 70
+      "floating_distance":r = 50
+      "minimum_distance_to_earth":r = 20
+      "altLimit":r = 6000
+      "attack_type":t = "fire_at_will"
+      "skill":i = 4
+      "player":b = true
+      "plane" {
+        "wing_formation":t = "Diamond"
+        "row_distances":r = 3
+        "col_distances":r = 3
+        "super_formation":t = "Diamond"
+        "super_row_distances":r = 1.5
+        "super_col_distances":r = 1.5
+        "ai_skill":t = "NORMAL"
+        "task":t = "FLY_WAYPOINT"
+      }
+    }
+    "way" {
+    }
+  }
+  "armada" {
+    "name":t = "t1_player23"
+    "tm":m = [[1, 0, 0] [0, 1, 0] [0, 0, 1] [22, 1000, 0]]
+    "unit_class":t = "dummy_plane"
+    "closed_waypoints":b = false
+    "isShipSpline":b = false
+    "shipTurnRadius":r = 100
+    "weapons":t = ""
+    "bullets0":t = ""
+    "bullets1":t = ""
+    "bullets2":t = ""
+    "bullets3":t = ""
+    "bulletsCount0":i = 0
+    "bulletsCount1":i = 0
+    "bulletsCount2":i = 0
+    "bulletsCount3":i = 0
+    "crewSkillK":r = 0
+    "applyAllMods":b = false
+    "props" {
+      "army":i = 2
+      "count":i = 1
+      "free_distance":r = 70
+      "floating_distance":r = 50
+      "minimum_distance_to_earth":r = 20
+      "altLimit":r = 6000
+      "attack_type":t = "fire_at_will"
+      "skill":i = 4
+      "player":b = true
+      "plane" {
+        "wing_formation":t = "Diamond"
+        "row_distances":r = 3
+        "col_distances":r = 3
+        "super_formation":t = "Diamond"
+        "super_row_distances":r = 1.5
+        "super_col_distances":r = 1.5
+        "ai_skill":t = "NORMAL"
+        "task":t = "FLY_WAYPOINT"
+      }
+    }
+    "way" {
+    }
+  }
+  "armada" {
+    "name":t = "t1_player24"
+    "tm":m = [[1, 0, 0] [0, 1, 0] [0, 0, 1] [23, 1000, 0]]
+    "unit_class":t = "dummy_plane"
+    "closed_waypoints":b = false
+    "isShipSpline":b = false
+    "shipTurnRadius":r = 100
+    "weapons":t = ""
+    "bullets0":t = ""
+    "bullets1":t = ""
+    "bullets2":t = ""
+    "bullets3":t = ""
+    "bulletsCount0":i = 0
+    "bulletsCount1":i = 0
+    "bulletsCount2":i = 0
+    "bulletsCount3":i = 0
+    "crewSkillK":r = 0
+    "applyAllMods":b = false
+    "props" {
+      "army":i = 2
+      "count":i = 1
+      "free_distance":r = 70
+      "floating_distance":r = 50
+      "minimum_distance_to_earth":r = 20
+      "altLimit":r = 6000
+      "attack_type":t = "fire_at_will"
+      "skill":i = 4
+      "player":b = true
+      "plane" {
+        "wing_formation":t = "Diamond"
+        "row_distances":r = 3
+        "col_distances":r = 3
+        "super_formation":t = "Diamond"
+        "super_row_distances":r = 1.5
+        "super_col_distances":r = 1.5
+        "ai_skill":t = "NORMAL"
+        "task":t = "FLY_WAYPOINT"
+      }
+    }
+    "way" {
+    }
+  }
+  "armada" {
+    "name":t = "t1_player25"
+    "tm":m = [[1, 0, 0] [0, 1, 0] [0, 0, 1] [24, 1000, 0]]
+    "unit_class":t = "dummy_plane"
+    "closed_waypoints":b = false
+    "isShipSpline":b = false
+    "shipTurnRadius":r = 100
+    "weapons":t = ""
+    "bullets0":t = ""
+    "bullets1":t = ""
+    "bullets2":t = ""
+    "bullets3":t = ""
+    "bulletsCount0":i = 0
+    "bulletsCount1":i = 0
+    "bulletsCount2":i = 0
+    "bulletsCount3":i = 0
+    "crewSkillK":r = 0
+    "applyAllMods":b = false
+    "props" {
+      "army":i = 2
+      "count":i = 1
+      "free_distance":r = 70
+      "floating_distance":r = 50
+      "minimum_distance_to_earth":r = 20
+      "altLimit":r = 6000
+      "attack_type":t = "fire_at_will"
+      "skill":i = 4
+      "player":b = true
+      "plane" {
+        "wing_formation":t = "Diamond"
+        "row_distances":r = 3
+        "col_distances":r = 3
+        "super_formation":t = "Diamond"
+        "super_row_distances":r = 1.5
+        "super_col_distances":r = 1.5
+        "ai_skill":t = "NORMAL"
+        "task":t = "FLY_WAYPOINT"
+      }
+    }
+    "way" {
+    }
+  }
+  "armada" {
+    "name":t = "t1_player26"
+    "tm":m = [[1, 0, 0] [0, 1, 0] [0, 0, 1] [25, 1000, 0]]
+    "unit_class":t = "dummy_plane"
+    "closed_waypoints":b = false
+    "isShipSpline":b = false
+    "shipTurnRadius":r = 100
+    "weapons":t = ""
+    "bullets0":t = ""
+    "bullets1":t = ""
+    "bullets2":t = ""
+    "bullets3":t = ""
+    "bulletsCount0":i = 0
+    "bulletsCount1":i = 0
+    "bulletsCount2":i = 0
+    "bulletsCount3":i = 0
+    "crewSkillK":r = 0
+    "applyAllMods":b = false
+    "props" {
+      "army":i = 2
+      "count":i = 1
+      "free_distance":r = 70
+      "floating_distance":r = 50
+      "minimum_distance_to_earth":r = 20
+      "altLimit":r = 6000
+      "attack_type":t = "fire_at_will"
+      "skill":i = 4
+      "player":b = true
+      "plane" {
+        "wing_formation":t = "Diamond"
+        "row_distances":r = 3
+        "col_distances":r = 3
+        "super_formation":t = "Diamond"
+        "super_row_distances":r = 1.5
+        "super_col_distances":r = 1.5
+        "ai_skill":t = "NORMAL"
+        "task":t = "FLY_WAYPOINT"
+      }
+    }
+    "way" {
+    }
+  }
+  "armada" {
+    "name":t = "t1_player27"
+    "tm":m = [[1, 0, 0] [0, 1, 0] [0, 0, 1] [26, 1000, 0]]
+    "unit_class":t = "dummy_plane"
+    "closed_waypoints":b = false
+    "isShipSpline":b = false
+    "shipTurnRadius":r = 100
+    "weapons":t = ""
+    "bullets0":t = ""
+    "bullets1":t = ""
+    "bullets2":t = ""
+    "bullets3":t = ""
+    "bulletsCount0":i = 0
+    "bulletsCount1":i = 0
+    "bulletsCount2":i = 0
+    "bulletsCount3":i = 0
+    "crewSkillK":r = 0
+    "applyAllMods":b = false
+    "props" {
+      "army":i = 2
+      "count":i = 1
+      "free_distance":r = 70
+      "floating_distance":r = 50
+      "minimum_distance_to_earth":r = 20
+      "altLimit":r = 6000
+      "attack_type":t = "fire_at_will"
+      "skill":i = 4
+      "player":b = true
+      "plane" {
+        "wing_formation":t = "Diamond"
+        "row_distances":r = 3
+        "col_distances":r = 3
+        "super_formation":t = "Diamond"
+        "super_row_distances":r = 1.5
+        "super_col_distances":r = 1.5
+        "ai_skill":t = "NORMAL"
+        "task":t = "FLY_WAYPOINT"
+      }
+    }
+    "way" {
+    }
+  }
+  "armada" {
+    "name":t = "t1_player28"
+    "tm":m = [[1, 0, 0] [0, 1, 0] [0, 0, 1] [27, 1000, 0]]
+    "unit_class":t = "dummy_plane"
+    "closed_waypoints":b = false
+    "isShipSpline":b = false
+    "shipTurnRadius":r = 100
+    "weapons":t = ""
+    "bullets0":t = ""
+    "bullets1":t = ""
+    "bullets2":t = ""
+    "bullets3":t = ""
+    "bulletsCount0":i = 0
+    "bulletsCount1":i = 0
+    "bulletsCount2":i = 0
+    "bulletsCount3":i = 0
+    "crewSkillK":r = 0
+    "applyAllMods":b = false
+    "props" {
+      "army":i = 2
+      "count":i = 1
+      "free_distance":r = 70
+      "floating_distance":r = 50
+      "minimum_distance_to_earth":r = 20
+      "altLimit":r = 6000
+      "attack_type":t = "fire_at_will"
+      "skill":i = 4
+      "player":b = true
+      "plane" {
+        "wing_formation":t = "Diamond"
+        "row_distances":r = 3
+        "col_distances":r = 3
+        "super_formation":t = "Diamond"
+        "super_row_distances":r = 1.5
+        "super_col_distances":r = 1.5
+        "ai_skill":t = "NORMAL"
+        "task":t = "FLY_WAYPOINT"
+      }
+    }
+    "way" {
+    }
+  }
+  "armada" {
+    "name":t = "t1_player29"
+    "tm":m = [[1, 0, 0] [0, 1, 0] [0, 0, 1] [28, 1000, 0]]
+    "unit_class":t = "dummy_plane"
+    "closed_waypoints":b = false
+    "isShipSpline":b = false
+    "shipTurnRadius":r = 100
+    "weapons":t = ""
+    "bullets0":t = ""
+    "bullets1":t = ""
+    "bullets2":t = ""
+    "bullets3":t = ""
+    "bulletsCount0":i = 0
+    "bulletsCount1":i = 0
+    "bulletsCount2":i = 0
+    "bulletsCount3":i = 0
+    "crewSkillK":r = 0
+    "applyAllMods":b = false
+    "props" {
+      "army":i = 2
+      "count":i = 1
+      "free_distance":r = 70
+      "floating_distance":r = 50
+      "minimum_distance_to_earth":r = 20
+      "altLimit":r = 6000
+      "attack_type":t = "fire_at_will"
+      "skill":i = 4
+      "player":b = true
+      "plane" {
+        "wing_formation":t = "Diamond"
+        "row_distances":r = 3
+        "col_distances":r = 3
+        "super_formation":t = "Diamond"
+        "super_row_distances":r = 1.5
+        "super_col_distances":r = 1.5
+        "ai_skill":t = "NORMAL"
+        "task":t = "FLY_WAYPOINT"
+      }
+    }
+    "way" {
+    }
+  }
+  "armada" {
+    "name":t = "t1_player30"
+    "tm":m = [[1, 0, 0] [0, 1, 0] [0, 0, 1] [29, 1000, 0]]
+    "unit_class":t = "dummy_plane"
+    "closed_waypoints":b = false
+    "isShipSpline":b = false
+    "shipTurnRadius":r = 100
+    "weapons":t = ""
+    "bullets0":t = ""
+    "bullets1":t = ""
+    "bullets2":t = ""
+    "bullets3":t = ""
+    "bulletsCount0":i = 0
+    "bulletsCount1":i = 0
+    "bulletsCount2":i = 0
+    "bulletsCount3":i = 0
+    "crewSkillK":r = 0
+    "applyAllMods":b = false
+    "props" {
+      "army":i = 2
+      "count":i = 1
+      "free_distance":r = 70
+      "floating_distance":r = 50
+      "minimum_distance_to_earth":r = 20
+      "altLimit":r = 6000
+      "attack_type":t = "fire_at_will"
+      "skill":i = 4
+      "player":b = true
+      "plane" {
+        "wing_formation":t = "Diamond"
+        "row_distances":r = 3
+        "col_distances":r = 3
+        "super_formation":t = "Diamond"
+        "super_row_distances":r = 1.5
+        "super_col_distances":r = 1.5
+        "ai_skill":t = "NORMAL"
+        "task":t = "FLY_WAYPOINT"
+      }
+    }
+    "way" {
+    }
+  }
+  "armada" {
+    "name":t = "t1_player31"
+    "tm":m = [[1, 0, 0] [0, 1, 0] [0, 0, 1] [30, 1000, 0]]
+    "unit_class":t = "dummy_plane"
+    "closed_waypoints":b = false
+    "isShipSpline":b = false
+    "shipTurnRadius":r = 100
+    "weapons":t = ""
+    "bullets0":t = ""
+    "bullets1":t = ""
+    "bullets2":t = ""
+    "bullets3":t = ""
+    "bulletsCount0":i = 0
+    "bulletsCount1":i = 0
+    "bulletsCount2":i = 0
+    "bulletsCount3":i = 0
+    "crewSkillK":r = 0
+    "applyAllMods":b = false
+    "props" {
+      "army":i = 2
+      "count":i = 1
+      "free_distance":r = 70
+      "floating_distance":r = 50
+      "minimum_distance_to_earth":r = 20
+      "altLimit":r = 6000
+      "attack_type":t = "fire_at_will"
+      "skill":i = 4
+      "player":b = true
+      "plane" {
+        "wing_formation":t = "Diamond"
+        "row_distances":r = 3
+        "col_distances":r = 3
+        "super_formation":t = "Diamond"
+        "super_row_distances":r = 1.5
+        "super_col_distances":r = 1.5
+        "ai_skill":t = "NORMAL"
+        "task":t = "FLY_WAYPOINT"
+      }
+    }
+    "way" {
+    }
+  }
+  "armada" {
+    "name":t = "t1_player32"
+    "tm":m = [[1, 0, 0] [0, 1, 0] [0, 0, 1] [31, 1000, 0]]
+    "unit_class":t = "dummy_plane"
+    "closed_waypoints":b = false
+    "isShipSpline":b = false
+    "shipTurnRadius":r = 100
+    "weapons":t = ""
+    "bullets0":t = ""
+    "bullets1":t = ""
+    "bullets2":t = ""
+    "bullets3":t = ""
+    "bulletsCount0":i = 0
+    "bulletsCount1":i = 0
+    "bulletsCount2":i = 0
+    "bulletsCount3":i = 0
+    "crewSkillK":r = 0
+    "applyAllMods":b = false
+    "props" {
+      "army":i = 2
+      "count":i = 1
+      "free_distance":r = 70
+      "floating_distance":r = 50
+      "minimum_distance_to_earth":r = 20
+      "altLimit":r = 6000
+      "attack_type":t = "fire_at_will"
+      "skill":i = 4
+      "player":b = true
+      "plane" {
+        "wing_formation":t = "Diamond"
+        "row_distances":r = 3
+        "col_distances":r = 3
+        "super_formation":t = "Diamond"
+        "super_row_distances":r = 1.5
+        "super_col_distances":r = 1.5
+        "ai_skill":t = "NORMAL"
+        "task":t = "FLY_WAYPOINT"
+      }
+    }
+    "way" {
+    }
+  }
+  "armada" {
+    "name":t = "t2_player01"
+    "tm":m = [[1, 0, 0] [0, 1, 0] [0, 0, 1] [0, 1000, 1]]
+    "unit_class":t = "dummy_plane"
+    "closed_waypoints":b = false
+    "isShipSpline":b = false
+    "shipTurnRadius":r = 100
+    "weapons":t = ""
+    "bullets0":t = ""
+    "bullets1":t = ""
+    "bullets2":t = ""
+    "bullets3":t = ""
+    "bulletsCount0":i = 0
+    "bulletsCount1":i = 0
+    "bulletsCount2":i = 0
+    "bulletsCount3":i = 0
+    "crewSkillK":r = 0
+    "applyAllMods":b = false
+    "props" {
+      "army":i = 2
+      "count":i = 1
+      "free_distance":r = 70
+      "floating_distance":r = 50
+      "minimum_distance_to_earth":r = 20
+      "altLimit":r = 6000
+      "attack_type":t = "fire_at_will"
+      "skill":i = 4
+      "player":b = true
+      "plane" {
+        "wing_formation":t = "Diamond"
+        "row_distances":r = 3
+        "col_distances":r = 3
+        "super_formation":t = "Diamond"
+        "super_row_distances":r = 1.5
+        "super_col_distances":r = 1.5
+        "ai_skill":t = "NORMAL"
+        "task":t = "FLY_WAYPOINT"
+      }
+    }
+    "way" {
+    }
+  }
+  "armada" {
+    "name":t = "t2_player02"
+    "tm":m = [[1, 0, 0] [0, 1, 0] [0, 0, 1] [1, 1000, 1]]
+    "unit_class":t = "dummy_plane"
+    "closed_waypoints":b = false
+    "isShipSpline":b = false
+    "shipTurnRadius":r = 100
+    "weapons":t = ""
+    "bullets0":t = ""
+    "bullets1":t = ""
+    "bullets2":t = ""
+    "bullets3":t = ""
+    "bulletsCount0":i = 0
+    "bulletsCount1":i = 0
+    "bulletsCount2":i = 0
+    "bulletsCount3":i = 0
+    "crewSkillK":r = 0
+    "applyAllMods":b = false
+    "props" {
+      "army":i = 2
+      "count":i = 1
+      "free_distance":r = 70
+      "floating_distance":r = 50
+      "minimum_distance_to_earth":r = 20
+      "altLimit":r = 6000
+      "attack_type":t = "fire_at_will"
+      "skill":i = 4
+      "player":b = true
+      "plane" {
+        "wing_formation":t = "Diamond"
+        "row_distances":r = 3
+        "col_distances":r = 3
+        "super_formation":t = "Diamond"
+        "super_row_distances":r = 1.5
+        "super_col_distances":r = 1.5
+        "ai_skill":t = "NORMAL"
+        "task":t = "FLY_WAYPOINT"
+      }
+    }
+    "way" {
+    }
+  }
+  "armada" {
+    "name":t = "t2_player03"
+    "tm":m = [[1, 0, 0] [0, 1, 0] [0, 0, 1] [2, 1000, 1]]
+    "unit_class":t = "dummy_plane"
+    "closed_waypoints":b = false
+    "isShipSpline":b = false
+    "shipTurnRadius":r = 100
+    "weapons":t = ""
+    "bullets0":t = ""
+    "bullets1":t = ""
+    "bullets2":t = ""
+    "bullets3":t = ""
+    "bulletsCount0":i = 0
+    "bulletsCount1":i = 0
+    "bulletsCount2":i = 0
+    "bulletsCount3":i = 0
+    "crewSkillK":r = 0
+    "applyAllMods":b = false
+    "props" {
+      "army":i = 2
+      "count":i = 1
+      "free_distance":r = 70
+      "floating_distance":r = 50
+      "minimum_distance_to_earth":r = 20
+      "altLimit":r = 6000
+      "attack_type":t = "fire_at_will"
+      "skill":i = 4
+      "player":b = true
+      "plane" {
+        "wing_formation":t = "Diamond"
+        "row_distances":r = 3
+        "col_distances":r = 3
+        "super_formation":t = "Diamond"
+        "super_row_distances":r = 1.5
+        "super_col_distances":r = 1.5
+        "ai_skill":t = "NORMAL"
+        "task":t = "FLY_WAYPOINT"
+      }
+    }
+    "way" {
+    }
+  }
+  "armada" {
+    "name":t = "t2_player04"
+    "tm":m = [[1, 0, 0] [0, 1, 0] [0, 0, 1] [3, 1000, 1]]
+    "unit_class":t = "dummy_plane"
+    "closed_waypoints":b = false
+    "isShipSpline":b = false
+    "shipTurnRadius":r = 100
+    "weapons":t = ""
+    "bullets0":t = ""
+    "bullets1":t = ""
+    "bullets2":t = ""
+    "bullets3":t = ""
+    "bulletsCount0":i = 0
+    "bulletsCount1":i = 0
+    "bulletsCount2":i = 0
+    "bulletsCount3":i = 0
+    "crewSkillK":r = 0
+    "applyAllMods":b = false
+    "props" {
+      "army":i = 2
+      "count":i = 1
+      "free_distance":r = 70
+      "floating_distance":r = 50
+      "minimum_distance_to_earth":r = 20
+      "altLimit":r = 6000
+      "attack_type":t = "fire_at_will"
+      "skill":i = 4
+      "player":b = true
+      "plane" {
+        "wing_formation":t = "Diamond"
+        "row_distances":r = 3
+        "col_distances":r = 3
+        "super_formation":t = "Diamond"
+        "super_row_distances":r = 1.5
+        "super_col_distances":r = 1.5
+        "ai_skill":t = "NORMAL"
+        "task":t = "FLY_WAYPOINT"
+      }
+    }
+    "way" {
+    }
+  }
+  "armada" {
+    "name":t = "t2_player05"
+    "tm":m = [[1, 0, 0] [0, 1, 0] [0, 0, 1] [4, 1000, 1]]
+    "unit_class":t = "dummy_plane"
+    "closed_waypoints":b = false
+    "isShipSpline":b = false
+    "shipTurnRadius":r = 100
+    "weapons":t = ""
+    "bullets0":t = ""
+    "bullets1":t = ""
+    "bullets2":t = ""
+    "bullets3":t = ""
+    "bulletsCount0":i = 0
+    "bulletsCount1":i = 0
+    "bulletsCount2":i = 0
+    "bulletsCount3":i = 0
+    "crewSkillK":r = 0
+    "applyAllMods":b = false
+    "props" {
+      "army":i = 2
+      "count":i = 1
+      "free_distance":r = 70
+      "floating_distance":r = 50
+      "minimum_distance_to_earth":r = 20
+      "altLimit":r = 6000
+      "attack_type":t = "fire_at_will"
+      "skill":i = 4
+      "player":b = true
+      "plane" {
+        "wing_formation":t = "Diamond"
+        "row_distances":r = 3
+        "col_distances":r = 3
+        "super_formation":t = "Diamond"
+        "super_row_distances":r = 1.5
+        "super_col_distances":r = 1.5
+        "ai_skill":t = "NORMAL"
+        "task":t = "FLY_WAYPOINT"
+      }
+    }
+    "way" {
+    }
+  }
+  "armada" {
+    "name":t = "t2_player06"
+    "tm":m = [[1, 0, 0] [0, 1, 0] [0, 0, 1] [5, 1000, 1]]
+    "unit_class":t = "dummy_plane"
+    "closed_waypoints":b = false
+    "isShipSpline":b = false
+    "shipTurnRadius":r = 100
+    "weapons":t = ""
+    "bullets0":t = ""
+    "bullets1":t = ""
+    "bullets2":t = ""
+    "bullets3":t = ""
+    "bulletsCount0":i = 0
+    "bulletsCount1":i = 0
+    "bulletsCount2":i = 0
+    "bulletsCount3":i = 0
+    "crewSkillK":r = 0
+    "applyAllMods":b = false
+    "props" {
+      "army":i = 2
+      "count":i = 1
+      "free_distance":r = 70
+      "floating_distance":r = 50
+      "minimum_distance_to_earth":r = 20
+      "altLimit":r = 6000
+      "attack_type":t = "fire_at_will"
+      "skill":i = 4
+      "player":b = true
+      "plane" {
+        "wing_formation":t = "Diamond"
+        "row_distances":r = 3
+        "col_distances":r = 3
+        "super_formation":t = "Diamond"
+        "super_row_distances":r = 1.5
+        "super_col_distances":r = 1.5
+        "ai_skill":t = "NORMAL"
+        "task":t = "FLY_WAYPOINT"
+      }
+    }
+    "way" {
+    }
+  }
+  "armada" {
+    "name":t = "t2_player07"
+    "tm":m = [[1, 0, 0] [0, 1, 0] [0, 0, 1] [6, 1000, 1]]
+    "unit_class":t = "dummy_plane"
+    "closed_waypoints":b = false
+    "isShipSpline":b = false
+    "shipTurnRadius":r = 100
+    "weapons":t = ""
+    "bullets0":t = ""
+    "bullets1":t = ""
+    "bullets2":t = ""
+    "bullets3":t = ""
+    "bulletsCount0":i = 0
+    "bulletsCount1":i = 0
+    "bulletsCount2":i = 0
+    "bulletsCount3":i = 0
+    "crewSkillK":r = 0
+    "applyAllMods":b = false
+    "props" {
+      "army":i = 2
+      "count":i = 1
+      "free_distance":r = 70
+      "floating_distance":r = 50
+      "minimum_distance_to_earth":r = 20
+      "altLimit":r = 6000
+      "attack_type":t = "fire_at_will"
+      "skill":i = 4
+      "player":b = true
+      "plane" {
+        "wing_formation":t = "Diamond"
+        "row_distances":r = 3
+        "col_distances":r = 3
+        "super_formation":t = "Diamond"
+        "super_row_distances":r = 1.5
+        "super_col_distances":r = 1.5
+        "ai_skill":t = "NORMAL"
+        "task":t = "FLY_WAYPOINT"
+      }
+    }
+    "way" {
+    }
+  }
+  "armada" {
+    "name":t = "t2_player08"
+    "tm":m = [[1, 0, 0] [0, 1, 0] [0, 0, 1] [7, 1000, 1]]
+    "unit_class":t = "dummy_plane"
+    "closed_waypoints":b = false
+    "isShipSpline":b = false
+    "shipTurnRadius":r = 100
+    "weapons":t = ""
+    "bullets0":t = ""
+    "bullets1":t = ""
+    "bullets2":t = ""
+    "bullets3":t = ""
+    "bulletsCount0":i = 0
+    "bulletsCount1":i = 0
+    "bulletsCount2":i = 0
+    "bulletsCount3":i = 0
+    "crewSkillK":r = 0
+    "applyAllMods":b = false
+    "props" {
+      "army":i = 2
+      "count":i = 1
+      "free_distance":r = 70
+      "floating_distance":r = 50
+      "minimum_distance_to_earth":r = 20
+      "altLimit":r = 6000
+      "attack_type":t = "fire_at_will"
+      "skill":i = 4
+      "player":b = true
+      "plane" {
+        "wing_formation":t = "Diamond"
+        "row_distances":r = 3
+        "col_distances":r = 3
+        "super_formation":t = "Diamond"
+        "super_row_distances":r = 1.5
+        "super_col_distances":r = 1.5
+        "ai_skill":t = "NORMAL"
+        "task":t = "FLY_WAYPOINT"
+      }
+    }
+    "way" {
+    }
+  }
+  "armada" {
+    "name":t = "t2_player09"
+    "tm":m = [[1, 0, 0] [0, 1, 0] [0, 0, 1] [8, 1000, 1]]
+    "unit_class":t = "dummy_plane"
+    "closed_waypoints":b = false
+    "isShipSpline":b = false
+    "shipTurnRadius":r = 100
+    "weapons":t = ""
+    "bullets0":t = ""
+    "bullets1":t = ""
+    "bullets2":t = ""
+    "bullets3":t = ""
+    "bulletsCount0":i = 0
+    "bulletsCount1":i = 0
+    "bulletsCount2":i = 0
+    "bulletsCount3":i = 0
+    "crewSkillK":r = 0
+    "applyAllMods":b = false
+    "props" {
+      "army":i = 2
+      "count":i = 1
+      "free_distance":r = 70
+      "floating_distance":r = 50
+      "minimum_distance_to_earth":r = 20
+      "altLimit":r = 6000
+      "attack_type":t = "fire_at_will"
+      "skill":i = 4
+      "player":b = true
+      "plane" {
+        "wing_formation":t = "Diamond"
+        "row_distances":r = 3
+        "col_distances":r = 3
+        "super_formation":t = "Diamond"
+        "super_row_distances":r = 1.5
+        "super_col_distances":r = 1.5
+        "ai_skill":t = "NORMAL"
+        "task":t = "FLY_WAYPOINT"
+      }
+    }
+    "way" {
+    }
+  }
+  "armada" {
+    "name":t = "t2_player10"
+    "tm":m = [[1, 0, 0] [0, 1, 0] [0, 0, 1] [9, 1000, 1]]
+    "unit_class":t = "dummy_plane"
+    "closed_waypoints":b = false
+    "isShipSpline":b = false
+    "shipTurnRadius":r = 100
+    "weapons":t = ""
+    "bullets0":t = ""
+    "bullets1":t = ""
+    "bullets2":t = ""
+    "bullets3":t = ""
+    "bulletsCount0":i = 0
+    "bulletsCount1":i = 0
+    "bulletsCount2":i = 0
+    "bulletsCount3":i = 0
+    "crewSkillK":r = 0
+    "applyAllMods":b = false
+    "props" {
+      "army":i = 2
+      "count":i = 1
+      "free_distance":r = 70
+      "floating_distance":r = 50
+      "minimum_distance_to_earth":r = 20
+      "altLimit":r = 6000
+      "attack_type":t = "fire_at_will"
+      "skill":i = 4
+      "player":b = true
+      "plane" {
+        "wing_formation":t = "Diamond"
+        "row_distances":r = 3
+        "col_distances":r = 3
+        "super_formation":t = "Diamond"
+        "super_row_distances":r = 1.5
+        "super_col_distances":r = 1.5
+        "ai_skill":t = "NORMAL"
+        "task":t = "FLY_WAYPOINT"
+      }
+    }
+    "way" {
+    }
+  }
+  "armada" {
+    "name":t = "t2_player11"
+    "tm":m = [[1, 0, 0] [0, 1, 0] [0, 0, 1] [10, 1000, 1]]
+    "unit_class":t = "dummy_plane"
+    "closed_waypoints":b = false
+    "isShipSpline":b = false
+    "shipTurnRadius":r = 100
+    "weapons":t = ""
+    "bullets0":t = ""
+    "bullets1":t = ""
+    "bullets2":t = ""
+    "bullets3":t = ""
+    "bulletsCount0":i = 0
+    "bulletsCount1":i = 0
+    "bulletsCount2":i = 0
+    "bulletsCount3":i = 0
+    "crewSkillK":r = 0
+    "applyAllMods":b = false
+    "props" {
+      "army":i = 2
+      "count":i = 1
+      "free_distance":r = 70
+      "floating_distance":r = 50
+      "minimum_distance_to_earth":r = 20
+      "altLimit":r = 6000
+      "attack_type":t = "fire_at_will"
+      "skill":i = 4
+      "player":b = true
+      "plane" {
+        "wing_formation":t = "Diamond"
+        "row_distances":r = 3
+        "col_distances":r = 3
+        "super_formation":t = "Diamond"
+        "super_row_distances":r = 1.5
+        "super_col_distances":r = 1.5
+        "ai_skill":t = "NORMAL"
+        "task":t = "FLY_WAYPOINT"
+      }
+    }
+    "way" {
+    }
+  }
+  "armada" {
+    "name":t = "t2_player12"
+    "tm":m = [[1, 0, 0] [0, 1, 0] [0, 0, 1] [11, 1000, 1]]
+    "unit_class":t = "dummy_plane"
+    "closed_waypoints":b = false
+    "isShipSpline":b = false
+    "shipTurnRadius":r = 100
+    "weapons":t = ""
+    "bullets0":t = ""
+    "bullets1":t = ""
+    "bullets2":t = ""
+    "bullets3":t = ""
+    "bulletsCount0":i = 0
+    "bulletsCount1":i = 0
+    "bulletsCount2":i = 0
+    "bulletsCount3":i = 0
+    "crewSkillK":r = 0
+    "applyAllMods":b = false
+    "props" {
+      "army":i = 2
+      "count":i = 1
+      "free_distance":r = 70
+      "floating_distance":r = 50
+      "minimum_distance_to_earth":r = 20
+      "altLimit":r = 6000
+      "attack_type":t = "fire_at_will"
+      "skill":i = 4
+      "player":b = true
+      "plane" {
+        "wing_formation":t = "Diamond"
+        "row_distances":r = 3
+        "col_distances":r = 3
+        "super_formation":t = "Diamond"
+        "super_row_distances":r = 1.5
+        "super_col_distances":r = 1.5
+        "ai_skill":t = "NORMAL"
+        "task":t = "FLY_WAYPOINT"
+      }
+    }
+    "way" {
+    }
+  }
+  "armada" {
+    "name":t = "t2_player13"
+    "tm":m = [[1, 0, 0] [0, 1, 0] [0, 0, 1] [12, 1000, 1]]
+    "unit_class":t = "dummy_plane"
+    "closed_waypoints":b = false
+    "isShipSpline":b = false
+    "shipTurnRadius":r = 100
+    "weapons":t = ""
+    "bullets0":t = ""
+    "bullets1":t = ""
+    "bullets2":t = ""
+    "bullets3":t = ""
+    "bulletsCount0":i = 0
+    "bulletsCount1":i = 0
+    "bulletsCount2":i = 0
+    "bulletsCount3":i = 0
+    "crewSkillK":r = 0
+    "applyAllMods":b = false
+    "props" {
+      "army":i = 2
+      "count":i = 1
+      "free_distance":r = 70
+      "floating_distance":r = 50
+      "minimum_distance_to_earth":r = 20
+      "altLimit":r = 6000
+      "attack_type":t = "fire_at_will"
+      "skill":i = 4
+      "player":b = true
+      "plane" {
+        "wing_formation":t = "Diamond"
+        "row_distances":r = 3
+        "col_distances":r = 3
+        "super_formation":t = "Diamond"
+        "super_row_distances":r = 1.5
+        "super_col_distances":r = 1.5
+        "ai_skill":t = "NORMAL"
+        "task":t = "FLY_WAYPOINT"
+      }
+    }
+    "way" {
+    }
+  }
+  "armada" {
+    "name":t = "t2_player14"
+    "tm":m = [[1, 0, 0] [0, 1, 0] [0, 0, 1] [13, 1000, 1]]
+    "unit_class":t = "dummy_plane"
+    "closed_waypoints":b = false
+    "isShipSpline":b = false
+    "shipTurnRadius":r = 100
+    "weapons":t = ""
+    "bullets0":t = ""
+    "bullets1":t = ""
+    "bullets2":t = ""
+    "bullets3":t = ""
+    "bulletsCount0":i = 0
+    "bulletsCount1":i = 0
+    "bulletsCount2":i = 0
+    "bulletsCount3":i = 0
+    "crewSkillK":r = 0
+    "applyAllMods":b = false
+    "props" {
+      "army":i = 2
+      "count":i = 1
+      "free_distance":r = 70
+      "floating_distance":r = 50
+      "minimum_distance_to_earth":r = 20
+      "altLimit":r = 6000
+      "attack_type":t = "fire_at_will"
+      "skill":i = 4
+      "player":b = true
+      "plane" {
+        "wing_formation":t = "Diamond"
+        "row_distances":r = 3
+        "col_distances":r = 3
+        "super_formation":t = "Diamond"
+        "super_row_distances":r = 1.5
+        "super_col_distances":r = 1.5
+        "ai_skill":t = "NORMAL"
+        "task":t = "FLY_WAYPOINT"
+      }
+    }
+    "way" {
+    }
+  }
+  "armada" {
+    "name":t = "t2_player15"
+    "tm":m = [[1, 0, 0] [0, 1, 0] [0, 0, 1] [14, 1000, 1]]
+    "unit_class":t = "dummy_plane"
+    "closed_waypoints":b = false
+    "isShipSpline":b = false
+    "shipTurnRadius":r = 100
+    "weapons":t = ""
+    "bullets0":t = ""
+    "bullets1":t = ""
+    "bullets2":t = ""
+    "bullets3":t = ""
+    "bulletsCount0":i = 0
+    "bulletsCount1":i = 0
+    "bulletsCount2":i = 0
+    "bulletsCount3":i = 0
+    "crewSkillK":r = 0
+    "applyAllMods":b = false
+    "props" {
+      "army":i = 2
+      "count":i = 1
+      "free_distance":r = 70
+      "floating_distance":r = 50
+      "minimum_distance_to_earth":r = 20
+      "altLimit":r = 6000
+      "attack_type":t = "fire_at_will"
+      "skill":i = 4
+      "player":b = true
+      "plane" {
+        "wing_formation":t = "Diamond"
+        "row_distances":r = 3
+        "col_distances":r = 3
+        "super_formation":t = "Diamond"
+        "super_row_distances":r = 1.5
+        "super_col_distances":r = 1.5
+        "ai_skill":t = "NORMAL"
+        "task":t = "FLY_WAYPOINT"
+      }
+    }
+    "way" {
+    }
+  }
+  "armada" {
+    "name":t = "t2_player16"
+    "tm":m = [[1, 0, 0] [0, 1, 0] [0, 0, 1] [15, 1000, 1]]
+    "unit_class":t = "dummy_plane"
+    "closed_waypoints":b = false
+    "isShipSpline":b = false
+    "shipTurnRadius":r = 100
+    "weapons":t = ""
+    "bullets0":t = ""
+    "bullets1":t = ""
+    "bullets2":t = ""
+    "bullets3":t = ""
+    "bulletsCount0":i = 0
+    "bulletsCount1":i = 0
+    "bulletsCount2":i = 0
+    "bulletsCount3":i = 0
+    "crewSkillK":r = 0
+    "applyAllMods":b = false
+    "props" {
+      "army":i = 2
+      "count":i = 1
+      "free_distance":r = 70
+      "floating_distance":r = 50
+      "minimum_distance_to_earth":r = 20
+      "altLimit":r = 6000
+      "attack_type":t = "fire_at_will"
+      "skill":i = 4
+      "player":b = true
+      "plane" {
+        "wing_formation":t = "Diamond"
+        "row_distances":r = 3
+        "col_distances":r = 3
+        "super_formation":t = "Diamond"
+        "super_row_distances":r = 1.5
+        "super_col_distances":r = 1.5
+        "ai_skill":t = "NORMAL"
+        "task":t = "FLY_WAYPOINT"
+      }
+    }
+    "way" {
+    }
+  }
+  "armada" {
+    "name":t = "t2_player17"
+    "tm":m = [[1, 0, 0] [0, 1, 0] [0, 0, 1] [16, 1000, 1]]
+    "unit_class":t = "dummy_plane"
+    "closed_waypoints":b = false
+    "isShipSpline":b = false
+    "shipTurnRadius":r = 100
+    "weapons":t = ""
+    "bullets0":t = ""
+    "bullets1":t = ""
+    "bullets2":t = ""
+    "bullets3":t = ""
+    "bulletsCount0":i = 0
+    "bulletsCount1":i = 0
+    "bulletsCount2":i = 0
+    "bulletsCount3":i = 0
+    "crewSkillK":r = 0
+    "applyAllMods":b = false
+    "props" {
+      "army":i = 2
+      "count":i = 1
+      "free_distance":r = 70
+      "floating_distance":r = 50
+      "minimum_distance_to_earth":r = 20
+      "altLimit":r = 6000
+      "attack_type":t = "fire_at_will"
+      "skill":i = 4
+      "player":b = true
+      "plane" {
+        "wing_formation":t = "Diamond"
+        "row_distances":r = 3
+        "col_distances":r = 3
+        "super_formation":t = "Diamond"
+        "super_row_distances":r = 1.5
+        "super_col_distances":r = 1.5
+        "ai_skill":t = "NORMAL"
+        "task":t = "FLY_WAYPOINT"
+      }
+    }
+    "way" {
+    }
+  }
+  "armada" {
+    "name":t = "t2_player18"
+    "tm":m = [[1, 0, 0] [0, 1, 0] [0, 0, 1] [17, 1000, 1]]
+    "unit_class":t = "dummy_plane"
+    "closed_waypoints":b = false
+    "isShipSpline":b = false
+    "shipTurnRadius":r = 100
+    "weapons":t = ""
+    "bullets0":t = ""
+    "bullets1":t = ""
+    "bullets2":t = ""
+    "bullets3":t = ""
+    "bulletsCount0":i = 0
+    "bulletsCount1":i = 0
+    "bulletsCount2":i = 0
+    "bulletsCount3":i = 0
+    "crewSkillK":r = 0
+    "applyAllMods":b = false
+    "props" {
+      "army":i = 2
+      "count":i = 1
+      "free_distance":r = 70
+      "floating_distance":r = 50
+      "minimum_distance_to_earth":r = 20
+      "altLimit":r = 6000
+      "attack_type":t = "fire_at_will"
+      "skill":i = 4
+      "player":b = true
+      "plane" {
+        "wing_formation":t = "Diamond"
+        "row_distances":r = 3
+        "col_distances":r = 3
+        "super_formation":t = "Diamond"
+        "super_row_distances":r = 1.5
+        "super_col_distances":r = 1.5
+        "ai_skill":t = "NORMAL"
+        "task":t = "FLY_WAYPOINT"
+      }
+    }
+    "way" {
+    }
+  }
+  "armada" {
+    "name":t = "t2_player19"
+    "tm":m = [[1, 0, 0] [0, 1, 0] [0, 0, 1] [18, 1000, 1]]
+    "unit_class":t = "dummy_plane"
+    "closed_waypoints":b = false
+    "isShipSpline":b = false
+    "shipTurnRadius":r = 100
+    "weapons":t = ""
+    "bullets0":t = ""
+    "bullets1":t = ""
+    "bullets2":t = ""
+    "bullets3":t = ""
+    "bulletsCount0":i = 0
+    "bulletsCount1":i = 0
+    "bulletsCount2":i = 0
+    "bulletsCount3":i = 0
+    "crewSkillK":r = 0
+    "applyAllMods":b = false
+    "props" {
+      "army":i = 2
+      "count":i = 1
+      "free_distance":r = 70
+      "floating_distance":r = 50
+      "minimum_distance_to_earth":r = 20
+      "altLimit":r = 6000
+      "attack_type":t = "fire_at_will"
+      "skill":i = 4
+      "player":b = true
+      "plane" {
+        "wing_formation":t = "Diamond"
+        "row_distances":r = 3
+        "col_distances":r = 3
+        "super_formation":t = "Diamond"
+        "super_row_distances":r = 1.5
+        "super_col_distances":r = 1.5
+        "ai_skill":t = "NORMAL"
+        "task":t = "FLY_WAYPOINT"
+      }
+    }
+    "way" {
+    }
+  }
+  "armada" {
+    "name":t = "t2_player20"
+    "tm":m = [[1, 0, 0] [0, 1, 0] [0, 0, 1] [19, 1000, 1]]
+    "unit_class":t = "dummy_plane"
+    "closed_waypoints":b = false
+    "isShipSpline":b = false
+    "shipTurnRadius":r = 100
+    "weapons":t = ""
+    "bullets0":t = ""
+    "bullets1":t = ""
+    "bullets2":t = ""
+    "bullets3":t = ""
+    "bulletsCount0":i = 0
+    "bulletsCount1":i = 0
+    "bulletsCount2":i = 0
+    "bulletsCount3":i = 0
+    "crewSkillK":r = 0
+    "applyAllMods":b = false
+    "props" {
+      "army":i = 2
+      "count":i = 1
+      "free_distance":r = 70
+      "floating_distance":r = 50
+      "minimum_distance_to_earth":r = 20
+      "altLimit":r = 6000
+      "attack_type":t = "fire_at_will"
+      "skill":i = 4
+      "player":b = true
+      "plane" {
+        "wing_formation":t = "Diamond"
+        "row_distances":r = 3
+        "col_distances":r = 3
+        "super_formation":t = "Diamond"
+        "super_row_distances":r = 1.5
+        "super_col_distances":r = 1.5
+        "ai_skill":t = "NORMAL"
+        "task":t = "FLY_WAYPOINT"
+      }
+    }
+    "way" {
+    }
+  }
+  "armada" {
+    "name":t = "t2_player21"
+    "tm":m = [[1, 0, 0] [0, 1, 0] [0, 0, 1] [20, 1000, 1]]
+    "unit_class":t = "dummy_plane"
+    "closed_waypoints":b = false
+    "isShipSpline":b = false
+    "shipTurnRadius":r = 100
+    "weapons":t = ""
+    "bullets0":t = ""
+    "bullets1":t = ""
+    "bullets2":t = ""
+    "bullets3":t = ""
+    "bulletsCount0":i = 0
+    "bulletsCount1":i = 0
+    "bulletsCount2":i = 0
+    "bulletsCount3":i = 0
+    "crewSkillK":r = 0
+    "applyAllMods":b = false
+    "props" {
+      "army":i = 2
+      "count":i = 1
+      "free_distance":r = 70
+      "floating_distance":r = 50
+      "minimum_distance_to_earth":r = 20
+      "altLimit":r = 6000
+      "attack_type":t = "fire_at_will"
+      "skill":i = 4
+      "player":b = true
+      "plane" {
+        "wing_formation":t = "Diamond"
+        "row_distances":r = 3
+        "col_distances":r = 3
+        "super_formation":t = "Diamond"
+        "super_row_distances":r = 1.5
+        "super_col_distances":r = 1.5
+        "ai_skill":t = "NORMAL"
+        "task":t = "FLY_WAYPOINT"
+      }
+    }
+    "way" {
+    }
+  }
+  "armada" {
+    "name":t = "t2_player22"
+    "tm":m = [[1, 0, 0] [0, 1, 0] [0, 0, 1] [21, 1000, 1]]
+    "unit_class":t = "dummy_plane"
+    "closed_waypoints":b = false
+    "isShipSpline":b = false
+    "shipTurnRadius":r = 100
+    "weapons":t = ""
+    "bullets0":t = ""
+    "bullets1":t = ""
+    "bullets2":t = ""
+    "bullets3":t = ""
+    "bulletsCount0":i = 0
+    "bulletsCount1":i = 0
+    "bulletsCount2":i = 0
+    "bulletsCount3":i = 0
+    "crewSkillK":r = 0
+    "applyAllMods":b = false
+    "props" {
+      "army":i = 2
+      "count":i = 1
+      "free_distance":r = 70
+      "floating_distance":r = 50
+      "minimum_distance_to_earth":r = 20
+      "altLimit":r = 6000
+      "attack_type":t = "fire_at_will"
+      "skill":i = 4
+      "player":b = true
+      "plane" {
+        "wing_formation":t = "Diamond"
+        "row_distances":r = 3
+        "col_distances":r = 3
+        "super_formation":t = "Diamond"
+        "super_row_distances":r = 1.5
+        "super_col_distances":r = 1.5
+        "ai_skill":t = "NORMAL"
+        "task":t = "FLY_WAYPOINT"
+      }
+    }
+    "way" {
+    }
+  }
+  "armada" {
+    "name":t = "t2_player23"
+    "tm":m = [[1, 0, 0] [0, 1, 0] [0, 0, 1] [22, 1000, 1]]
+    "unit_class":t = "dummy_plane"
+    "closed_waypoints":b = false
+    "isShipSpline":b = false
+    "shipTurnRadius":r = 100
+    "weapons":t = ""
+    "bullets0":t = ""
+    "bullets1":t = ""
+    "bullets2":t = ""
+    "bullets3":t = ""
+    "bulletsCount0":i = 0
+    "bulletsCount1":i = 0
+    "bulletsCount2":i = 0
+    "bulletsCount3":i = 0
+    "crewSkillK":r = 0
+    "applyAllMods":b = false
+    "props" {
+      "army":i = 2
+      "count":i = 1
+      "free_distance":r = 70
+      "floating_distance":r = 50
+      "minimum_distance_to_earth":r = 20
+      "altLimit":r = 6000
+      "attack_type":t = "fire_at_will"
+      "skill":i = 4
+      "player":b = true
+      "plane" {
+        "wing_formation":t = "Diamond"
+        "row_distances":r = 3
+        "col_distances":r = 3
+        "super_formation":t = "Diamond"
+        "super_row_distances":r = 1.5
+        "super_col_distances":r = 1.5
+        "ai_skill":t = "NORMAL"
+        "task":t = "FLY_WAYPOINT"
+      }
+    }
+    "way" {
+    }
+  }
+  "armada" {
+    "name":t = "t2_player24"
+    "tm":m = [[1, 0, 0] [0, 1, 0] [0, 0, 1] [23, 1000, 1]]
+    "unit_class":t = "dummy_plane"
+    "closed_waypoints":b = false
+    "isShipSpline":b = false
+    "shipTurnRadius":r = 100
+    "weapons":t = ""
+    "bullets0":t = ""
+    "bullets1":t = ""
+    "bullets2":t = ""
+    "bullets3":t = ""
+    "bulletsCount0":i = 0
+    "bulletsCount1":i = 0
+    "bulletsCount2":i = 0
+    "bulletsCount3":i = 0
+    "crewSkillK":r = 0
+    "applyAllMods":b = false
+    "props" {
+      "army":i = 2
+      "count":i = 1
+      "free_distance":r = 70
+      "floating_distance":r = 50
+      "minimum_distance_to_earth":r = 20
+      "altLimit":r = 6000
+      "attack_type":t = "fire_at_will"
+      "skill":i = 4
+      "player":b = true
+      "plane" {
+        "wing_formation":t = "Diamond"
+        "row_distances":r = 3
+        "col_distances":r = 3
+        "super_formation":t = "Diamond"
+        "super_row_distances":r = 1.5
+        "super_col_distances":r = 1.5
+        "ai_skill":t = "NORMAL"
+        "task":t = "FLY_WAYPOINT"
+      }
+    }
+    "way" {
+    }
+  }
+  "armada" {
+    "name":t = "t2_player25"
+    "tm":m = [[1, 0, 0] [0, 1, 0] [0, 0, 1] [24, 1000, 1]]
+    "unit_class":t = "dummy_plane"
+    "closed_waypoints":b = false
+    "isShipSpline":b = false
+    "shipTurnRadius":r = 100
+    "weapons":t = ""
+    "bullets0":t = ""
+    "bullets1":t = ""
+    "bullets2":t = ""
+    "bullets3":t = ""
+    "bulletsCount0":i = 0
+    "bulletsCount1":i = 0
+    "bulletsCount2":i = 0
+    "bulletsCount3":i = 0
+    "crewSkillK":r = 0
+    "applyAllMods":b = false
+    "props" {
+      "army":i = 2
+      "count":i = 1
+      "free_distance":r = 70
+      "floating_distance":r = 50
+      "minimum_distance_to_earth":r = 20
+      "altLimit":r = 6000
+      "attack_type":t = "fire_at_will"
+      "skill":i = 4
+      "player":b = true
+      "plane" {
+        "wing_formation":t = "Diamond"
+        "row_distances":r = 3
+        "col_distances":r = 3
+        "super_formation":t = "Diamond"
+        "super_row_distances":r = 1.5
+        "super_col_distances":r = 1.5
+        "ai_skill":t = "NORMAL"
+        "task":t = "FLY_WAYPOINT"
+      }
+    }
+    "way" {
+    }
+  }
+  "armada" {
+    "name":t = "t2_player26"
+    "tm":m = [[1, 0, 0] [0, 1, 0] [0, 0, 1] [25, 1000, 1]]
+    "unit_class":t = "dummy_plane"
+    "closed_waypoints":b = false
+    "isShipSpline":b = false
+    "shipTurnRadius":r = 100
+    "weapons":t = ""
+    "bullets0":t = ""
+    "bullets1":t = ""
+    "bullets2":t = ""
+    "bullets3":t = ""
+    "bulletsCount0":i = 0
+    "bulletsCount1":i = 0
+    "bulletsCount2":i = 0
+    "bulletsCount3":i = 0
+    "crewSkillK":r = 0
+    "applyAllMods":b = false
+    "props" {
+      "army":i = 2
+      "count":i = 1
+      "free_distance":r = 70
+      "floating_distance":r = 50
+      "minimum_distance_to_earth":r = 20
+      "altLimit":r = 6000
+      "attack_type":t = "fire_at_will"
+      "skill":i = 4
+      "player":b = true
+      "plane" {
+        "wing_formation":t = "Diamond"
+        "row_distances":r = 3
+        "col_distances":r = 3
+        "super_formation":t = "Diamond"
+        "super_row_distances":r = 1.5
+        "super_col_distances":r = 1.5
+        "ai_skill":t = "NORMAL"
+        "task":t = "FLY_WAYPOINT"
+      }
+    }
+    "way" {
+    }
+  }
+  "armada" {
+    "name":t = "t2_player27"
+    "tm":m = [[1, 0, 0] [0, 1, 0] [0, 0, 1] [26, 1000, 1]]
+    "unit_class":t = "dummy_plane"
+    "closed_waypoints":b = false
+    "isShipSpline":b = false
+    "shipTurnRadius":r = 100
+    "weapons":t = ""
+    "bullets0":t = ""
+    "bullets1":t = ""
+    "bullets2":t = ""
+    "bullets3":t = ""
+    "bulletsCount0":i = 0
+    "bulletsCount1":i = 0
+    "bulletsCount2":i = 0
+    "bulletsCount3":i = 0
+    "crewSkillK":r = 0
+    "applyAllMods":b = false
+    "props" {
+      "army":i = 2
+      "count":i = 1
+      "free_distance":r = 70
+      "floating_distance":r = 50
+      "minimum_distance_to_earth":r = 20
+      "altLimit":r = 6000
+      "attack_type":t = "fire_at_will"
+      "skill":i = 4
+      "player":b = true
+      "plane" {
+        "wing_formation":t = "Diamond"
+        "row_distances":r = 3
+        "col_distances":r = 3
+        "super_formation":t = "Diamond"
+        "super_row_distances":r = 1.5
+        "super_col_distances":r = 1.5
+        "ai_skill":t = "NORMAL"
+        "task":t = "FLY_WAYPOINT"
+      }
+    }
+    "way" {
+    }
+  }
+  "armada" {
+    "name":t = "t2_player28"
+    "tm":m = [[1, 0, 0] [0, 1, 0] [0, 0, 1] [27, 1000, 1]]
+    "unit_class":t = "dummy_plane"
+    "closed_waypoints":b = false
+    "isShipSpline":b = false
+    "shipTurnRadius":r = 100
+    "weapons":t = ""
+    "bullets0":t = ""
+    "bullets1":t = ""
+    "bullets2":t = ""
+    "bullets3":t = ""
+    "bulletsCount0":i = 0
+    "bulletsCount1":i = 0
+    "bulletsCount2":i = 0
+    "bulletsCount3":i = 0
+    "crewSkillK":r = 0
+    "applyAllMods":b = false
+    "props" {
+      "army":i = 2
+      "count":i = 1
+      "free_distance":r = 70
+      "floating_distance":r = 50
+      "minimum_distance_to_earth":r = 20
+      "altLimit":r = 6000
+      "attack_type":t = "fire_at_will"
+      "skill":i = 4
+      "player":b = true
+      "plane" {
+        "wing_formation":t = "Diamond"
+        "row_distances":r = 3
+        "col_distances":r = 3
+        "super_formation":t = "Diamond"
+        "super_row_distances":r = 1.5
+        "super_col_distances":r = 1.5
+        "ai_skill":t = "NORMAL"
+        "task":t = "FLY_WAYPOINT"
+      }
+    }
+    "way" {
+    }
+  }
+  "armada" {
+    "name":t = "t2_player29"
+    "tm":m = [[1, 0, 0] [0, 1, 0] [0, 0, 1] [28, 1000, 1]]
+    "unit_class":t = "dummy_plane"
+    "closed_waypoints":b = false
+    "isShipSpline":b = false
+    "shipTurnRadius":r = 100
+    "weapons":t = ""
+    "bullets0":t = ""
+    "bullets1":t = ""
+    "bullets2":t = ""
+    "bullets3":t = ""
+    "bulletsCount0":i = 0
+    "bulletsCount1":i = 0
+    "bulletsCount2":i = 0
+    "bulletsCount3":i = 0
+    "crewSkillK":r = 0
+    "applyAllMods":b = false
+    "props" {
+      "army":i = 2
+      "count":i = 1
+      "free_distance":r = 70
+      "floating_distance":r = 50
+      "minimum_distance_to_earth":r = 20
+      "altLimit":r = 6000
+      "attack_type":t = "fire_at_will"
+      "skill":i = 4
+      "player":b = true
+      "plane" {
+        "wing_formation":t = "Diamond"
+        "row_distances":r = 3
+        "col_distances":r = 3
+        "super_formation":t = "Diamond"
+        "super_row_distances":r = 1.5
+        "super_col_distances":r = 1.5
+        "ai_skill":t = "NORMAL"
+        "task":t = "FLY_WAYPOINT"
+      }
+    }
+    "way" {
+    }
+  }
+  "armada" {
+    "name":t = "t2_player30"
+    "tm":m = [[1, 0, 0] [0, 1, 0] [0, 0, 1] [29, 1000, 1]]
+    "unit_class":t = "dummy_plane"
+    "closed_waypoints":b = false
+    "isShipSpline":b = false
+    "shipTurnRadius":r = 100
+    "weapons":t = ""
+    "bullets0":t = ""
+    "bullets1":t = ""
+    "bullets2":t = ""
+    "bullets3":t = ""
+    "bulletsCount0":i = 0
+    "bulletsCount1":i = 0
+    "bulletsCount2":i = 0
+    "bulletsCount3":i = 0
+    "crewSkillK":r = 0
+    "applyAllMods":b = false
+    "props" {
+      "army":i = 2
+      "count":i = 1
+      "free_distance":r = 70
+      "floating_distance":r = 50
+      "minimum_distance_to_earth":r = 20
+      "altLimit":r = 6000
+      "attack_type":t = "fire_at_will"
+      "skill":i = 4
+      "player":b = true
+      "plane" {
+        "wing_formation":t = "Diamond"
+        "row_distances":r = 3
+        "col_distances":r = 3
+        "super_formation":t = "Diamond"
+        "super_row_distances":r = 1.5
+        "super_col_distances":r = 1.5
+        "ai_skill":t = "NORMAL"
+        "task":t = "FLY_WAYPOINT"
+      }
+    }
+    "way" {
+    }
+  }
+  "armada" {
+    "name":t = "t2_player31"
+    "tm":m = [[1, 0, 0] [0, 1, 0] [0, 0, 1] [30, 1000, 1]]
+    "unit_class":t = "dummy_plane"
+    "closed_waypoints":b = false
+    "isShipSpline":b = false
+    "shipTurnRadius":r = 100
+    "weapons":t = ""
+    "bullets0":t = ""
+    "bullets1":t = ""
+    "bullets2":t = ""
+    "bullets3":t = ""
+    "bulletsCount0":i = 0
+    "bulletsCount1":i = 0
+    "bulletsCount2":i = 0
+    "bulletsCount3":i = 0
+    "crewSkillK":r = 0
+    "applyAllMods":b = false
+    "props" {
+      "army":i = 2
+      "count":i = 1
+      "free_distance":r = 70
+      "floating_distance":r = 50
+      "minimum_distance_to_earth":r = 20
+      "altLimit":r = 6000
+      "attack_type":t = "fire_at_will"
+      "skill":i = 4
+      "player":b = true
+      "plane" {
+        "wing_formation":t = "Diamond"
+        "row_distances":r = 3
+        "col_distances":r = 3
+        "super_formation":t = "Diamond"
+        "super_row_distances":r = 1.5
+        "super_col_distances":r = 1.5
+        "ai_skill":t = "NORMAL"
+        "task":t = "FLY_WAYPOINT"
+      }
+    }
+    "way" {
+    }
+  }
+  "armada" {
+    "name":t = "t2_player32"
+    "tm":m = [[1, 0, 0] [0, 1, 0] [0, 0, 1] [31, 1000, 1]]
+    "unit_class":t = "dummy_plane"
+    "closed_waypoints":b = false
+    "isShipSpline":b = false
+    "shipTurnRadius":r = 100
+    "weapons":t = ""
+    "bullets0":t = ""
+    "bullets1":t = ""
+    "bullets2":t = ""
+    "bullets3":t = ""
+    "bulletsCount0":i = 0
+    "bulletsCount1":i = 0
+    "bulletsCount2":i = 0
+    "bulletsCount3":i = 0
+    "crewSkillK":r = 0
+    "applyAllMods":b = false
+    "props" {
+      "army":i = 2
+      "count":i = 1
+      "free_distance":r = 70
+      "floating_distance":r = 50
+      "minimum_distance_to_earth":r = 20
+      "altLimit":r = 6000
+      "attack_type":t = "fire_at_will"
+      "skill":i = 4
+      "player":b = true
+      "plane" {
+        "wing_formation":t = "Diamond"
+        "row_distances":r = 3
+        "col_distances":r = 3
+        "super_formation":t = "Diamond"
+        "super_row_distances":r = 1.5
+        "super_col_distances":r = 1.5
+        "ai_skill":t = "NORMAL"
+        "task":t = "FLY_WAYPOINT"
+      }
+    }
+    "way" {
+    }
+  }
+  "squad" {
+    "name":t = "t1_players_squad"
+    "tm":m = [[1, 0, 0] [0, 1, 0] [0, 0, 1] [0, 1000, 2]]
+    "props" {
+      "squad_members":t = "t1_player01"
+      "squad_members":t = "t1_player02"
+      "squad_members":t = "t1_player03"
+      "squad_members":t = "t1_player04"
+      "squad_members":t = "t1_player05"
+      "squad_members":t = "t1_player06"
+      "squad_members":t = "t1_player07"
+      "squad_members":t = "t1_player08"
+      "squad_members":t = "t1_player09"
+      "squad_members":t = "t1_player10"
+      "squad_members":t = "t1_player11"
+      "squad_members":t = "t1_player12"
+      "squad_members":t = "t1_player13"
+      "squad_members":t = "t1_player14"
+      "squad_members":t = "t1_player15"
+      "squad_members":t = "t1_player16"
+      "squad_members":t = "t1_player17"
+      "squad_members":t = "t1_player18"
+      "squad_members":t = "t1_player19"
+      "squad_members":t = "t1_player20"
+      "squad_members":t = "t1_player21"
+      "squad_members":t = "t1_player22"
+      "squad_members":t = "t1_player23"
+      "squad_members":t = "t1_player24"
+      "squad_members":t = "t1_player25"
+      "squad_members":t = "t1_player26"
+      "squad_members":t = "t1_player27"
+      "squad_members":t = "t1_player28"
+      "squad_members":t = "t1_player29"
+      "squad_members":t = "t1_player30"
+      "squad_members":t = "t1_player31"
+      "squad_members":t = "t1_player32"
+      "squad_members":t = "t2_player01"
+      "squad_members":t = "t2_player02"
+      "squad_members":t = "t2_player03"
+      "squad_members":t = "t2_player04"
+      "squad_members":t = "t2_player05"
+      "squad_members":t = "t2_player06"
+      "squad_members":t = "t2_player07"
+      "squad_members":t = "t2_player08"
+      "squad_members":t = "t2_player09"
+      "squad_members":t = "t2_player10"
+      "squad_members":t = "t2_player11"
+      "squad_members":t = "t2_player12"
+      "squad_members":t = "t2_player13"
+      "squad_members":t = "t2_player14"
+      "squad_members":t = "t2_player15"
+      "squad_members":t = "t2_player16"
+      "squad_members":t = "t2_player17"
+      "squad_members":t = "t2_player18"
+      "squad_members":t = "t2_player19"
+      "squad_members":t = "t2_player20"
+      "squad_members":t = "t2_player21"
+      "squad_members":t = "t2_player22"
+      "squad_members":t = "t2_player23"
+      "squad_members":t = "t2_player24"
+      "squad_members":t = "t2_player25"
+      "squad_members":t = "t2_player26"
+      "squad_members":t = "t2_player27"
+      "squad_members":t = "t2_player28"
+      "squad_members":t = "t2_player29"
+      "squad_members":t = "t2_player30"
+      "squad_members":t = "t2_player31"
+      "squad_members":t = "t2_player32"
+      "object_type":t = "isTeamA"
+      "object_marking":i = 0
+    }
+  }
+  "squad" {
+    "name":t = "t2_players_squad"
+    "tm":m = [[1, 0, 0] [0, 1, 0] [0, 0, 1] [0, 1000, 3]]
+    "props" {
+      "squad_members":t = "t1_player01"
+      "squad_members":t = "t1_player02"
+      "squad_members":t = "t1_player03"
+      "squad_members":t = "t1_player04"
+      "squad_members":t = "t1_player05"
+      "squad_members":t = "t1_player06"
+      "squad_members":t = "t1_player07"
+      "squad_members":t = "t1_player08"
+      "squad_members":t = "t1_player09"
+      "squad_members":t = "t1_player10"
+      "squad_members":t = "t1_player11"
+      "squad_members":t = "t1_player12"
+      "squad_members":t = "t1_player13"
+      "squad_members":t = "t1_player14"
+      "squad_members":t = "t1_player15"
+      "squad_members":t = "t1_player16"
+      "squad_members":t = "t1_player17"
+      "squad_members":t = "t1_player18"
+      "squad_members":t = "t1_player19"
+      "squad_members":t = "t1_player20"
+      "squad_members":t = "t1_player21"
+      "squad_members":t = "t1_player22"
+      "squad_members":t = "t1_player23"
+      "squad_members":t = "t1_player24"
+      "squad_members":t = "t1_player25"
+      "squad_members":t = "t1_player26"
+      "squad_members":t = "t1_player27"
+      "squad_members":t = "t1_player28"
+      "squad_members":t = "t1_player29"
+      "squad_members":t = "t1_player30"
+      "squad_members":t = "t1_player31"
+      "squad_members":t = "t1_player32"
+      "squad_members":t = "t2_player01"
+      "squad_members":t = "t2_player02"
+      "squad_members":t = "t2_player03"
+      "squad_members":t = "t2_player04"
+      "squad_members":t = "t2_player05"
+      "squad_members":t = "t2_player06"
+      "squad_members":t = "t2_player07"
+      "squad_members":t = "t2_player08"
+      "squad_members":t = "t2_player09"
+      "squad_members":t = "t2_player10"
+      "squad_members":t = "t2_player11"
+      "squad_members":t = "t2_player12"
+      "squad_members":t = "t2_player13"
+      "squad_members":t = "t2_player14"
+      "squad_members":t = "t2_player15"
+      "squad_members":t = "t2_player16"
+      "squad_members":t = "t2_player17"
+      "squad_members":t = "t2_player18"
+      "squad_members":t = "t2_player19"
+      "squad_members":t = "t2_player20"
+      "squad_members":t = "t2_player21"
+      "squad_members":t = "t2_player22"
+      "squad_members":t = "t2_player23"
+      "squad_members":t = "t2_player24"
+      "squad_members":t = "t2_player25"
+      "squad_members":t = "t2_player26"
+      "squad_members":t = "t2_player27"
+      "squad_members":t = "t2_player28"
+      "squad_members":t = "t2_player29"
+      "squad_members":t = "t2_player30"
+      "squad_members":t = "t2_player31"
+      "squad_members":t = "t2_player32"
+      "object_type":t = "isTeamB"
+      "object_marking":i = 0
+    }
+  }
+  "squad" {
+    "name":t = "all_players_squad"
+    "tm":m = [[1, 0, 0] [0, 1, 0] [0, 0, 1] [0, 1000, 4]]
+    "props" {
+      "squad_members":t = "t1_player01"
+      "squad_members":t = "t1_player02"
+      "squad_members":t = "t1_player03"
+      "squad_members":t = "t1_player04"
+      "squad_members":t = "t1_player05"
+      "squad_members":t = "t1_player06"
+      "squad_members":t = "t1_player07"
+      "squad_members":t = "t1_player08"
+      "squad_members":t = "t1_player09"
+      "squad_members":t = "t1_player10"
+      "squad_members":t = "t1_player11"
+      "squad_members":t = "t1_player12"
+      "squad_members":t = "t1_player13"
+      "squad_members":t = "t1_player14"
+      "squad_members":t = "t1_player15"
+      "squad_members":t = "t1_player16"
+      "squad_members":t = "t1_player17"
+      "squad_members":t = "t1_player18"
+      "squad_members":t = "t1_player19"
+      "squad_members":t = "t1_player20"
+      "squad_members":t = "t1_player21"
+      "squad_members":t = "t1_player22"
+      "squad_members":t = "t1_player23"
+      "squad_members":t = "t1_player24"
+      "squad_members":t = "t1_player25"
+      "squad_members":t = "t1_player26"
+      "squad_members":t = "t1_player27"
+      "squad_members":t = "t1_player28"
+      "squad_members":t = "t1_player29"
+      "squad_members":t = "t1_player30"
+      "squad_members":t = "t1_player31"
+      "squad_members":t = "t1_player32"
+      "squad_members":t = "t2_player01"
+      "squad_members":t = "t2_player02"
+      "squad_members":t = "t2_player03"
+      "squad_members":t = "t2_player04"
+      "squad_members":t = "t2_player05"
+      "squad_members":t = "t2_player06"
+      "squad_members":t = "t2_player07"
+      "squad_members":t = "t2_player08"
+      "squad_members":t = "t2_player09"
+      "squad_members":t = "t2_player10"
+      "squad_members":t = "t2_player11"
+      "squad_members":t = "t2_player12"
+      "squad_members":t = "t2_player13"
+      "squad_members":t = "t2_player14"
+      "squad_members":t = "t2_player15"
+      "squad_members":t = "t2_player16"
+      "squad_members":t = "t2_player17"
+      "squad_members":t = "t2_player18"
+      "squad_members":t = "t2_player19"
+      "squad_members":t = "t2_player20"
+      "squad_members":t = "t2_player21"
+      "squad_members":t = "t2_player22"
+      "squad_members":t = "t2_player23"
+      "squad_members":t = "t2_player24"
+      "squad_members":t = "t2_player25"
+      "squad_members":t = "t2_player26"
+      "squad_members":t = "t2_player27"
+      "squad_members":t = "t2_player28"
+      "squad_members":t = "t2_player29"
+      "squad_members":t = "t2_player30"
+      "squad_members":t = "t2_player31"
+      "squad_members":t = "t2_player32"
+      "object_marking":i = 0
+    }
+  }
+}
+"areas" {
+}
+"objLayers" {
+}
+"wayPoints" {
+}

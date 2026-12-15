@@ -1,0 +1,494 @@
+{
+  "generatedAt": "2026-12-15T20:13:06",
+  "gameRoot": "E:\\WarThunderOffline\\0.9.6\\WarThunderOffline",
+  "output": "E:\\WarThunderOffline\\0.9.6\\WarThunderOffline\\redekr's fix\\nuclear-combined-20261215-2012",
+  "structure": "GUI: wop-infantry-fix-gui (separate) -> nuclear-escalation-loadouts-gui (base includes infantry); ACES: combined; game: separate",
+  "patches": [
+    {
+      "archive": "gui",
+      "id": "wop-infantry-fix-gui",
+      "version": "1.5.18-B",
+      "file": "gui/wop-infantry-fix-gui-1.5.18-B.woppatch",
+      "sha256": "f9f780ab2eba05e234e652a48554831540e5a3597bfb056c315ac0fe0033f349",
+      "role": "步兵 GUI 补丁（独立保留；核战 GUI 合集要求先启用它）",
+      "verify": true,
+      "wopVerify": "wop_patch.cmd verify -> ok:true"
+    },
+    {
+      "archive": "gui",
+      "id": "nuclear-escalation-loadouts-gui",
+      "version": "1.0.0",
+      "file": "gui/nuclear-escalation-loadouts-gui-1.0.0.woppatch",
+      "sha256": "f18854d9289d9e779dce91c8a3ee6b87e33092845678223e1cd09eb0dfcd8874",
+      "baseSHA256": "7f15c1aa6110962b133de9fe4c28b7ef7ec6bcce5099f81c0bea413a9e8696d8",
+      "targetSHA256": "6a2190894f89c6268456b7f92ccbb16d80cf532cbd59e2f257d63441166f6aff",
+      "reconstructedSHA256": "6a2190894f89c6268456b7f92ccbb16d80cf532cbd59e2f257d63441166f6aff",
+      "reconstructMatchesCurrent": true,
+      "fullStackSHA256": "6a2190894f89c6268456b7f92ccbb16d80cf532cbd59e2f257d63441166f6aff",
+      "fullStackMatchesCurrent": true,
+      "appliedAloneError": "补丁 nuclear-escalation-loadouts-gui 成员 preimage 不匹配: scripts/offline/aidirector.nut\n  期望 e140afd91b79256859018888bb9b83882822e318\n  实际 4d825a660dee8f5ef59f6e708b1a15123e143159",
+      "verify": true,
+      "operations": [
+        {
+          "op": "replace",
+          "path": "scripts/mainmenu/instantactionhandler.nut",
+          "payload": "files/scripts/mainmenu/instantactionhandler.nut",
+          "sha256": "e6690e7f63af2640af33ffcfe9d582fc7d11e1aefe769c28a4f5321ce461d7e9",
+          "sha1": "4d3cbb87c4a2b5851403bd1407a6ea222de2e2de",
+          "preimageSHA1": "0a1f7a7c6a4e3e52b0f3a8044573a0ed36feaae3"
+        },
+        {
+          "op": "replace",
+          "path": "scripts/mainmenu/secondgamemodespanel.nut",
+          "payload": "files/scripts/mainmenu/secondgamemodespanel.nut",
+          "sha256": "27e9e41acf0ebb1cdd0f70116a02dcb03f9381d933b8cf73ec9732d95c427f78",
+          "sha1": "a3c6a8051abd668ac18c5cf97541b740b46e9f93",
+          "preimageSHA1": "87b4f7ac606a589e17e002ff3165b054f05a2c16"
+        },
+        {
+          "op": "replace",
+          "path": "scripts/offline/aidirector.nut",
+          "payload": "files/scripts/offline/aidirector.nut",
+          "sha256": "92adeb008e6d1cb72b826b5ddf30a72e7e48ad1c03014ca075b0b96738f9a862",
+          "sha1": "cbbb14664ebdfad2bf48534ce623fb8eaafb4a14",
+          "preimageSHA1": "e140afd91b79256859018888bb9b83882822e318"
+        },
+        {
+          "op": "replace",
+          "path": "scripts/offline/backups.nut",
+          "payload": "files/scripts/offline/backups.nut",
+          "sha256": "86c66ccf6a347dafff3b79df8b75573ba3d04bfb4eecb702ce71b5d1949c0997",
+          "sha1": "c30d5d3fa77a1cccc5347bcac2a8c8e774ec2d6a",
+          "preimageSHA1": "36e1588765d9237420c5686562179316b1ba853f"
+        },
+        {
+          "op": "replace",
+          "path": "scripts/offline/battle.nut",
+          "payload": "files/scripts/offline/battle.nut",
+          "sha256": "c24d352bd9cedb07e87bd08f2041de553f402fa21c29494b7e6dfeb3b4109bdb",
+          "sha1": "221ec6fb167cbac42a72de4a65cdc89c6ed248b0",
+          "preimageSHA1": "22a31c02ec337af5f0e6065ff17b6d0b9f745a49"
+        },
+        {
+          "op": "replace",
+          "path": "scripts/offline/blkgetters.nut",
+          "payload": "files/scripts/offline/blkgetters.nut",
+          "sha256": "b975974e63deca96f89ef80fe0f9ce956161efb184a5dbecb81916877d7d4873",
+          "sha1": "50e30189f1f0e22adceb18cd017f352f3e29ff00",
+          "preimageSHA1": "282c7b385c27eac8d4a52c6e45da1f34324ccb44"
+        },
+        {
+          "op": "replace",
+          "path": "scripts/offline/combat.nut",
+          "payload": "files/scripts/offline/combat.nut",
+          "sha256": "f05670b048e37f2c0a4620635b59a65ac65ee45263a2bf9c5c3fc221bdbf8450",
+          "sha1": "0982cb955c26b9350692f830d2408dad1a919507",
+          "preimageSHA1": "c491449bee09424e9d1d37322072a1deb6a36f42"
+        },
+        {
+          "op": "replace",
+          "path": "scripts/offline/modifications.nut",
+          "payload": "files/scripts/offline/modifications.nut",
+          "sha256": "b8898760e12a112551865ac2d8445ba226a02a23fbc704d1119fd0caea3946a4",
+          "sha1": "09b3e396d530ff6990fba9bbea1fd0703edc4f9e",
+          "preimageSHA1": "75a62ec77084e754286534a9483f818675d849b0"
+        },
+        {
+          "op": "replace",
+          "path": "scripts/offline/modregistry.nut",
+          "payload": "files/scripts/offline/modregistry.nut",
+          "sha256": "e2ae58a09aa6a7ab62b2a56e6faac6298bddd572ca625e7397f79f400d6e43d2",
+          "sha1": "3d9071bd154e6c5565ce9fdcc47d6cdfee39be08",
+          "preimageSHA1": "7fdddf889413a7ce704db659359007d4e7e621f5"
+        },
+        {
+          "op": "replace",
+          "path": "scripts/offline/profile.nut",
+          "payload": "files/scripts/offline/profile.nut",
+          "sha256": "881182b6897800b865d10b0e7bb2774c395d6b83444514bba4138fb623c41a54",
+          "sha1": "20a8d84c60d95e5f117ff729a319f878277883e8",
+          "preimageSHA1": "667214ffda5392d2781bb6769a5381b1f51014bb"
+        },
+        {
+          "op": "replace",
+          "path": "scripts/offline/worldbuilder.nut",
+          "payload": "files/scripts/offline/worldbuilder.nut",
+          "sha256": "170d6cd90a00d3157dfe65df4ad0aad30858c366ca288aebc2b4afb8faf5223e",
+          "sha1": "f0a60b1ca6a57b17146fa474472a95e53201dfd1",
+          "preimageSHA1": "ea049c55b219877298da5317caece00162ce298a"
+        },
+        {
+          "op": "replace",
+          "path": "scripts/slotbar/slotbarwidget.nut",
+          "payload": "files/scripts/slotbar/slotbarwidget.nut",
+          "sha256": "a4dc615186bc3ba3f497a16e1c7e49591392fc40dc1dfdc49967d576747f5b75",
+          "sha1": "54b864764d1dd646f671b9ad6fd00d690c58cfb3",
+          "preimageSHA1": "af153657e5e4f81031a586b4f2d35a1728d76259"
+        },
+        {
+          "op": "replace",
+          "path": "scripts/weaponry/weaponryvisual.nut",
+          "payload": "files/scripts/weaponry/weaponryvisual.nut",
+          "sha256": "c7da76a19356d9bea3559ff8893688a39631aa81d62c0c7cc6505ab1a55b7c57",
+          "sha1": "0222202b7720a521438482f1d73c5aa397974533",
+          "preimageSHA1": "0f75c80f72b649f0926b67f84d1d6fa127787e76"
+        },
+        {
+          "op": "add",
+          "path": "scripts/offline/installed_patches.nut",
+          "payload": "files/scripts/offline/installed_patches.nut",
+          "sha256": "fc9b669b36084996766524a2083633e8641376d1fca6928b97dcfd850b98c7c1",
+          "sha1": "d8ee2756b6202cf1e1b64fac203cb858debddad1",
+          "preimageSHA1": null
+        }
+      ],
+      "contains": [
+        "nuclear-mod-card-images",
+        "a6e-b61-standard-loadout",
+        "nuclear-escalation-offline",
+        "f16a-b61-loadouts-gui",
+        "nuclear-escalation-respawn-gui",
+        "nuclear-ai-respawn-gui",
+        "nuclear-loadouts-f16cm-f105d-f111f-gui"
+      ],
+      "wopVerify": "wop_patch.cmd verify -> ok:true"
+    },
+    {
+      "archive": "aces",
+      "id": "nuclear-escalation-loadouts-aces",
+      "version": "1.0.0",
+      "file": "aces/nuclear-escalation-loadouts-aces-1.0.0.woppatch",
+      "sha256": "56a5192061450434a0425ee21d41c10f25aafb6f1e6c69005e8065537b0e8154",
+      "baseSHA256": "638bb1edd124f7c2dbb9d32f4c353936c55ec976768be4d0bb6bdef2fc04c097",
+      "targetSHA256": "1e9c17c055bccef41a854393c798d1a1250afc8f71136f77928cdf01879d87f8",
+      "reconstructedSHA256": "1e9c17c055bccef41a854393c798d1a1250afc8f71136f77928cdf01879d87f8",
+      "reconstructMatchesCurrent": true,
+      "verify": true,
+      "operations": [
+        {
+          "op": "replace",
+          "path": "config/settings.blk",
+          "payload": "files/config/settings.blk",
+          "sha256": "37df11e273620443b3bc7f80fa4c7cff8b2aff60cc2b9322752f447fbf0b5d3d",
+          "sha1": "e2e0b07c78df884401b2fc7c72e463a258f2778b",
+          "preimageSHA1": "c6570d811f5ffe1a327d8e98723387fee9eac9fa"
+        },
+        {
+          "op": "replace",
+          "path": "gamedata/flightmodels/f-105d.blk",
+          "payload": "files/gamedata/flightmodels/f-105d.blk",
+          "sha256": "04e4e1260c37a180cf74d78aa32bd3adb76864d0b6c06a7f471d6a685f9acaf9",
+          "sha1": "986c53471287c66537a3c82c2887c61308c2cd26",
+          "preimageSHA1": "786d9d56e4338fef4bc56b514d43a7e441ab9f67"
+        },
+        {
+          "op": "replace",
+          "path": "gamedata/flightmodels/f_111f.blk",
+          "payload": "files/gamedata/flightmodels/f_111f.blk",
+          "sha256": "fb8123930518555f36708356ee7165fbd0cf2c92949d35391938705bb8a24237",
+          "sha1": "b49261f2661cfc64b573c1fcb375e13a9f2cd501",
+          "preimageSHA1": "2d6d076e0d7ead8f443978821f5d769129783dcb"
+        },
+        {
+          "op": "replace",
+          "path": "gamedata/flightmodels/f_16a_block_15_adf.blk",
+          "payload": "files/gamedata/flightmodels/f_16a_block_15_adf.blk",
+          "sha256": "d10a4201fbc72cf4f451af16dee9bf08e422c1cc8bbd678e40a75115b7a016df",
+          "sha1": "b4c6862f3e2dd30427a940175f09e9f30695b80d",
+          "preimageSHA1": "a493e5372211113f2d5b759b86eda9b0bd32f20c"
+        },
+        {
+          "op": "replace",
+          "path": "gamedata/flightmodels/f_16a_block_15_adf_italy.blk",
+          "payload": "files/gamedata/flightmodels/f_16a_block_15_adf_italy.blk",
+          "sha256": "93657342590bbeea2c9446a89c2e81082797dcbf5092b0b8861cdff8207bd21c",
+          "sha1": "285a651675c9f47f50960bb9dd0fc0fe47d34aa0",
+          "preimageSHA1": "cb6371cedcd81e688bb091a86e11420b67981610"
+        },
+        {
+          "op": "replace",
+          "path": "gamedata/flightmodels/f_16a_block_20_mlu.blk",
+          "payload": "files/gamedata/flightmodels/f_16a_block_20_mlu.blk",
+          "sha256": "5be226168b0246354d79ed99200a14511181976d667d0788ee2731b0e618ce51",
+          "sha1": "1f2a8db77d889126466dc15298ae5fc07df08706",
+          "preimageSHA1": "33522e3b3fefe240d4ce81e039c1bf1872208302"
+        },
+        {
+          "op": "replace",
+          "path": "gamedata/flightmodels/f_16c_block_50.blk",
+          "payload": "files/gamedata/flightmodels/f_16c_block_50.blk",
+          "sha256": "7147732bd7da480e41e6fd491ee36743e0a9fe1f166efff55da0fdf2be2d268d",
+          "sha1": "a7d4bb3f5018b9e92ac6484df55b6222e7ee5cba",
+          "preimageSHA1": "03cf66bcb9aad494568a5c30749ddf3d2128c333"
+        },
+        {
+          "op": "replace",
+          "path": "gamedata/flightmodels/f_16c_block_52_aesa.blk",
+          "payload": "files/gamedata/flightmodels/f_16c_block_52_aesa.blk",
+          "sha256": "c2614a3c1928d4a9916ed94bca140a3a6171251084271885e425fc294fd7f6b1",
+          "sha1": "969604edbf6397fec16dd026a6248eda1ad80334",
+          "preimageSHA1": "e72409d4d2968a91bc826b5e80601196b9c78249"
+        },
+        {
+          "op": "add",
+          "path": "gamedata/flightmodels/mod_a6e_nuclear_a6e_tram.blk",
+          "payload": "files/gamedata/flightmodels/mod_a6e_nuclear_a6e_tram.blk",
+          "sha256": "9a25952f141c1c3efd8e612670219f419d869935c21a6ea567725a05a2086613",
+          "sha1": "6ae506524cc33c0b17eb8fbd744ce5aee2b1df6d",
+          "preimageSHA1": null
+        },
+        {
+          "op": "add",
+          "path": "gamedata/flightmodels/mod_b52h_nuclear_b52h.blk",
+          "payload": "files/gamedata/flightmodels/mod_b52h_nuclear_b52h.blk",
+          "sha256": "ae348fc52716dac0b0ad6b433bceddbc3d7aef7f65428754e88641160896dff4",
+          "sha1": "2c29911d4f42fb0809c4cf534e127afab1ee4471",
+          "preimageSHA1": null
+        },
+        {
+          "op": "add",
+          "path": "gamedata/flightmodels/mod_j10a_killstreak_nuclear_j10a.blk",
+          "payload": "files/gamedata/flightmodels/mod_j10a_killstreak_nuclear_j10a.blk",
+          "sha256": "e20bc5f3670b92f2c95463edd02ec4f9d8f3e760d848e7d04a963188650f0497",
+          "sha1": "562ea58d5d6a9fd03cc75236162e12acb6517461",
+          "preimageSHA1": null
+        },
+        {
+          "op": "add",
+          "path": "gamedata/flightmodels/mod_su24m_nuclear_su24m.blk",
+          "payload": "files/gamedata/flightmodels/mod_su24m_nuclear_su24m.blk",
+          "sha256": "a155f6806a40179e38f803ea12085a6b5e010932830630dbf0ccaa16b22028e8",
+          "sha1": "56804e754d5bd4e51281d811e05a1183fd1c1697",
+          "preimageSHA1": null
+        },
+        {
+          "op": "add",
+          "path": "gamedata/flightmodels/weaponpresets/f_105d_b28_nt.blk",
+          "payload": "files/gamedata/flightmodels/weaponpresets/f_105d_b28_nt.blk",
+          "sha256": "a032391affaccd66ef1e4cc23c39d13af6d4a7b2053915c96401ed53103f8903",
+          "sha1": "9286268b2b739d86accfa2a66014dd452d6572ec",
+          "preimageSHA1": null
+        },
+        {
+          "op": "add",
+          "path": "gamedata/flightmodels/weaponpresets/f_111f_b28_nt.blk",
+          "payload": "files/gamedata/flightmodels/weaponpresets/f_111f_b28_nt.blk",
+          "sha256": "a032391affaccd66ef1e4cc23c39d13af6d4a7b2053915c96401ed53103f8903",
+          "sha1": "9286268b2b739d86accfa2a66014dd452d6572ec",
+          "preimageSHA1": null
+        },
+        {
+          "op": "add",
+          "path": "gamedata/flightmodels/weaponpresets/f_16a_b61_30kt_nt.blk",
+          "payload": "files/gamedata/flightmodels/weaponpresets/f_16a_b61_30kt_nt.blk",
+          "sha256": "4a0838c7d2305d521961e5ac4b686d6db30cb427b8e1749aa2c67b40837a7db8",
+          "sha1": "2062099490f45bb0a8fe9919ee92a100c8ae7be0",
+          "preimageSHA1": null
+        },
+        {
+          "op": "add",
+          "path": "gamedata/flightmodels/weaponpresets/f_16a_b61_400kt_nt.blk",
+          "payload": "files/gamedata/flightmodels/weaponpresets/f_16a_b61_400kt_nt.blk",
+          "sha256": "b1100cfd1b7fb19ac6d20476e7f790e01b16f4b6258a44e94209963a46d725ac",
+          "sha1": "8bddc16a5eedaaaf048a80e4c3f4f73423082ba0",
+          "preimageSHA1": null
+        },
+        {
+          "op": "add",
+          "path": "gamedata/flightmodels/weaponpresets/f_16a_b61_5kt_nt.blk",
+          "payload": "files/gamedata/flightmodels/weaponpresets/f_16a_b61_5kt_nt.blk",
+          "sha256": "6f7e422204798550d7535f6f7c05542890705de3d3141888bbbbe8dcd4af9ac4",
+          "sha1": "10e121e5920c4b3c98c17dc047359f4d3b68d933",
+          "preimageSHA1": null
+        },
+        {
+          "op": "add",
+          "path": "gamedata/flightmodels/weaponpresets/f_16c_block_50_b61_30kt_nt.blk",
+          "payload": "files/gamedata/flightmodels/weaponpresets/f_16c_block_50_b61_30kt_nt.blk",
+          "sha256": "491329a7489b7fc71d3fc9da86f96b2694aaed1d6d3d3efc6e2fac45cdcf58fa",
+          "sha1": "c41c08af8fa14cfffbea6084a71fb938a61aadcf",
+          "preimageSHA1": null
+        },
+        {
+          "op": "add",
+          "path": "gamedata/flightmodels/weaponpresets/f_16c_block_50_b61_400kt_nt.blk",
+          "payload": "files/gamedata/flightmodels/weaponpresets/f_16c_block_50_b61_400kt_nt.blk",
+          "sha256": "35a846cc86fdd5b395299d3c1b92443fc7268698c0101ca49c57e6d64269b01c",
+          "sha1": "a7636438b46f07a89d9d95803e04fdd65f95947f",
+          "preimageSHA1": null
+        },
+        {
+          "op": "add",
+          "path": "gamedata/flightmodels/weaponpresets/f_16c_block_50_b61_5kt_nt.blk",
+          "payload": "files/gamedata/flightmodels/weaponpresets/f_16c_block_50_b61_5kt_nt.blk",
+          "sha256": "7a10ee416d100d283f7c39644ab13c399c75c593ab8a951f8fad302b199e69f1",
+          "sha1": "89e58796eb02db3e901f96257b78fb50f49f357e",
+          "preimageSHA1": null
+        },
+        {
+          "op": "add",
+          "path": "gamedata/flightmodels/weaponpresets/f_16c_block_52_aesa_b61_30kt_nt.blk",
+          "payload": "files/gamedata/flightmodels/weaponpresets/f_16c_block_52_aesa_b61_30kt_nt.blk",
+          "sha256": "491329a7489b7fc71d3fc9da86f96b2694aaed1d6d3d3efc6e2fac45cdcf58fa",
+          "sha1": "c41c08af8fa14cfffbea6084a71fb938a61aadcf",
+          "preimageSHA1": null
+        },
+        {
+          "op": "add",
+          "path": "gamedata/flightmodels/weaponpresets/f_16c_block_52_aesa_b61_400kt_nt.blk",
+          "payload": "files/gamedata/flightmodels/weaponpresets/f_16c_block_52_aesa_b61_400kt_nt.blk",
+          "sha256": "35a846cc86fdd5b395299d3c1b92443fc7268698c0101ca49c57e6d64269b01c",
+          "sha1": "a7636438b46f07a89d9d95803e04fdd65f95947f",
+          "preimageSHA1": null
+        },
+        {
+          "op": "add",
+          "path": "gamedata/flightmodels/weaponpresets/f_16c_block_52_aesa_b61_5kt_nt.blk",
+          "payload": "files/gamedata/flightmodels/weaponpresets/f_16c_block_52_aesa_b61_5kt_nt.blk",
+          "sha256": "7a10ee416d100d283f7c39644ab13c399c75c593ab8a951f8fad302b199e69f1",
+          "sha1": "89e58796eb02db3e901f96257b78fb50f49f357e",
+          "preimageSHA1": null
+        },
+        {
+          "op": "add",
+          "path": "gamedata/units/flightmodels/mod_a6e_nuclear_a6e_tram.blk",
+          "payload": "files/gamedata/units/flightmodels/mod_a6e_nuclear_a6e_tram.blk",
+          "sha256": "9a25952f141c1c3efd8e612670219f419d869935c21a6ea567725a05a2086613",
+          "sha1": "6ae506524cc33c0b17eb8fbd744ce5aee2b1df6d",
+          "preimageSHA1": null
+        },
+        {
+          "op": "add",
+          "path": "gamedata/units/flightmodels/mod_b52h_nuclear_b52h.blk",
+          "payload": "files/gamedata/units/flightmodels/mod_b52h_nuclear_b52h.blk",
+          "sha256": "ae348fc52716dac0b0ad6b433bceddbc3d7aef7f65428754e88641160896dff4",
+          "sha1": "2c29911d4f42fb0809c4cf534e127afab1ee4471",
+          "preimageSHA1": null
+        },
+        {
+          "op": "add",
+          "path": "gamedata/units/flightmodels/mod_j10a_killstreak_nuclear_j10a.blk",
+          "payload": "files/gamedata/units/flightmodels/mod_j10a_killstreak_nuclear_j10a.blk",
+          "sha256": "e20bc5f3670b92f2c95463edd02ec4f9d8f3e760d848e7d04a963188650f0497",
+          "sha1": "562ea58d5d6a9fd03cc75236162e12acb6517461",
+          "preimageSHA1": null
+        },
+        {
+          "op": "add",
+          "path": "gamedata/units/flightmodels/mod_su24m_nuclear_su24m.blk",
+          "payload": "files/gamedata/units/flightmodels/mod_su24m_nuclear_su24m.blk",
+          "sha256": "a155f6806a40179e38f803ea12085a6b5e010932830630dbf0ccaa16b22028e8",
+          "sha1": "56804e754d5bd4e51281d811e05a1183fd1c1697",
+          "preimageSHA1": null
+        },
+        {
+          "op": "add",
+          "path": "gamedata/units/tankmodels/mod_m1agds_m1agds.blk",
+          "payload": "files/gamedata/units/tankmodels/mod_m1agds_m1agds.blk",
+          "sha256": "ae76e5012e8d4c5c69dd4edc3357376c82f4006ca6920b22cee5f62d162ccd8a",
+          "sha1": "f9c480060fe945b594817cdac22617613e19750f",
+          "preimageSHA1": null
+        },
+        {
+          "op": "add",
+          "path": "gamedata/units/tankmodels/mod_zbd100_zbd100.blk",
+          "payload": "files/gamedata/units/tankmodels/mod_zbd100_zbd100.blk",
+          "sha256": "c5b618502b36054664515357391081cd133f9fda7304aa5bd9eed7690629092a",
+          "sha1": "24687bf0ecb6861ebbcfecf7be33f9eab5bcdf55",
+          "preimageSHA1": null
+        },
+        {
+          "op": "add",
+          "path": "gamedata/weapons/bombguns/us_b61_400kt.blk",
+          "payload": "files/gamedata/weapons/bombguns/us_b61_400kt.blk",
+          "sha256": "f8e7632994be144a58c8b6d2bd8298d657974817cee2c416077dab2afec11a04",
+          "sha1": "2c13b23c834648f3b5ae65d91536dd82aabd02e5",
+          "preimageSHA1": null
+        },
+        {
+          "op": "add",
+          "path": "gamedata/weapons/mod_a6e_nuclear/nt_a_6e_tram_b61_30kt.blk",
+          "payload": "files/gamedata/weapons/mod_a6e_nuclear/nt_a_6e_tram_b61_30kt.blk",
+          "sha256": "aca37487e799bbdbaa8bb6f43101e10f0a6aae7262266a10d1337e09d16aab40",
+          "sha1": "f27d94353a9c8c03de3f7d894a792a6947e72307",
+          "preimageSHA1": null
+        },
+        {
+          "op": "add",
+          "path": "gamedata/weapons/mod_m1agds/m1agds_35mm.blk",
+          "payload": "files/gamedata/weapons/mod_m1agds/m1agds_35mm.blk",
+          "sha256": "8348cf8f1e3d7849e7b7c9bcb952751e09e8ee307ffaa2cc3c030959a95ad484",
+          "sha1": "e8db5ed93da8ea08a2ab45e2bedafc2203baba65",
+          "preimageSHA1": null
+        },
+        {
+          "op": "add",
+          "path": "gamedata/weapons/mod_m1agds/m1agds_mim146.blk",
+          "payload": "files/gamedata/weapons/mod_m1agds/m1agds_mim146.blk",
+          "sha256": "43bc8e74d7105ed486e5462b7b44bb96511482d9b8f95ca464e2164c72c55ec6",
+          "sha1": "2d8e99dce3601c3c26c5df46bf7b30178293504f",
+          "preimageSHA1": null
+        },
+        {
+          "op": "add",
+          "path": "gamedata/weapons/mod_zbd100/zbd100_40mm_ctc.blk",
+          "payload": "files/gamedata/weapons/mod_zbd100/zbd100_40mm_ctc.blk",
+          "sha256": "f1ccab90fef0d7b5bd1539d5e4255f40f3be61f263272fefbecb9e800548298c",
+          "sha1": "0e93a55bd45a7a5634ab0a49a6208adaf57bdbc6",
+          "preimageSHA1": null
+        },
+        {
+          "op": "add",
+          "path": "gamedata/weapons/mod_zbd100/zbd100_attack.blk",
+          "payload": "files/gamedata/weapons/mod_zbd100/zbd100_attack.blk",
+          "sha256": "3a449c296c88cf69b47871c0d65ff37abdefa90cf973300400ba270678c4ab51",
+          "sha1": "c2d2b1107e866ce640eca6db9d36e9543362bc77",
+          "preimageSHA1": null
+        },
+        {
+          "op": "add",
+          "path": "gamedata/weapons/mod_zbd100/zbd100_smoke_launcher.blk",
+          "payload": "files/gamedata/weapons/mod_zbd100/zbd100_smoke_launcher.blk",
+          "sha256": "551d5436ad239214fc927f6134d8915e801dd52e7dc9b29c1992adbb078bb504",
+          "sha1": "8555770d0d987446256dd019936ef5d33eab8430",
+          "preimageSHA1": null
+        }
+      ],
+      "contains": [
+        "f16a-b61-loadouts-aces",
+        "nuclear-loadouts-f16cm-f105d-f111f-aces"
+      ],
+      "wopVerify": "wop_patch.cmd verify -> ok:true"
+    },
+    {
+      "archive": "game",
+      "id": "wop-infantry-fix-game",
+      "version": "1.11.1-B",
+      "file": "game/wop-infantry-fix-game-1.11.1-B.woppatch",
+      "sha256": "df6d438f83f867898bc23a576c6edc9eef99fff95ace4e7f0e8e84e3cd089478",
+      "role": "game 归档当前唯一补丁；原样附带",
+      "verify": true,
+      "wopVerify": "wop_patch.cmd verify -> ok:true"
+    }
+  ],
+  "sourceEnabled": {
+    "gui": [
+      "nuclear-mod-card-images",
+      "wop-infantry-fix-gui",
+      "a6e-b61-standard-loadout",
+      "nuclear-escalation-offline",
+      "f16a-b61-loadouts-gui",
+      "nuclear-escalation-respawn-gui",
+      "nuclear-ai-respawn-gui",
+      "nuclear-loadouts-f16cm-f105d-f111f-gui"
+    ],
+    "aces": [
+      "f16a-b61-loadouts-aces",
+      "nuclear-loadouts-f16cm-f105d-f111f-aces"
+    ],
+    "game": [
+      "wop-infantry-fix-game"
+    ]
+  },
+  "verifyNote": "WOP CLI verify passed for nuclear combined GUI/ACES and infantry; verify_package API returns manifest, not {ok}, so earlier false flags were an API misuse, not a patch failure."
+}

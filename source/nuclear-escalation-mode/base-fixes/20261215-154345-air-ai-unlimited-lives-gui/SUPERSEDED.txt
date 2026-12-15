@@ -1,0 +1,1 @@
+Not installed; superseded by 20261215-155716 nuclear-loadouts GUI which includes battle.nut maxRespawns and player respawn fixes.

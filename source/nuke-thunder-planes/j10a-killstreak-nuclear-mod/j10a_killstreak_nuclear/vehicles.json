@@ -1,0 +1,13 @@
+[
+  {
+    "id": "mod_j10a_killstreak_nuclear_j10a",
+    "base": "j_10a_killstreak",
+    "displayName": "J-10A 狂飙一号核弹型",
+    "rank": 8,
+    "battleRating": 14.0,
+    "research": 350000,
+    "silver": 940000,
+    "nativeFile": "native/j_10a_killstreak.blk",
+    "techTreeFolderWith": "j_10a"
+  }
+]

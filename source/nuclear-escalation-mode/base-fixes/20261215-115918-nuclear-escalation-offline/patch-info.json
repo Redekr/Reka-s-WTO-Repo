@@ -1,0 +1,15 @@
+{
+  "patchFile": "nuclear-escalation-offline-1.0.0.woppatch",
+  "patchId": "nuclear-escalation-offline",
+  "patchVersion": "1.0.0",
+  "patchSHA256": "6f953f248bba7bf696641afd42a14c6b6ce126b9b2ab554c2f594e4ab0d334f8",
+  "baseGuiSHA256": "1a226804043e223037ddf423db374b9ec4823c4837c349d5cac01cd4ed6088c0",
+  "targetGuiSHA256": "eb49ace1f7d110949a6e5479a1004be240a85fbdee559e1d88b47495daa2e55b",
+  "changed": [
+    "scripts/mainmenu/secondgamemodespanel.nut",
+    "scripts/mainmenu/instantactionhandler.nut",
+    "scripts/offline/battle.nut",
+    "scripts/offline/worldbuilder.nut"
+  ],
+  "folder": "E:\\WarThunderOffline\\0.9.6\\WarThunderOffline\\redekr's fix\\nuclear-escalation-mode\\base-fixes\\20261215-115918-nuclear-escalation-offline"
+}

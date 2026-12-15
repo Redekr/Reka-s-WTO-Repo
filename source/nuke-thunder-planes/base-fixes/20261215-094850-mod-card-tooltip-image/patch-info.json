@@ -1,0 +1,11 @@
+{
+  "timestamp": "20261215-094850",
+  "clientVersion": "2.61.0.11",
+  "baseGuiSHA256": "e4d633f01949c5dc67469fb328015f11b9f1c3033fd0cff58784f762ea43f75b",
+  "patchedGuiSHA256": "f6580772d34dc520fa1ee68b5459b8ffdca2f89f360b0b95dcc68b45b6e94e29",
+  "proxy": "scripts/offline/modregistry.nut",
+  "change": "Set customTooltipImage for mod aviation/helicopter variants to the visible base unit image when absent.",
+  "backup": "E:\\WarThunderOffline\\0.9.6\\WarThunderOffline\\redekr's fix\\nuke-thunder-planes\\base-fixes\\20261215-094850-mod-card-tooltip-image",
+  "status": "staged, not installed",
+  "gameWasRunning": null
+}

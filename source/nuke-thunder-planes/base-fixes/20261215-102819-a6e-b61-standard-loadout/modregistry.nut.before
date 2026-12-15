@@ -1,0 +1,168 @@
+import "DataBlock" as DataBlock
+from "dagor.system" import get_arg_value_by_name
+from "%sqstd/json.nut" import loadJson
+from "blkGetters" import get_settings_blk
+from "%scripts/offline/agdsIcons.nut" import UNIT_NAME as AGDS_UNIT
+
+let root = get_arg_value_by_name("offlineProjectDir")
+let document = (get_settings_blk()?.debug.disableNetwork ?? false) && root != null
+  ? loadJson($"{root}/work/mod-runtime/registry.json", {logger = null}) : null
+let units = document?.units ?? {}
+let costs = {silver = "value", research = "reqExp", rank = "rank"}
+
+function addResearchBranch(page, name, entry, anchorName) {
+  for (local i = 0; i < page.blockCount(); i++) {
+    let range = page.getBlock(i)
+    if (range?[anchorName] != null) {
+      let item = range.addBlock(name)
+      item.rank = entry.rank
+      item.reqAir = entry.previousUnit
+      return true
+    }
+  }
+  return false
+}
+
+function addResearchFolder(page, name, entry) {
+  let anchorName = entry.techTreeFolderWith
+  let folderName = $"offline_{name}_group"
+  for (local i = 0; i < page.blockCount(); i++) {
+    let range = page.getBlock(i)
+    if (range?[folderName] != null)
+      return true
+    if (range?[anchorName] == null)
+      continue
+
+    // Put the folder in the anchor's original column and progression order.
+    let original = DataBlock()
+    original.setFrom(range)
+    for (local n = 0; n < original.blockCount(); n++)
+      range.removeBlock(original.getBlock(n).getBlockName())
+    for (local n = 0; n < original.blockCount(); n++) {
+      let vehicle = original.getBlock(n)
+      let vehicleName = vehicle.getBlockName()
+      if (vehicleName != anchorName) {
+        range.addNewBlock(vehicleName).setFrom(vehicle)
+        continue
+      }
+      let folder = range.addNewBlock(folderName)
+      foreach (key in ["reqAir", "futureReqAir", "futureReqAirDesc", "rankPosXY"])
+        if (vehicle?[key] != null)
+          folder[key] = vehicle[key]
+      if (name == AGDS_UNIT)
+        folder.image = "ui/images/offline/m1agds_group.png"
+      folder.addNewBlock(vehicleName).setFrom(vehicle)
+      let item = folder.addNewBlock(name)
+      item.rank = entry.rank
+      item.reqAir = anchorName
+    }
+    return true
+  }
+  return false
+}
+
+function overlay(kind, blk) {
+  if (kind == "get_wpcost_blk" || kind == "get_unittags_blk") {
+    foreach (name, entry in units) {
+      let sourceBlock = blk?[entry.modBase]
+      if (sourceBlock == null)
+        continue
+      let target = blk.addBlock(name)
+      target.setFrom(sourceBlock)
+      if (kind == "get_unittags_blk" && name == "mod_zbd100_zbd100")
+        target.removeParam("operatorCountry")
+      if (kind == "get_wpcost_blk") {
+        if (name == AGDS_UNIT)
+          target.customClassIco = "!ui/images/offline/m1agds_ico.svg"
+        else if (name == "mod_zbd100_zbd100")
+          target.customClassIco = "!ui/images/offline/zbd100_ico.svg"
+        foreach (key, nativeName in costs)
+          target[nativeName] = entry[key]
+        foreach (key in ["gift", "event", "reqFeature", "reqUnlock", "reqAir", "goldValue", "valueGold"])
+          target.removeParam(key)
+        if (target?.researchType == "clanVehicle")
+          foreach (key in ["researchType", "openCostGold", "minOpenCostGold", "clanGoldPurchaseTrophyGift"])
+            target.removeParam(key)
+        if ((entry?.previousUnit ?? "") != "")
+          target.reqAir = entry.previousUnit
+        if ((entry?.exclusiveText ?? "") == "") {
+          if ((target?.customImage ?? "") == "")
+            target.customImage = entry.modBase
+        } else
+          target.removeParam("customImage")
+        if ((target?.customTooltipImage ?? "") == "") {
+          if (entry?.shopGroup == "aviation" || entry?.shopGroup == "helicopters")
+            target.customTooltipImage = $"!#ui/aircrafts/{entry.modBase}.avif"
+        }
+        foreach (diff, nativeName in {arcade = "economicRankArcade", realistic = "economicRankHistorical", simulator = "economicRankSimulation"})
+          target[nativeName] = ((entry.battleRatings[diff] - 1.0) * 3.0 + 0.5).tointeger()
+        let economySource = blk?[entry?.economySource ?? ""]
+        if (economySource != null)
+          foreach (key in ["trainCost", "train2Cost", "train3Cost_gold", "train3Cost_exp"])
+            if (economySource?[key] != null)
+              target[key] = economySource[key]
+        let imageTypes = entry?.bulletsIconParams
+        if (imageTypes != null) {
+          target.removeBlock("bulletsIconParams")
+          let icons = target.addBlock("bulletsIconParams")
+          foreach (weaponName, icon in imageTypes)
+            icons[weaponName] = icon
+        }
+        let newModifications = entry?.addModifications ?? {}
+        let mods = newModifications.len() > 0 ? target.addBlock("modifications") : target?.modifications
+        if (mods != null) {
+          foreach (pair in entry?.extraModules ?? []) {
+            let source = blk?[pair[0]].modifications?[pair[1]]
+            if (source != null)
+              mods.addBlock(pair[1]).setFrom(source)
+          }
+          foreach (moduleName in entry?.removeModules ?? [])
+            mods.removeBlock(moduleName)
+          foreach (moduleName, definition in newModifications) {
+            let moduleBlk = mods.addBlock(moduleName)
+            foreach (key, value in definition)
+              if (key != "group")
+                moduleBlk[key] = value
+          }
+          foreach (moduleName, economy in entry?.moduleEconomy ?? {}) {
+            let moduleBlk = mods?[moduleName]
+            if (moduleBlk != null)
+              foreach (key, value in economy)
+                moduleBlk[key] = value
+          }
+        }
+      }
+    }
+  }
+  else if (kind == "get_modifications_blk") {
+    foreach (entry in units)
+      foreach (moduleName, definition in entry?.addModifications ?? {}) {
+        if (blk?.modifications?[moduleName] != null)
+          continue
+        let moduleBlk = blk.addBlock("modifications").addBlock(moduleName)
+        moduleBlk.group = definition.group
+        if (definition?.reqModification != null)
+          moduleBlk.reqModification = definition.reqModification
+        moduleBlk.addBlock("effects").bulletMod = moduleName
+      }
+  }
+  else if (kind == "get_shop_blk") {
+    let ranges = {}
+    foreach (name, entry in units) {
+      let page = blk.addBlock(entry.country).addBlock(entry.shopGroup)
+      if (entry?.techTreeFolderWith != null && addResearchFolder(page, name, entry))
+        continue
+      let branchAnchor = entry?.techTreeBeside ?? entry?.previousUnit ?? ""
+      if (branchAnchor != "" && addResearchBranch(page, name, entry, branchAnchor))
+        continue
+      let key = $"{entry.modId}:{entry.country}:{entry.shopGroup}"
+      if (!(key in ranges))
+        ranges[key] <- page.addNewBlock("range")
+      let item = ranges[key].addBlock(name)
+      item.rank = entry.rank
+    }
+  }
+  return blk
+}
+
+return {units, overlay, mechanics = document?.mechanics ?? {}}

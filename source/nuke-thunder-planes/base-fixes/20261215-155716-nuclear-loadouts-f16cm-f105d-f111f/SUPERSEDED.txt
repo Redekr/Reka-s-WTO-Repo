@@ -1,0 +1,1 @@
+BROKEN: GUI 1.0.0 f-105d B28 sum_weapons used removeBlock, leaving bombguns_us_b61_5kt with no component; Squirrel exception in initUnitWeapons broke aircraft shop/tech tree. Replaced by 20261215-162146 GUI 1.0.1.

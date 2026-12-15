@@ -1,0 +1,10 @@
+{
+  "apiVersion": 1,
+  "id": "b52h_nuclear",
+  "name": "B-52H 核弹型",
+  "version": "1.0.2",
+  "description": "基于核战模式 B-52H 的可研发独立变体，继承 1450kt 核弹默认挂载；显式设置等级/BR/价格，并挂靠原版 b_52h 科技树折叠组；测试模组，默认关闭。",
+  "defaultEnabled": false,
+  "dependencies": [],
+  "vehicles": "vehicles.json"
+}

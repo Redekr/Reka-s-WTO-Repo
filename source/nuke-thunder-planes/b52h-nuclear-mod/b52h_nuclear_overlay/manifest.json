@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "clientVersion": "2.61.0.11",
+  "archives": {
+    "aces": {
+      "members": {
+        "gamedata/flightmodels/mod_b52h_nuclear_b52h.blk": "ae348fc52716dac0b0ad6b433bceddbc3d7aef7f65428754e88641160896dff4"
+      }
+    }
+  }
+}

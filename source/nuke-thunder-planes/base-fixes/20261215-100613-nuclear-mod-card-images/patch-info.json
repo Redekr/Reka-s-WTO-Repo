@@ -1,0 +1,15 @@
+﻿{
+    "patchFile":  "nuclear-mod-card-images-1.0.0.woppatch",
+    "patchId":  "nuclear-mod-card-images",
+    "patchVersion":  "1.0.0",
+    "patchSHA256":  "7b441fd068cfeae08aba1d5050d7ebf34915680f7929d4f4a192356e45fd4916",
+    "archive":  "gui",
+    "clientVersion":  "2.61.0.11",
+    "changed":  [
+                    "scripts/offline/modregistry.nut"
+                ],
+    "baseGuiSHA256":  "ce25c489150e7220421aff009a1cbd293332f99e3bd7c8799c3af7be70fffc21",
+    "targetGuiSHA256":  "93cb6cf65d25f96ccb7b2cfb56e4a257a7e9d3bb97afface655b83657ea0539d",
+    "testOutputFromCurrentGUISHA256":  "4455856f44b9f2aea1d8ae35cebd1db9a92b79effd6e22f206eab78bf0cb0bc6",
+    "status":  "dry-run and temp-apply verified on stock baseline and current GUI; not installed; not added to WOP-PatchLoader state"
+}

@@ -1,0 +1,184 @@
+{
+  "release": "WarThunderOffline 0.9.6 — Nuclear Escalation Offline",
+  "version": "2026-12-15",
+  "clientVersion": "2.61.0.11",
+  "wopVersion": "0.9.6",
+  "generatedUTC": "2026-12-15T19:05:00+08:00",
+  "patches": [
+    {
+      "order": 1,
+      "archive": "gui",
+      "id": "nuclear-mod-card-images",
+      "version": "1.0.0",
+      "file": "payload/patches/gui/01-nuclear-mod-card-images-1.0.0.woppatch",
+      "sha256": "7b441fd068cfeae08aba1d5050d7ebf34915680f7929d4f4a192356e45fd4916"
+    },
+    {
+      "order": 2,
+      "archive": "gui",
+      "id": "wop-infantry-fix-gui",
+      "version": "1.5.18-B",
+      "file": "payload/patches/gui/02-wop-infantry-fix-gui-1.5.18-B.woppatch",
+      "sha256": "f9f780ab2eba05e234e652a48554831540e5a3597bfb056c315ac0fe0033f349"
+    },
+    {
+      "order": 3,
+      "archive": "gui",
+      "id": "a6e-b61-standard-loadout",
+      "version": "1.0.0",
+      "file": "payload/patches/gui/03-a6e-b61-standard-loadout-1.0.0.woppatch",
+      "sha256": "9e400ed9f0e96053bc13b29409861425298a7ad391d8061fca5926dc441b7f6f"
+    },
+    {
+      "order": 4,
+      "archive": "gui",
+      "id": "nuclear-escalation-offline",
+      "version": "1.0.2",
+      "file": "payload/patches/gui/04-nuclear-escalation-offline-1.0.2.woppatch",
+      "sha256": "5b781697778eaa9350d6087668bbc636a73662a622a1e8aedd83f9fd319cc620"
+    },
+    {
+      "order": 5,
+      "archive": "gui",
+      "id": "f16a-b61-loadouts-gui",
+      "version": "1.0.4",
+      "file": "payload/patches/gui/05-f16a-b61-loadouts-gui-1.0.4.woppatch",
+      "sha256": "32744139abe7c2994c3e8a732dac94c521bb58c658f8265cc901ca3521493812"
+    },
+    {
+      "order": 6,
+      "archive": "gui",
+      "id": "nuclear-escalation-respawn-gui",
+      "version": "1.0.0",
+      "file": "payload/patches/gui/06-nuclear-escalation-respawn-gui-1.0.0.woppatch",
+      "sha256": "414a02a4adc6a50ba34c14fdbc48f174f5d1ec3d8c437b29a238cdff202fcbed"
+    },
+    {
+      "order": 7,
+      "archive": "gui",
+      "id": "nuclear-ai-respawn-gui",
+      "version": "1.0.0",
+      "file": "payload/patches/gui/07-nuclear-ai-respawn-gui-1.0.0.woppatch",
+      "sha256": "41dbb5dd5c270bd45f3faad6554d1a3d2762a5bf9a8f2dbeeb165aabfebc8257"
+    },
+    {
+      "order": 8,
+      "archive": "gui",
+      "id": "nuclear-loadouts-f16cm-f105d-f111f-gui",
+      "version": "1.0.2",
+      "file": "payload/patches/gui/08-nuclear-loadouts-f16cm-f105d-f111f-gui-1.0.2.woppatch",
+      "sha256": "a7e5f127e06ebeed1ea8027cc4566c3684f51592b03c54ac65e859ea16fd0066"
+    },
+    {
+      "order": 1,
+      "archive": "aces",
+      "id": "f16a-b61-loadouts-aces",
+      "version": "1.0.1",
+      "file": "payload/patches/aces/01-f16a-b61-loadouts-aces-1.0.1.woppatch",
+      "sha256": "fa70c451ab319d5b12912ad96ac7f0456110832afb5697177169c461fe1d5679"
+    },
+    {
+      "order": 2,
+      "archive": "aces",
+      "id": "nuclear-loadouts-f16cm-f105d-f111f-aces",
+      "version": "1.0.0",
+      "file": "payload/patches/aces/02-nuclear-loadouts-f16cm-f105d-f111f-aces-1.0.0.woppatch",
+      "sha256": "a2f2af84eed024fbc64b34ec1586dac5bb4cdbbcad9147c0f3c7bc0fc1100397"
+    }
+  ],
+  "patchOrder": {
+    "gui": [
+      "nuclear-mod-card-images@1.0.0",
+      "wop-infantry-fix-gui@1.5.18-B",
+      "a6e-b61-standard-loadout@1.0.0",
+      "nuclear-escalation-offline@1.0.2",
+      "f16a-b61-loadouts-gui@1.0.4",
+      "nuclear-escalation-respawn-gui@1.0.0",
+      "nuclear-ai-respawn-gui@1.0.0",
+      "nuclear-loadouts-f16cm-f105d-f111f-gui@1.0.2"
+    ],
+    "aces": [
+      "f16a-b61-loadouts-aces@1.0.1",
+      "nuclear-loadouts-f16cm-f105d-f111f-aces@1.0.0"
+    ]
+  },
+  "wrappers": [
+    {
+      "name": "nuclear_escalation_archipelago.blk",
+      "sha256": "82a8ca5cff09940405998ba8c20910e9597e1b0b3f616e31b67a7082a60c196d"
+    },
+    {
+      "name": "nuclear_escalation_kamchatka.blk",
+      "sha256": "71730f84154991e801171e4f8bd405f06ca09448da921f1cb1809e0d7ff6d67a"
+    },
+    {
+      "name": "nuclear_escalation_south_eastern_city.blk",
+      "sha256": "28fe85a94b2d7ae6c8b576b41bc7d4441f51d948ce2cb295389b68262ddf17f2"
+    }
+  ],
+  "backend": [
+    {
+      "name": "bots.py",
+      "sha256": "d17e7672571be17ce3019bcf66948afcaf2856233064bfbcd5c9b271849fe8d4"
+    },
+    {
+      "name": "maps.py",
+      "sha256": "7b3f58a0990309931ad43d25f910663812c884a8214c0121797a18ac5af296d7"
+    },
+    {
+      "name": "modes.py",
+      "sha256": "7e2876f8d640e2b3e62902d532b3187f11fc2aadde381a01cafab7fe604ae790"
+    },
+    {
+      "name": "service.py",
+      "sha256": "2737f7fad9b5503694eaebea8bd2302d0141776a34ba17dd9e1b0320ef5e2058"
+    }
+  ],
+  "mods": [
+    {
+      "name": "a6e_nuclear_mod.zip",
+      "sha256": "6afbd7dbceacc05b4c518438f89cba05f342be7379063559e7e1911322fc8262"
+    },
+    {
+      "name": "b52h_nuclear_mod.zip",
+      "sha256": "2ead74a5dabeb75747a482dea32460fba0c9c7f00bfc1ecd55647fdd5a66ae5d"
+    },
+    {
+      "name": "config.json",
+      "sha256": "8fe1a3b11793268a12112a9587ffceddc717aff172fc4b05a48cabfa481a9657"
+    },
+    {
+      "name": "j10a_killstreak_nuclear_mod.zip",
+      "sha256": "1883c02b84de911511ae434080bbf72469170f12558f2b2b6f4c0029194f1c50"
+    },
+    {
+      "name": "su24m_nuclear_mod.zip",
+      "sha256": "719435be21bfcb793dc848e87bc16b425322a9f7913aaf4a025ec0eaff0d566e"
+    }
+  ],
+  "data": {
+    "weaponEntitlementsSHA256": "03949bbebb9f3af9d627fdec4b659dc50bbcc2710d55783e63b709719e07cb1d"
+  },
+  "final": {
+    "guiSHA256": "6a2190894f89c6268456b7f92ccbb16d80cf532cbd59e2f257d63441166f6aff",
+    "acesSHA256": "1e9c17c055bccef41a854393c798d1a1250afc8f71136f77928cdf01879d87f8"
+  },
+  "notes": [
+    "Install only while aces.exe is closed.",
+    "WOP rebuilds GUI from its baseline; the archive hash is verified against final.guiSHA256.",
+    "WOP GUI order includes nuclear-loadouts-f16cm-f105d-f111f-gui@1.0.1 (fixes broken 1.0.0).",
+    "Backend and data files mirror the currently installed release state."
+  ],
+  "tools": [
+    {
+      "name": "NuclearLoadoutTool",
+      "version": "1.2.0",
+      "dir": "payload/tools/NuclearLoadoutTool",
+      "exe": "payload/tools/NuclearLoadoutTool/NuclearLoadoutTool.exe",
+      "sha256": "82ed5809bdb27d8e8e71d130a9b98297275b785039173c884128e82531680854",
+      "coreSHA256": "52e9623a1324e2756764fa38089f690388d6d297397fe1870dc48249649e9d8d",
+      "cacheSHA256": "4404a6ac17f60b4376efb239845fd03ec2065ee2efec05280f78fd4bd231d4e3",
+      "note": "Tabs: Start/Guide, Weapon Mount Library (variants + multi-aircraft/multi-slot bindings + custom-editor-only deploy), Loadout Schemes (save/load, local mount picker). Supports all 8 weapon folders ~2600 items, F-15EX new text-BLK format, SQLite cache (1789 templates), full backup/rollback incl. client-build manifest/base-aces."
+    }
+  ]
+}

@@ -1,0 +1,160 @@
+{
+  "sourceSHA256": "c01cc2d925fdcc10eef25590f76361a6281017724eef8754e3dc28c7d2244be7",
+  "patchedSHA256": "0478a7c68d73af26d7ab5b3bfdc007716a24c368c088fb7f6f2b5048641806fd",
+  "clientVersion": "2.61.0.11",
+  "cefHelperSHA256": "c704e7d065ed92a028ffc0b2d6fe23ea7640553c2c7ced38364d0c7927e59821",
+  "gameSHA256": "d23a211792d7bab022a68e28b988ddf72d5ac31de854f6285f0480c63d3409b2",
+  "guiSHA256": "e4d633f01949c5dc67469fb328015f11b9f1c3033fd0cff58784f762ea43f75b",
+  "acesSHA256": "a991fbab96066920fe761ddb4f0d3557a39d59068b18c022ac8e3fd741ecfefe",
+  "modsFingerprint": "ccc856c94d38519fe5af9d308d7708d5735737acf33ef519c3eecb54723d1a34",
+  "deliveryComplete": false,
+  "resourceBuild": {
+    "schemaVersion": 2,
+    "clientVersion": "2.61.0.11",
+    "baseAcesArchive": "data/client-base/2.61.0.11/aces.vromfs.bin",
+    "baseAcesSHA256": "638bb1edd124f7c2dbb9d32f4c353936c55ec976768be4d0bb6bdef2fc04c097",
+    "overlayManifestVersion": 1,
+    "overlaySHA256": null,
+    "waitForPipelinesCompilation": false
+  },
+  "displayVersion": "WOP 0.9.6",
+  "airAiOrderRepair": {
+    "version": "2.61.0.11",
+    "installedUTC": "2026-11-14T07:14:32.685836+00:00",
+    "changedMember": "gamedata/ai/ailist.blk",
+    "nativeOrderVerified": true,
+    "boundaryPreserved": true,
+    "evidence": "work/air261-attack-repair/release-001/installed.json"
+  },
+  "nativeStopSignals": {
+    "engine": "2.61.0.11",
+    "implementation": "original engine stopSignalLights",
+    "legacyOmniFlareRemoved": true,
+    "stockVehicleProfilesVerified": 319,
+    "installedUTC": "2026-11-14T15:33:28.722777+00:00",
+    "evidence": "work/native-brakelights-261/release-001/installed.json"
+  },
+  "hangarTooltipRepair": {
+    "installedUTC": "2026-11-14T17:15:24.370996+00:00",
+    "userAccepted": true,
+    "source": "work/hangar-tooltip-20261115/candidate/gui",
+    "evidence": "work/hangar-tooltip-20261115/completion.json"
+  },
+  "killFeedRepair": {
+    "installedUTC": "2026-11-14T19:11:18.239146+00:00",
+    "clientVersion": "2.61.0.11",
+    "worldAiVictimsHidden": true,
+    "realProjectileInterceptionsPreserved": true,
+    "actualProjectileNameMapMigrated": true,
+    "perLifeAmmoMetadataReset": true,
+    "fullEntityIdentityMerge": true,
+    "nativeKillerEidField": true,
+    "nativePatchSourceSHA256": "56a5caf24bfa1b8e91485f08a5947e14d66e3887bd904bed684af984f42ccd45",
+    "evidence": "work/killfeed-filter-20261115/completion.json"
+  },
+  "offlineOptionsRepair": {
+    "source": "work/offline-options-20261115/gui",
+    "evidence": "work/offline-options-20261115/release-001/transaction.json"
+  },
+  "charSHA256": "b33b55c502ce867b52cfd79713916e716969ef9c4d1b89da06dbda14622219f5",
+  "bugListRepair": {
+    "guiSource": "work/bugfix-list-20261117/gui",
+    "archiveSources": {
+      "gui": "work/bugfix-list-20261117/gui",
+      "char": "work/bugfix-list-20261117/char",
+      "game": "work/bugfix-list-20261117/game",
+      "aces": "work/bugfix-list-20261117/aces"
+    },
+    "evidence": "work/bugfix-list-20261117/release-001/transaction.json",
+    "decalsCached": 4071,
+    "unownedHiddenVehiclesRemainHidden": true,
+    "gameLaunchedForVerification": false
+  },
+  "battleAppearanceRepair": {
+    "scope": "local player models in offline versus missions",
+    "source": "work/battle-appearance-20261117/patch_battle_appearance.py",
+    "evidence": "work/battle-appearance-20261117/verification.json",
+    "transaction": "work/battle-appearance-20261117/release-001/transaction.json",
+    "gameLaunchedForVerification": false
+  },
+  "groundAiBehavior": {
+    "date": "2026-11-22",
+    "diagnostic": false,
+    "mode": "ordinary-ground-rb",
+    "adaptiveDifficulty": true,
+    "spawnAdmission": 2,
+    "contestTactics": true,
+    "closeCombat": true,
+    "enemyHardcoreSquadCoordination": true
+  },
+  "infantryDeployment": {
+    "source": "work/infantry-combat-followup/release-infantry-ground-vehicles",
+    "evidence": "work/infantry-vehicle-gun-20261125-025218/installed.json",
+    "mission": "almassa_infdom",
+    "difficulties": [
+      "arcade",
+      "realistic"
+    ]
+  },
+  "ww2Infantry": {
+    "source": "work/infantry-ww2-20261123",
+    "mission": "granitograd_infdom",
+    "difficulties": [
+      "arcade",
+      "realistic"
+    ],
+    "data": "data/ww2-infantry/deployment.json"
+  },
+  "coldwarInfantry": {
+    "source": "data/coldwar-infantry/deployment.json",
+    "mission": "kivu_infdom",
+    "difficulties": [
+      "arcade",
+      "realistic"
+    ]
+  },
+  "battleSkinRepair": {
+    "source": "work/skin-20261126-native/aces-skin-verified-tail.json",
+    "runtimeEvidence": "work/skin-20261126-probe/run-native-visual/native.log"
+  },
+  "gameplayPauseRemoval": {
+    "scope": "offline client gameplay menu and pause action",
+    "source": "work/marker-pause-20261126/aces-no-game-pause.json"
+  },
+  "offlineReplayCameraRepair": {
+    "normalCameraSelection": true,
+    "sensorViewIndependent": true
+  },
+  "offlineSquadColors": {
+    "clientVersion": "2.61.0.11",
+    "resourceReceipt": "work/offline-squad-colors-20261128-044044/installed.json",
+    "engineEvidence": "work/squad-colors-20261128/visual/aces.json"
+  },
+  "offlineBattleMarkers": {
+    "clientVersion": "2.61.0.11",
+    "resourceReceipt": "work/offline-battle-markers-20261128-080514/installed.json",
+    "previousEngineSHA256": "8a240b4b5de6fea6775434e409a1e1cc22b8113445ade1656ecda2bbebf50153"
+  },
+  "offlineProfileCatalog": {
+    "resourceReceipt": "work/offline-profile-catalog-20261128-083044/installed.json",
+    "files": [
+      "data/cosmetic-catalog.json"
+    ]
+  },
+  "offlineZbd100": {
+    "unit": "mod_zbd100_zbd100",
+    "economySource": "cn_vt_4",
+    "resourceReceipt": "work/offline-zbd100-20261128-090601/installed.json",
+    "modelRepair": {
+      "resourceSHA256": "2cea6074a3e4d79a759620b45981d4753d683f93a857a7c1a2846c4e4042817b",
+      "nativeSHA256": "c5b618502b36054664515357391081cd133f9fda7304aa5bd9eed7690629092a",
+      "receipt": "work/zbd100-track-internals-20261128/release-scene-collision/transaction.json"
+    }
+  },
+  "langSHA256": "7e6c212dc08b88dd07aafe3780e6d688e363ac43f91906856aca86a129a0de06",
+  "versionAnnouncementRequired": true,
+  "battleDecalRepair": {
+    "scope": "local player in offline versus missions",
+    "nativeReceipt": "work/battle-decals-20261130/native-release/transaction.json"
+  }
+}

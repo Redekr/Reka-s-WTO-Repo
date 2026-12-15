@@ -1,0 +1,16 @@
+{
+  "apiVersion": 1,
+  "id": "a6e_nuclear",
+  "name": "A-6E TRAM 核弹型",
+  "version": "1.0.4",
+  "description": "基于核战模式 A-6E TRAM 的可研发独立变体，将 B61 5kt/30kt 自定义挂载组件提升为可读的标准挂载项并保留其他挂载；显式设置等级/BR/价格，并挂靠原版 a_6e_tram 科技树折叠组；需要配套 A-6E 挂载 GUI 补丁。",
+  "defaultEnabled": false,
+  "dependencies": [],
+  "vehicles": "vehicles.json",
+  "nativeFiles": [
+    {
+      "source": "native/nt_a_6e_tram_b61_30kt.blk",
+      "target": "gamedata/weapons/mod_a6e_nuclear/nt_a_6e_tram_b61_30kt.blk"
+    }
+  ]
+}

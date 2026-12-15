@@ -1,0 +1,14 @@
+﻿{
+    "patchFile":  "a6e-b61-standard-loadout-1.0.0.woppatch",
+    "patchId":  "a6e-b61-standard-loadout",
+    "patchVersion":  "1.0.0",
+    "patchSHA256":  "9e400ed9f0e96053bc13b29409861425298a7ad391d8061fca5926dc441b7f6f",
+    "archive":  "gui",
+    "clientVersion":  "2.61.0.11",
+    "changed":  [
+                    "scripts/offline/modregistry.nut"
+                ],
+    "baseGuiSHA256":  "2ed4cc4a0616febfb7040e9fbfd6fad7190e6cf0177d1f76ddd422aea8dc86be",
+    "targetGuiSHA256":  "6b3ee026d84bbdf60e0ea4210c14f7253a200bfb521c3691b6348d90d4bffdd8",
+    "status":  "dry-run and temp-apply verified on current GUI; not installed; not added to WOP-PatchLoader state"
+}

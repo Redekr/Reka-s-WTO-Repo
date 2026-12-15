@@ -1,0 +1,27 @@
+--- a/backend/mod_loader.py
++++ b/backend/mod_loader.py
+@@ -473,12 +473,21 @@
+                           "ships": "ships", "boats": "ships"}.get(item["shopGroup"])
+                 if not family:
+                     raise ValueError("API 1 不支持这种载具类型")
++                aircraft = item["shopGroup"] in ("aviation", "helicopters")
+                 target = f"gamedata/units/{family}/{name}.blk"
+                 if "nativeFile" in variant:
+-                    next_files[target] = package.read(variant["nativeFile"], MAX_PACKAGE)
++                    payload = package.read(variant["nativeFile"], MAX_PACKAGE)
+                 else:
+-                    next_files[target] = read_base_unit(project,
+-                        f"gamedata/units/{family}/{base}.blk")
++                    base_relative = (f"gamedata/flightmodels/{base}.blk" if aircraft
++                                     else f"gamedata/units/{family}/{base}.blk")
++                    payload = read_base_unit(project, base_relative)
++                next_files[target] = payload
++                if aircraft:
++                    # Native aircraft cards/flight models are resolved from
++                    # gamedata/flightmodels/<id>.blk.  Keep the historical
++                    # units/flightmodels copy for Mod API bookkeeping, and also
++                    # emit the path the client actually asks for.
++                    next_files[f"gamedata/flightmodels/{name}.blk"] = payload
+             for key, value in rules.items():
+                 if key not in MECHANICS or type(value) not in (int, float) or not math.isfinite(value) or not MECHANICS[key][0] <= value <= MECHANICS[key][1]:
+                     raise ValueError("未知或越界的机制参数：" + key)

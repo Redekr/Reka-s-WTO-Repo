@@ -1,0 +1,33 @@
+{
+  "targetSHA256": "1e9c17c055bccef41a854393c798d1a1250afc8f71136f77928cdf01879d87f8",
+  "preimages": {
+    "gamedata/flightmodels/f_16c_block_50.blk": "03cf66bcb9aad494568a5c30749ddf3d2128c333",
+    "gamedata/flightmodels/f_16c_block_52_aesa.blk": "e72409d4d2968a91bc826b5e80601196b9c78249",
+    "gamedata/flightmodels/f-105d.blk": "786d9d56e4338fef4bc56b514d43a7e441ab9f67",
+    "gamedata/flightmodels/f_111f.blk": "2d6d076e0d7ead8f443978821f5d769129783dcb"
+  },
+  "results": {
+    "gamedata/flightmodels/f_16c_block_50.blk": "a7d4bb3f5018b9e92ac6484df55b6222e7ee5cba",
+    "gamedata/flightmodels/f_16c_block_52_aesa.blk": "969604edbf6397fec16dd026a6248eda1ad80334",
+    "gamedata/flightmodels/f-105d.blk": "986c53471287c66537a3c82c2887c61308c2cd26",
+    "gamedata/flightmodels/f_111f.blk": "b49261f2661cfc64b573c1fcb375e13a9f2cd501",
+    "gamedata/flightmodels/weaponpresets/f_16c_block_50_b61_5kt_nt.blk": "89e58796eb02db3e901f96257b78fb50f49f357e",
+    "gamedata/flightmodels/weaponpresets/f_16c_block_50_b61_30kt_nt.blk": "c41c08af8fa14cfffbea6084a71fb938a61aadcf",
+    "gamedata/flightmodels/weaponpresets/f_16c_block_50_b61_400kt_nt.blk": "a7636438b46f07a89d9d95803e04fdd65f95947f",
+    "gamedata/flightmodels/weaponpresets/f_16c_block_52_aesa_b61_5kt_nt.blk": "89e58796eb02db3e901f96257b78fb50f49f357e",
+    "gamedata/flightmodels/weaponpresets/f_16c_block_52_aesa_b61_30kt_nt.blk": "c41c08af8fa14cfffbea6084a71fb938a61aadcf",
+    "gamedata/flightmodels/weaponpresets/f_16c_block_52_aesa_b61_400kt_nt.blk": "a7636438b46f07a89d9d95803e04fdd65f95947f",
+    "gamedata/flightmodels/weaponpresets/f_105d_b28_nt.blk": "9286268b2b739d86accfa2a66014dd452d6572ec",
+    "gamedata/flightmodels/weaponpresets/f_111f_b28_nt.blk": "9286268b2b739d86accfa2a66014dd452d6572ec"
+  },
+  "added": [
+    "gamedata/flightmodels/weaponpresets/f_16c_block_50_b61_5kt_nt.blk",
+    "gamedata/flightmodels/weaponpresets/f_16c_block_50_b61_30kt_nt.blk",
+    "gamedata/flightmodels/weaponpresets/f_16c_block_50_b61_400kt_nt.blk",
+    "gamedata/flightmodels/weaponpresets/f_16c_block_52_aesa_b61_5kt_nt.blk",
+    "gamedata/flightmodels/weaponpresets/f_16c_block_52_aesa_b61_30kt_nt.blk",
+    "gamedata/flightmodels/weaponpresets/f_16c_block_52_aesa_b61_400kt_nt.blk",
+    "gamedata/flightmodels/weaponpresets/f_105d_b28_nt.blk",
+    "gamedata/flightmodels/weaponpresets/f_111f_b28_nt.blk"
+  ]
+}

@@ -1,0 +1,57 @@
+{
+  "patchFile": "f16a-blkgetters-syntax-hotfix-1.0.0.woppatch",
+  "patchId": "f16a-blkgetters-syntax-hotfix",
+  "patchVersion": "1.0.0",
+  "patchSHA256": "a8bbe38af83b25d9271b840be16e202a682b23135867d3b9f0df8eb60b5a889a",
+  "baseGuiSHA256": "e806774fb74370ed92ccf7e5475fd4e23043a2857fdc70421527ff27f0140c90",
+  "targetGuiSHA256": "43d4e0683df280af3994fd3be0b5b42b6e831b02f71323260f8098902a4865a0",
+  "folder": "E:\\WarThunderOffline\\0.9.6\\WarThunderOffline\\redekr's fix\\nuclear-escalation-mode\\base-fixes\\20261215-122609-f16a-blkgetters-syntax-hotfix",
+  "manifest": {
+    "schema": "wop-patch/1",
+    "id": "f16a-blkgetters-syntax-hotfix",
+    "name": "F-16A B61 GUI 脚本语法修复",
+    "version": "1.0.0",
+    "description": "修复 F-16A B61 GUI 补丁造成的 blkgetters.nut 语法错误（启动黑屏）。",
+    "clientVersion": "2.61.0.11",
+    "archive": "gui",
+    "base": {
+      "mode": "members",
+      "archiveSHA256": [
+        "e806774fb74370ed92ccf7e5475fd4e23043a2857fdc70421527ff27f0140c90"
+      ],
+      "members": {
+        "scripts/offline/blkgetters.nut": "26fbe81990b3b7912ef34a058aa1f17cde53c00e"
+      }
+    },
+    "operations": [
+      {
+        "op": "replace",
+        "path": "scripts/offline/blkgetters.nut",
+        "payload": "files/scripts/offline/blkgetters.nut",
+        "sha256": "1dab5163a374f45e14d78b6c848bfcae75adc389de7881a763257677b96b1c90",
+        "sha1": "85ea4b18d5875e30b57201c3c9dbb5da8ed0af96",
+        "preimageSHA1": "26fbe81990b3b7912ef34a058aa1f17cde53c00e"
+      }
+    ],
+    "conflicts": {
+      "ids": [],
+      "members": []
+    },
+    "requires": [],
+    "result": {
+      "changed": [
+        "scripts/offline/blkgetters.nut"
+      ],
+      "members": {
+        "scripts/offline/blkgetters.nut": "85ea4b18d5875e30b57201c3c9dbb5da8ed0af96"
+      },
+      "archiveSHA256": "43d4e0683df280af3994fd3be0b5b42b6e831b02f71323260f8098902a4865a0"
+    },
+    "createdUTC": "2026-12-15T04:26:16.046161+00:00",
+    "tool": {
+      "name": "wop_patch",
+      "version": "2.0.0"
+    },
+    "readme": "README.md"
+  }
+}

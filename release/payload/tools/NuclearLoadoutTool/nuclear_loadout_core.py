@@ -1,0 +1,2946 @@
+#!/usr/bin/env python3
+r"""Core backend for the Nuclear Loadout Tool.
+
+Runs under the game's runtime Python (it ships extract_resources/blk/zstandard):
+  runtime\python\python.exe nuclear_loadout_core.py --game-root <GameRoot> <command>
+
+Commands print exactly one JSON object on stdout:
+  list-targets
+  analyze --unit <unit>
+  list-weapons
+  weapon-info --weapon <aces-member>
+  plan            (spec JSON on stdin)
+  build [--install] (spec JSON on stdin)
+  status
+  rollback [--backup <dir>]
+
+The desktop GUI is nuclear_loadout_gui.py; it talks to this file via stdin/stdout.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import io
+import json
+import os
+import re
+import shutil
+import sqlite3
+import subprocess
+import sys
+import time
+from datetime import datetime
+from pathlib import Path
+
+TOOL_DIR = Path(__file__).resolve().parent
+DATA_DIR = TOOL_DIR / "data"
+DEFAULT_GAME = Path(r"E:\WarThunderOffline\0.9.6\WarThunderOffline")
+GAME = DEFAULT_GAME
+WOP = None
+CA = None
+B = None
+UNIT_NAMES = {}
+COUNTRY_NAMES = {}
+WEAPON_DIRS = {
+    "bombguns": "bombguns",
+    "rocketguns": "rocketguns",
+    "containers": "containers",
+    "equipment": "equipment",
+    "drop_tank": "drop_tank",
+    "payloadguns": "payloadguns",
+    "torpedoes": "torpedoes",
+    "mines": "mines",
+}
+WEAPON_LABELS = {
+    "bombguns": "炸弹",
+    "rocketguns": "火箭/导弹",
+    "containers": "挂架/容器",
+    "equipment": "吊舱/设备",
+    "drop_tank": "副油箱",
+    "payloadguns": "助推器/挂载",
+    "torpedoes": "鱼雷",
+    "mines": "水雷/炸弹",
+}
+TRIGGER_VALUES = [
+    "bombs", "guided bombs", "atgm", "aam", "rockets", "fuel tanks",
+    "targetingPod", "torpedoes", "mines", "payload", "boosters", "additional gun", "gunner0",
+]
+# Models that usually carry a broad spread of weapons; scanned first when
+# building the weapon-template cache so common lookups are fast.
+PRIORITY_MODEL_STEMS = [
+    "f_15e", "f_16c_block_50", "f_16c_block_52_aesa", "f_111f", "f_16a_block_15_adf",
+    "a_10a_early", "a_10c", "f-4e", "f_4e", "f_4j", "f_14a", "f_4c", "f_105d", "f-105d",
+    "f_100d", "f_8e", "f_5e", "a_7d", "a_6e", "a_4b", "su_25", "su_24m", "su_27", "su_30",
+    "mig_29", "mig_23", "mig_21", "mig_27", "ah_64a", "ah_64d", "ah_1f", "mi_24", "ka_52",
+    "b_52h", "b-17g", "b_25j_1", "p_47d", "p-47d", "p_51b", "p-51b", "f4u_1d", "f4u-1d",
+    "spitfire_ix", "yak_9t", "yak-9t", "il_2m", "f_117a", "a_10a_late", "jaguar_gr_1",
+    "tornado_gr_1", "harrier_gr_3", "f_15c", "f_16c_block_70", "j_10a", "j_11a", "jh_7a",
+]
+CACHE_SCHEMA = 4
+COUNTRY_PREFIXES = (
+    "ussr_", "us_", "uk_", "gb_", "fr_", "germ_", "jp_", "cn_", "it_", "swe_",
+    "il_", "au_", "ca_", "usa_", "ger_", "rus_", "britain_",
+)
+IMAGE_DEFAULT = {
+    "bombguns": "!#ui/gameuiskin#bomb_middle_01.avif",
+    "rocketguns": "!#ui/gameuiskin#air_to_air_missile_bomb.avif",
+    "containers": "!#ui/gameuiskin#air_to_air_missile_bomb.avif",
+    "equipment": "!#ui/gameuiskin#air_to_air_missile_bomb.avif",
+    "drop_tank": "!#ui/gameuiskin#air_to_air_missile_bomb.avif",
+    "payloadguns": "!#ui/gameuiskin#air_to_air_missile_bomb.avif",
+    "torpedoes": "!#ui/gameuiskin#air_to_air_missile_bomb.avif",
+    "mines": "!#ui/gameuiskin#bomb_middle_01.avif",
+}
+
+
+# ---------------------------------------------------------------------------
+# Basic helpers
+# ---------------------------------------------------------------------------
+def sha256_bytes(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def sha256_file(path: Path) -> str:
+    return sha256_bytes(path.read_bytes())
+
+
+def sanitize(value: str, fallback: str = "x") -> str:
+    out = re.sub(r"[^a-zA-Z0-9_]+", "_", str(value or "")).strip("_").lower()
+    return out or fallback
+
+
+def pretty_name(stem: str) -> str:
+    s = stem
+    low = s.lower()
+    for pref in sorted(COUNTRY_PREFIXES, key=len, reverse=True):
+        if low.startswith(pref):
+            s = s[len(pref):]
+            break
+    parts = [p for p in s.split("_") if p]
+    if not parts:
+        return s
+    first = parts[0].lower()
+    known = {
+        "aim9l": "AIM-9L", "aim9m": "AIM-9M", "aim9x": "AIM-9X", "aim120": "AIM-120",
+        "aim7": "AIM-7", "aim54": "AIM-54", "agm65": "AGM-65", "agm130": "AGM-130",
+        "agm154": "AGM-154", "gbu12": "GBU-12", "gbu10": "GBU-10", "gbu24": "GBU-24",
+        "b28": "B28", "b61": "B61", "mk82": "Mk82", "mk83": "Mk83", "mk84": "Mk84",
+        "m117": "M117", "rn28": "RN-28", "rn40": "RN-40", "rds37": "RDS-37",
+    }
+    first_out = known.get(first, first.upper() if len(first) <= 4 else first.capitalize())
+    rest = [p.capitalize() if not re.search(r"\d", p) else p for p in parts[1:] if p.lower() != "default"]
+    return " ".join([first_out] + rest).strip()
+
+
+def weapon_key(stem: str) -> str:
+    s = stem.lower()
+    for pref in sorted(COUNTRY_PREFIXES, key=len, reverse=True):
+        if s.startswith(pref):
+            s = s[len(pref):]
+            break
+    return sanitize(s, "weapon")
+
+
+def default_damage(yield_kt, category: str) -> int:
+    if category == "bombguns" and yield_kt:
+        if yield_kt <= 10:
+            return 200000
+        if yield_kt <= 100:
+            return 1200000
+        if yield_kt <= 500:
+            return 16000000
+        return 58000000
+    if category in ("drop_tank", "equipment", "payloadguns"):
+        return 0
+    if category == "torpedoes":
+        return 1000000
+    if category == "mines":
+        return 500000
+    return 200000
+
+
+def default_image(yield_kt, category: str) -> str:
+    if category == "bombguns":
+        if yield_kt and yield_kt > 100:
+            return "!#ui/gameuiskin#bomb_big_01.avif"
+        return IMAGE_DEFAULT["bombguns"]
+    return IMAGE_DEFAULT.get(category, IMAGE_DEFAULT["rocketguns"])
+
+
+def infer_trigger(folder: str, stem: str) -> str:
+    """Best-effort trigger when no source WeaponPreset template is known."""
+    s = (stem or "").lower()
+    if folder == "bombguns":
+        if any(k in s for k in ("gbu", "jdam", "paveway", "laser")):
+            return "guided bombs"
+        if s.startswith("agm") or "agm_" in s or "maverick" in s or "hellfire" in s:
+            return "atgm"
+        return "bombs"
+    if folder == "rocketguns":
+        if s.startswith("aim") or "sidewinder" in s or "amraam" in s or "aim_" in s:
+            return "aam"
+        if s.startswith("agm") or "agm_" in s or "maverick" in s or "hellfire" in s:
+            return "atgm"
+        if "hydra" in s or "rocket" in s:
+            return "rockets"
+        return "aam"
+    if folder == "containers":
+        if s.startswith("aim") or "sidewinder" in s or "amraam" in s or "aim_" in s:
+            return "aam"
+        if "agm" in s or "hellfire" in s or "apkws" in s:
+            return "atgm"
+        if "hydra" in s or "rocket" in s or "m247" in s:
+            return "rockets"
+        if "gbu" in s or "guided" in s:
+            return "guided bombs"
+        return "bombs"
+    if folder == "drop_tank":
+        return "fuel tanks"
+    if folder == "equipment":
+        return "targetingPod"
+    if folder == "torpedoes":
+        return "torpedoes"
+    if folder == "mines":
+        return "mines"
+    if folder == "payloadguns":
+        return "payload"
+    return "bombs"
+
+
+def yield_text(yield_kt) -> str:
+    if not yield_kt:
+        return ""
+    if yield_kt >= 1000:
+        return f"{yield_kt / 1000.0:g}Mt"
+    return f"{yield_kt:g}kt"
+
+
+# ---------------------------------------------------------------------------
+# BLK text helpers (same conventions as the game's native text serialization)
+# ---------------------------------------------------------------------------
+def find_brace(text: str, pos: int):
+    brace = text.find("{", pos)
+    if brace < 0:
+        return None, pos
+    depth = 0
+    in_str = False
+    esc = False
+    for j in range(brace, len(text)):
+        c = text[j]
+        if in_str:
+            if esc:
+                esc = False
+            elif c == "\\":
+                esc = True
+            elif c == '"':
+                in_str = False
+        else:
+            if c == '"':
+                in_str = True
+            elif c == "{":
+                depth += 1
+            elif c == "}":
+                depth -= 1
+                if depth == 0:
+                    return text[pos:j + 1], j + 1
+    return None, pos
+
+
+def find_block(text: str, key: str, start: int = 0):
+    m = re.search(r'(?m)^[ \t]*"' + re.escape(key) + r'"[ \t]*\{', text[start:])
+    if not m:
+        return None
+    block, _ = find_brace(text, start + m.start())
+    return block
+
+
+def all_blocks(text: str, key: str):
+    out = []
+    pos = 0
+    pat = re.compile(r'(?m)^[ \t]*"' + re.escape(key) + r'"[ \t]*\{')
+    while True:
+        m = pat.search(text, pos)
+        if not m:
+            break
+        block, nxt = find_brace(text, m.start())
+        if block is None:
+            break
+        out.append(block)
+        pos = nxt
+    return out
+
+
+def slot_blocks(text: str):
+    ws = find_block(text, "WeaponSlots")
+    if not ws:
+        return {}
+    out = {}
+    for block in all_blocks(ws, "WeaponSlot"):
+        m = re.search(r'"index":i\s*=\s*(\d+)', block)
+        if m:
+            out[int(m.group(1))] = block
+    return out
+
+
+def preset_blocks(slot_block: str):
+    out = {}
+    for block in all_blocks(slot_block, "WeaponPreset"):
+        m = re.search(r'"name":t\s*=\s*"([^"]+)"', block)
+        if m:
+            out[m.group(1)] = block
+    return out
+
+
+def child_indent(block: str, key: str) -> str:
+    m = re.search(r'(?m)^([ \t]*)"' + re.escape(key) + r'"\s*\{', block)
+    return m.group(1) if m else "    "
+
+
+def reindent(block: str, indent: str) -> str:
+    lines = block.strip("\n").splitlines()
+    while lines and not lines[0].strip():
+        lines.pop(0)
+    while lines and not lines[-1].strip():
+        lines.pop()
+    if not lines:
+        return ""
+    base = len(lines[0]) - len(lines[0].lstrip(" \t"))
+    out = []
+    for line in lines:
+        if not line.strip():
+            out.append("")
+        else:
+            lead = len(line) - len(line.lstrip(" \t"))
+            # Under-indented lines (e.g. a generated ShowNodes block inserted
+            # at column 0) must not lose their leading characters.
+            out.append(indent + (line[base:] if lead >= base else line))
+    return "\n".join(out)
+
+
+def insert_children(block: str, children, key: str) -> str:
+    indent = child_indent(block, key)
+    snippets = [reindent(c, indent) for c in children]
+    idx = block.rfind("}")
+    if idx < 0:
+        raise ValueError("block closing brace missing")
+    head, tail = block[:idx].rsplit("\n", 1)
+    return head + "\n" + "\n".join(snippets) + "\n" + tail + "}"
+
+
+def replace_once(text: str, old: str, new: str) -> str:
+    if text.count(old) != 1:
+        raise ValueError(f"replacement target not unique: count={text.count(old)}")
+    return text.replace(old, new, 1)
+
+
+def strip_reqmod(block: str) -> str:
+    return "\n".join(line for line in block.splitlines() if '"reqModification"' not in line)
+
+
+def make_preset_entry(name: str, blk: str) -> str:
+    return ('"preset" {\n'
+            f'  "name":t = "{name}"\n'
+            f'  "blk":t = "{blk}"\n'
+            '}')
+
+
+def brace_balance(text: str) -> int:
+    depth = 0
+    in_str = False
+    esc = False
+    for c in text:
+        if in_str:
+            if esc:
+                esc = False
+            elif c == "\\":
+                esc = True
+            elif c == '"':
+                in_str = False
+        else:
+            if c == '"':
+                in_str = True
+            elif c == "{":
+                depth += 1
+            elif c == "}":
+                depth -= 1
+                if depth < 0:
+                    return depth
+    return depth
+
+
+def weapon_preset_entries(text: str):
+    wb = find_block(text, "weapon_presets")
+    if not wb:
+        return []
+    out = []
+    for block in all_blocks(wb, "preset"):
+        n = re.search(r'"name":t\s*=\s*"([^"]+)"', block)
+        k = re.search(r'"blk":t\s*=\s*"([^"]+)"', block)
+        if n and k:
+            out.append((n.group(1), k.group(1)))
+    return out
+
+
+# ---------------------------------------------------------------------------
+# Archive access
+# ---------------------------------------------------------------------------
+def init(game_root: Path):
+    global GAME, WOP, CA, B, UNIT_NAMES, COUNTRY_NAMES
+    GAME = Path(game_root)
+    if not (GAME / "client" / "gui.vromfs.bin").exists():
+        raise SystemExit(f"Not a WarThunderOffline root: {GAME}")
+    wop_dir = GAME / "redekr's fix" / "WOP-PatchLoader"
+    tools_dir = GAME / "tools"
+    sys.path.insert(0, str(wop_dir))
+    sys.path.insert(0, str(tools_dir))
+    import wop_patch as _wop
+    _wop.setup_vromfs(GAME)
+    import extract_resources  # noqa: F401
+    import community_archive as _ca
+    WOP = _wop
+    CA = _ca
+    for name, dest in (("unit-names-zh.json", UNIT_NAMES), ("country-names-zh.json", COUNTRY_NAMES)):
+        p = DATA_DIR / name
+        if p.exists():
+            try:
+                dest.update(json.loads(p.read_text("utf-8")))
+            except Exception:
+                pass
+
+
+def _looks_like_text_blk(raw: bytes) -> bool:
+    """Detect both the old quoted text BLK and the newer unquoted text BLK."""
+    if raw[:1] in (b'"', b"#") or raw[:3] == b"\xef\xbb\xbf":
+        return True
+    head = raw[:600]
+    if any(b < 9 or (13 < b < 32) for b in head[:200]):
+        return False
+    try:
+        s = head.decode("utf-8")
+    except Exception:
+        return False
+    if re.search(r'(?m)^\s*[A-Za-z_][A-Za-z0-9_]*:[A-Za-z0-9_\[\]]+\s*=', s):
+        return True
+    if re.search(r'(?m)^\s*"[A-Za-z_][^"]*"\s*[:{]', s):
+        return True
+    return False
+
+
+def normalize_text_blk(text: str) -> str:
+    """Convert the newer unquoted text BLK format to the old quoted format.
+
+    F-15EX uses e.g.:
+        model:t="f_15ex"
+        WeaponSlots{
+          WeaponSlot{
+            index:i=0
+          }
+        }
+    The game's text parser accepts the old quoted/true-false format, and all of
+    our block helpers are written for it. Old-format files pass through as-is.
+    """
+    if not text:
+        return text
+    if re.search(r'(?m)^\s*"[A-Za-z_][^"]*"\s*\{', text) or '"WeaponSlots"' in text:
+        return text
+    changed = False
+    out = []
+    for line in text.splitlines():
+        m = re.match(r'^(\s*)([A-Za-z_][A-Za-z0-9_]*)(\s*)\{\s*$', line)
+        if m:
+            out.append(f'{m.group(1)}"{m.group(2)}" {{')
+            changed = True
+            continue
+        m = re.match(r'^(\s*)([A-Za-z_][A-Za-z0-9_]*):([A-Za-z0-9_\[\]]+)\s*=\s*(.*)$', line)
+        if m:
+            ind, key, typ, val = m.groups()
+            if typ == "b" and val.strip() in ("yes", "no"):
+                val = "true" if val.strip() == "yes" else "false"
+            out.append(f'{ind}"{key}":{typ} = {val}')
+            changed = True
+            continue
+        out.append(line)
+    if not changed:
+        return text
+    res = "\n".join(out)
+    if text.endswith("\n"):
+        res += "\n"
+    return res
+
+
+def decode_member(arc, table, member_lower: str):
+    raw = None
+    try:
+        raw = CA.read_member(arc, table, member_lower)
+        if raw is None:
+            raw = CA.read_member(arc, table, member_lower.lower())
+    except Exception:
+        raw = None
+    if raw is None:
+        return None
+    if _looks_like_text_blk(raw):
+        return normalize_text_blk(raw.decode("utf-8-sig", errors="replace"))
+    from blk.binary import (BlkType, compose_partial_fat, compose_partial_fat_zst,
+                            compose_partial_slim, compose_partial_slim_zst)
+    from blk.text import serialize
+    kind = BlkType.from_byte(raw[:1])
+    stream = io.BytesIO(raw[1:])
+    if kind == BlkType.FAT:
+        block = compose_partial_fat(stream)
+    elif kind == BlkType.FAT_ZST:
+        block = compose_partial_fat_zst(stream, arc.dctx)
+    elif kind == BlkType.SLIM:
+        block = compose_partial_slim(arc.nm, stream)
+    else:
+        block = compose_partial_slim_zst(arc.nm, stream, arc.dctx)
+    out = io.StringIO()
+    serialize(block, out, check_cycle=True)
+    return out.getvalue()
+
+
+def open_aces():
+    return CA.open_archive(GAME, GAME / "client" / "aces.vromfs.bin", (2, 61, 0, 11))
+
+
+def read_aces_model(unit: str, model_member: str):
+    with open_aces() as (arc, table):
+        return decode_member(arc, table, model_member)
+
+
+def aces_member_map():
+    a = WOP.read_archive(GAME / "client" / "aces.vromfs.bin")
+    return {n.lower(): n for n in a.members}, a
+
+
+# ---------------------------------------------------------------------------
+# SQLite cache (avoids re-reading ACES models/weapons on every action)
+# ---------------------------------------------------------------------------
+CACHE_DIR = TOOL_DIR / "cache"
+CACHE_DB = CACHE_DIR / "loadout-cache.sqlite"
+LIB_DIR = TOOL_DIR / "library"
+LIB_WEAPONS_DIR = LIB_DIR / "weapons"
+LIB_WEAPON_FILES = LIB_WEAPONS_DIR / "files"
+LIB_LOADOUTS_DIR = LIB_DIR / "loadouts"
+_CACHE_CONN = None
+_CACHE_SIG = None
+
+
+def _cache_file_sig():
+    parts = []
+    for rel in ("client/aces.vromfs.bin", "client/gui.vromfs.bin"):
+        p = GAME / rel
+        try:
+            st = p.stat()
+            parts.append(f"{rel}:{st.st_size}:{st.st_mtime_ns}")
+        except Exception:
+            parts.append(f"{rel}:missing")
+    return "|".join(parts)
+
+
+def _cache_connect():
+    global _CACHE_CONN, _CACHE_SIG
+    sig = _cache_file_sig()
+    if _CACHE_CONN is not None and _CACHE_SIG == sig:
+        return _CACHE_CONN
+    if _CACHE_CONN is not None:
+        try:
+            _CACHE_CONN.close()
+        except Exception:
+            pass
+        _CACHE_CONN = None
+    CACHE_DIR.mkdir(parents=True, exist_ok=True)
+    db = sqlite3.connect(str(CACHE_DB), timeout=60)
+    db.execute("PRAGMA journal_mode=WAL")
+    db.execute("PRAGMA synchronous=NORMAL")
+    for table, col in (("meta", "key TEXT PRIMARY KEY, value TEXT"),
+                       ("kv", "key TEXT PRIMARY KEY, value TEXT"),
+                       ("models", "key TEXT PRIMARY KEY, value TEXT"),
+                       ("weapons", "key TEXT PRIMARY KEY, value TEXT"),
+                       ("templates", "key TEXT PRIMARY KEY, value TEXT")):
+        db.execute(f"CREATE TABLE IF NOT EXISTS {table} ({col})")
+    def meta(k):
+        r = db.execute("SELECT value FROM meta WHERE key=?", (k,)).fetchone()
+        return r[0] if r else None
+    if meta("schema") != str(CACHE_SCHEMA) or meta("signature") != sig:
+        for tbl in ("kv", "models", "weapons", "templates"):
+            db.execute(f"DELETE FROM {tbl}")
+        db.execute("INSERT OR REPLACE INTO meta(key,value) VALUES('schema',?)", (str(CACHE_SCHEMA),))
+        db.execute("INSERT OR REPLACE INTO meta(key,value) VALUES('signature',?)", (sig,))
+        db.execute("INSERT OR REPLACE INTO meta(key,value) VALUES('scan_cursor','0')")
+        db.execute("INSERT OR REPLACE INTO meta(key,value) VALUES('templates_complete','0')")
+        db.commit()
+    _CACHE_CONN = db
+    _CACHE_SIG = sig
+    return db
+
+
+def cache_meta_get(key, default=None):
+    r = _cache_connect().execute("SELECT value FROM meta WHERE key=?", (key,)).fetchone()
+    return r[0] if r else default
+
+
+def cache_meta_set(key, value):
+    db = _cache_connect()
+    db.execute("INSERT OR REPLACE INTO meta(key,value) VALUES(?,?)", (key, str(value)))
+    db.commit()
+
+
+def cache_kv_get(key):
+    r = _cache_connect().execute("SELECT value FROM kv WHERE key=?", (key,)).fetchone()
+    if not r:
+        return None
+    try:
+        return json.loads(r[0])
+    except Exception:
+        return None
+
+
+def cache_kv_set(key, obj):
+    db = _cache_connect()
+    db.execute("INSERT OR REPLACE INTO kv(key,value) VALUES(?,?)",
+               (key, json.dumps(obj, ensure_ascii=False, separators=(",", ":"))))
+    db.commit()
+
+
+def cache_row_get(table, key):
+    r = _cache_connect().execute(f"SELECT value FROM {table} WHERE key=?", (key,)).fetchone()
+    if not r:
+        return None
+    try:
+        return json.loads(r[0])
+    except Exception:
+        return None
+
+
+def cache_row_set(table, key, obj):
+    db = _cache_connect()
+    db.execute(f"INSERT OR REPLACE INTO {table}(key,value) VALUES(?,?)",
+               (key, json.dumps(obj, ensure_ascii=False, separators=(",", ":"))))
+    db.commit()
+
+
+def cache_summary():
+    global _CACHE_CONN
+    db = _cache_connect()
+    def count(tbl):
+        return db.execute(f"SELECT COUNT(*) FROM {tbl}").fetchone()[0]
+    size = 0
+    for suffix in ("", "-wal", "-shm"):
+        p = Path(str(CACHE_DB) + suffix)
+        if p.exists():
+            size += p.stat().st_size
+    return {
+        "path": str(CACHE_DB),
+        "exists": CACHE_DB.exists(),
+        "sizeBytes": size,
+        "signature": _CACHE_SIG,
+        "schema": CACHE_SCHEMA,
+        "targetsCached": cache_kv_get("targets") is not None,
+        "weaponsCached": cache_kv_get("weapons") is not None,
+        "weapons": count("weapons"),
+        "models": count("models"),
+        "templates": count("templates"),
+        "scanCursor": int(cache_meta_get("scan_cursor", "0") or 0),
+        "templatesComplete": cache_meta_get("templates_complete", "0") == "1",
+    }
+
+
+def cache_clear():
+    global _CACHE_CONN, _CACHE_SIG
+    if _CACHE_CONN is not None:
+        try:
+            _CACHE_CONN.close()
+        except Exception:
+            pass
+        _CACHE_CONN = None
+    _CACHE_SIG = None
+    removed = []
+    for suffix in ("", "-wal", "-shm"):
+        p = Path(str(CACHE_DB) + suffix)
+        if p.exists():
+            try:
+                p.unlink()
+                removed.append(str(p))
+            except Exception:
+                pass
+    return {"ok": True, "removed": removed}
+
+
+def _strip_family_suffix(stem: str) -> str:
+    s = (stem or "").lower()
+    changed = True
+    while changed:
+        changed = False
+        for suf in ("_default", "_bol_pod", "_wingtip", "_fuse", "_tank", "_left", "_right", "_lm", "_rm", "_air", "_out"):
+            if s.endswith(suf):
+                s = s[:-len(suf)]
+                changed = True
+        s2 = re.sub(r"_(i|x\d+|slot\d+|ang\d+|mk\d+|v\d+)$", "", s)
+        if s2 != s:
+            s = s2
+            changed = True
+    return s
+
+
+def _template_match_score(weapon_blk: str, tpl_blk: str) -> int:
+    if not weapon_blk or not tpl_blk:
+        return 0
+    wf = Path(weapon_blk).parent.name
+    tf = Path(tpl_blk).parent.name
+    if wf.lower() != tf.lower():
+        return 0
+    ws = _strip_family_suffix(Path(weapon_blk).stem)
+    ts = _strip_family_suffix(Path(tpl_blk).stem)
+    if not ws or not ts:
+        return 0
+    if ws == ts:
+        return 1000
+    if ws.startswith(ts) or ts.startswith(ws):
+        return min(len(ws), len(ts))
+    # A shared long prefix (e.g. us_aim9l_sidewinder vs ..._i_sidewinder).
+    common = 0
+    for a, b in zip(ws, ts):
+        if a != b:
+            break
+        common += 1
+    return common if common >= 8 else 0
+
+
+def _cached_template_for(weapon_blk: str):
+    db = _cache_connect()
+    key = weapon_blk.lower()
+    row = db.execute("SELECT value FROM templates WHERE key=?", (key,)).fetchone()
+    if row:
+        try:
+            t = json.loads(row[0])
+            t["match"] = "exact"
+            return t
+        except Exception:
+            pass
+    folder = Path(weapon_blk).parent.name
+    best = None
+    best_score = 0
+    for k, v in db.execute("SELECT key,value FROM templates WHERE key LIKE ?",
+                           (f"gamedata/weapons/{folder}/%",)):
+        try:
+            t = json.loads(v)
+        except Exception:
+            continue
+        sc = _template_match_score(weapon_blk, t.get("blk", ""))
+        if sc > best_score:
+            best, best_score = t, sc
+    if best is not None:
+        best["match"] = "family"
+        return best
+    return None
+
+
+def _extract_templates(text: str, unit: str, model: str):
+    out = {}
+    for idx, sl in slot_blocks(text).items():
+        for pname, pb in preset_blocks(sl).items():
+            wb = find_block(pb, "Weapon")
+            if not wb:
+                continue
+            blk = re.search(r'"blk":t\s*=\s*"([^"]+)"', wb)
+            if not blk:
+                continue
+            blk_path = blk.group(1)
+            folder = None
+            for f in WEAPON_LABELS:
+                if blk_path.lower().startswith(f"gamedata/weapons/{f}/"):
+                    folder = f
+                    break
+            if folder is None:
+                continue
+            key = blk_path.lower()
+            if key in out:
+                continue
+            def rg(pattern, default=None):
+                m = re.search(pattern, wb)
+                return m.group(1) if m else default
+            def parse_bool(v):
+                return None if v is None else (str(v).lower() == "true")
+            trig = rg(r'"trigger":t\s*=\s*"([^"]*)"')
+            im = re.search(r'"iconType":t\s*=\s*"([^"]*)"', pb)
+            nodes = re.findall(r'"node":t\s*=\s*"([^"]+)"', find_block(pb, "ShowNodes") or "")
+            out[key] = {
+                "blk": blk_path,
+                "blkKey": key,
+                "preset": pname,
+                "unit": unit,
+                "model": model,
+                "slot": idx,
+                "folder": folder,
+                "trigger": trig or infer_trigger(folder, Path(blk_path).stem),
+                "iconType": im.group(1) if im else "",
+                "bullets": rg(r'"bullets":i\s*=\s*(\d+)'),
+                "external": parse_bool(rg(r'"external":b\s*=\s*(true|false)')),
+                "separate": parse_bool(rg(r'"separate":b\s*=\s*(true|false)')),
+                "machLimit": rg(r'"machLimit":r\s*=\s*([-+0-9.eE]+)'),
+                "nodes": nodes,
+                "emitter": rg(r'"emitter":t\s*=\s*"([^"]*)"', ""),
+                "presetText": pb,
+                "weaponText": wb,
+            }
+    return out
+
+
+def _model_scan_list():
+    cached = cache_kv_get("model_scan_list")
+    if cached:
+        return cached
+    members, _a = aces_member_map()
+    items = []
+    for low, real in members.items():
+        if low.startswith("gamedata/flightmodels/") and low.endswith(".blk") and low.count("/") == 2:
+            items.append([Path(real).stem, real])
+    prio = {s: i for i, s in enumerate(PRIORITY_MODEL_STEMS)}
+    items.sort(key=lambda x: (0, prio[x[0]]) if x[0] in prio else (1, x[0].lower()))
+    cache_kv_set("model_scan_list", items)
+    return items
+
+
+def _scan_model_templates(max_models: int = None, target_blk: str = None):
+    """Decode models from the cached cursor, storing all WeaponPreset templates."""
+    db = _cache_connect()
+    models = _model_scan_list()
+    cursor = int(cache_meta_get("scan_cursor", "0") or 0)
+    end = len(models)
+    if max_models is not None:
+        end = min(end, cursor + max(0, int(max_models)))
+    if cursor >= len(models):
+        if cache_meta_get("templates_complete", "0") != "1":
+            cache_meta_set("templates_complete", "1")
+        return 0
+    scanned = 0
+    found_target = False
+    with open_aces() as (arc, table):
+        while cursor < end:
+            stem, member = models[cursor]
+            cursor += 1
+            try:
+                text = decode_member(arc, table, member.lower())
+            except Exception:
+                text = None
+            if text:
+                tpls = _extract_templates(text, stem, member)
+                for key, tpl in tpls.items():
+                    db.execute("INSERT OR IGNORE INTO templates(key,value) VALUES(?,?)",
+                               (key, json.dumps(tpl, ensure_ascii=False, separators=(",", ":"))))
+                    if target_blk and _template_match_score(target_blk, tpl.get("blk", "")) > 0:
+                        found_target = True
+                scanned += 1
+            if found_target:
+                break
+            if cursor % 20 == 0:
+                cache_meta_set("scan_cursor", cursor)
+                db.commit()
+    cache_meta_set("scan_cursor", cursor)
+    if cursor >= len(models):
+        cache_meta_set("templates_complete", "1")
+    db.commit()
+    return scanned
+
+
+def template_lookup(weapon_blk: str, max_scan: int = 80):
+    """Return a source WeaponPreset template for a weapon file.
+
+    Exact match first, then a same-family template, then progressively scan
+    models (cached, never re-decoding the same model). Returns None if not found.
+    """
+    if not weapon_blk:
+        return None
+    t = _cached_template_for(weapon_blk)
+    if t:
+        return t
+    if cache_meta_get("templates_complete", "0") == "1":
+        return None
+    _scan_model_templates(max_scan, target_blk=weapon_blk)
+    t = _cached_template_for(weapon_blk)
+    return t
+
+
+def template_summary(weapon_blk: str, max_scan: int = 80):
+    folder = Path(weapon_blk).parent.name if weapon_blk else ""
+    stem = Path(weapon_blk).stem if weapon_blk else ""
+    tpl = template_lookup(weapon_blk, max_scan=max_scan)
+    if tpl:
+        return {
+            "source": "template",
+            "match": tpl.get("match", "exact"),
+            "trigger": tpl.get("trigger") or infer_trigger(folder, stem),
+            "iconType": tpl.get("iconType", ""),
+            "bullets": tpl.get("bullets"),
+            "external": tpl.get("external"),
+            "separate": tpl.get("separate"),
+            "machLimit": tpl.get("machLimit"),
+            "nodes": tpl.get("nodes") or [],
+            "emitter": tpl.get("emitter") or "",
+            "sourceUnit": tpl.get("unit", ""),
+            "sourcePreset": tpl.get("preset", ""),
+            "sourceBlk": tpl.get("blk", ""),
+            "sourceSlot": tpl.get("slot"),
+        }
+    return {
+        "source": "heuristic",
+        "match": "none",
+        "trigger": infer_trigger(folder, stem),
+        "iconType": "",
+        "bullets": None,
+        "external": None,
+        "separate": None,
+        "machLimit": None,
+        "nodes": [],
+        "emitter": "",
+        "sourceUnit": "",
+        "sourcePreset": "",
+        "sourceBlk": "",
+        "sourceSlot": None,
+    }
+
+
+def build_all_templates(max_models: int = None):
+    """Scan remaining models into the template cache."""
+    total = 0
+    while cache_meta_get("templates_complete", "0") != "1":
+        before = int(cache_meta_get("scan_cursor", "0") or 0)
+        n = _scan_model_templates(max_models if max_models is not None else 80)
+        total += n
+        after = int(cache_meta_get("scan_cursor", "0") or 0)
+        if after <= before:
+            break
+    return {"ok": True, "scanned": total, "cache": cache_summary()}
+
+
+# ---------------------------------------------------------------------------
+# Target / weapon catalog
+# ---------------------------------------------------------------------------
+def model_for_unit(unit: str, members_lower: dict):
+    cands = [unit, unit.replace("-", "_"), unit.replace("_", "-")]
+    for cand in cands:
+        key = f"gamedata/flightmodels/{cand}.blk".lower()
+        if key in members_lower:
+            return members_lower[key]
+    return None
+
+
+def list_targets():
+    cached = cache_kv_get("targets")
+    if cached is not None:
+        return {"ok": True, "targets": cached, "cached": True}
+    members, _a = aces_member_map()
+    cat = json.loads((GAME / "data" / "unit-catalog.json").read_text("utf-8"))["units"]
+    rows = []
+    for unit, info in cat.items():
+        if info.get("shopGroup") != "aviation":
+            continue
+        model = model_for_unit(unit, members)
+        if not model:
+            continue
+        rows.append({
+            "unit": unit,
+            "name": UNIT_NAMES.get(unit, unit),
+            "country": info.get("country", ""),
+            "countryName": COUNTRY_NAMES.get(info.get("country", ""), info.get("country", "")),
+            "rank": info.get("rank"),
+            "br": info.get("battleRating"),
+            "model": model,
+        })
+    rows.sort(key=lambda r: (r["countryName"], r["name"], r["unit"]))
+    cache_kv_set("targets", rows)
+    return {"ok": True, "targets": rows, "cached": False}
+
+
+def weapon_members():
+    members, _a = aces_member_map()
+    out = []
+    for folder, label in WEAPON_LABELS.items():
+        prefix = f"gamedata/weapons/{folder}/"
+        for low, real in members.items():
+            if not low.startswith(prefix) or not low.endswith(".blk"):
+                continue
+            rest = low[len(prefix):]
+            if "/" in rest:
+                continue
+            stem = Path(rest).stem
+            out.append({"folder": folder, "label": label, "stem": stem, "member": real,
+                        "name": pretty_name(stem)})
+    out.sort(key=lambda w: (w["folder"], w["name"].lower()))
+    return out
+
+
+def list_weapons():
+    cached = cache_kv_get("weapons")
+    if cached is not None:
+        counts = {}
+        for w in cached:
+            counts[w["folder"]] = counts.get(w["folder"], 0) + 1
+        return {"ok": True, "weapons": cached, "counts": counts, "cached": True}
+    ws = weapon_members()
+    counts = {}
+    for w in ws:
+        counts[w["folder"]] = counts.get(w["folder"], 0) + 1
+    cache_kv_set("weapons", ws)
+    return {"ok": True, "weapons": ws, "counts": counts, "cached": False}
+
+
+def parse_weapon_text(text: str, folder: str, stem: str, member: str = ""):
+    def rg(pat, default=None):
+        m = re.search(pat, text)
+        return m.group(1).strip() if m else default
+
+    yld = rg(r'"yield":r\s*=\s*([-+0-9.eE]+)')
+    try:
+        yld = float(yld) if yld is not None else None
+    except Exception:
+        yld = None
+    mass = rg(r'"mass":r\s*=\s*([-+0-9.eE]+)')
+    try:
+        mass = float(mass) if mass is not None else None
+    except Exception:
+        mass = None
+    icon = rg(r'"iconType":t\s*=\s*"([^"]+)"')
+    mesh = rg(r'"mesh":t\s*=\s*"([^"]+)"')
+    radius = None
+    timeout = None
+    pf = find_block(text, "proximityFuse")
+    if pf:
+        r = re.search(r'"radius":r\s*=\s*([-+0-9.eE]+)', pf)
+        t = re.search(r'"timeOut":r\s*=\s*([-+0-9.eE]+)', pf)
+        radius = float(r.group(1)) if r else None
+        timeout = float(t.group(1)) if t else None
+    is_nuke = bool(icon and "nuke" in icon.lower())
+    nuke_yield = yld if is_nuke and yld else 0.0
+    dmg = int(default_damage(yld, folder))
+    info = {
+        "folder": folder,
+        "label": WEAPON_LABELS.get(folder, folder),
+        "stem": stem,
+        "member": member,
+        "component": f"{folder}_{stem}",
+        "weaponKey": weapon_key(stem),
+        "name": pretty_name(stem),
+        "yield": yld,
+        "nuclear": is_nuke,
+        "totalNuclearYield": nuke_yield,
+        "mass": mass,
+        "iconType": icon,
+        "mesh": mesh,
+        "radius": radius,
+        "timeOut": timeout,
+        "weaponDamage": dmg,
+        "image": default_image(yld, folder),
+        "weaponmask": 8,
+    }
+    return info
+
+
+def weapon_info(member: str, with_template: bool = True, max_scan: int = 80):
+    cache_key = member.lower()
+    cached = cache_row_get("weapons", cache_key)
+    if cached is not None:
+        if with_template:
+            # Always refresh the template summary: earlier queries may have run
+            # before the template cache was fully built and stored a heuristic.
+            cached["template"] = template_summary(cached.get("member") or member, max_scan=max_scan)
+            cache_row_set("weapons", cache_key, cached)
+        return {"ok": True, "info": cached}
+    members, _a = aces_member_map()
+    key = member.lower()
+    if key not in members:
+        return {"ok": False, "error": f"武器文件不存在: {member}"}
+    folder = None
+    for f in WEAPON_LABELS:
+        if key.startswith(f"gamedata/weapons/{f}/"):
+            folder = f
+            break
+    if folder is None:
+        return {"ok": False, "error": f"不支持的武器目录: {member}"}
+    stem = Path(members[key]).stem
+    with open_aces() as (arc, table):
+        text = decode_member(arc, table, key)
+    if text is None:
+        return {"ok": False, "error": f"无法解码武器: {member}"}
+    info = parse_weapon_text(text, folder, stem, member)
+    if with_template:
+        info["template"] = template_summary(member, max_scan=max_scan)
+    cache_row_set("weapons", cache_key, info)
+    return {"ok": True, "info": info}
+
+
+def analyze(unit: str):
+    cached = cache_row_get("models", unit)
+    if cached is not None:
+        cached["cached"] = True
+        return cached
+    members, _a = aces_member_map()
+    model = model_for_unit(unit, members)
+    if not model:
+        return {"ok": False, "error": f"未找到机型模型: {unit}"}
+    text = read_aces_model(unit, model)
+    if text is None:
+        return {"ok": False, "error": f"模型无法解码: {unit}"}
+    slots = slot_blocks(text)
+    result = []
+    for idx in sorted(slots):
+        donors = []
+        for pname, pblock in preset_blocks(slots[idx]).items():
+            wb = find_block(pblock, "Weapon")
+            if not wb:
+                continue
+            blk = re.search(r'"blk":t\s*=\s*"([^"]+)"', wb)
+            trig = re.search(r'"trigger":t\s*=\s*"([^"]+)"', wb)
+            emit = re.search(r'"emitter":t\s*=\s*"([^"]+)"', wb)
+            if not blk:
+                continue
+            blk_path = blk.group(1)
+            folder = None
+            for f in WEAPON_LABELS:
+                if blk_path.lower().startswith(f"gamedata/weapons/{f}/"):
+                    folder = f
+                    break
+            if folder is None:
+                continue
+            nodes = re.findall(r'"node":t\s*=\s*"([^"]+)"', find_block(pblock, "ShowNodes") or "")
+            im = re.search(r'"iconType":t\s*=\s*"([^"]+)"', pblock)
+            donors.append({
+                "preset": pname,
+                "blk": blk_path,
+                "folder": folder,
+                "trigger": trig.group(1) if trig else "",
+                "emitter": emit.group(1) if emit else "",
+                "nodes": nodes,
+                "iconType": im.group(1) if im else "",
+            })
+        # Prefer a bomb preset for the default donor hint.
+        donors.sort(key=lambda d: (0 if d["folder"] == "bombguns" else 1, d["preset"]))
+        result.append({"index": idx, "donors": donors})
+    data = {"ok": True, "unit": unit, "name": UNIT_NAMES.get(unit, unit), "model": model,
+            "slots": result, "cached": False}
+    cache_row_set("models", unit, data)
+    return data
+
+
+# ---------------------------------------------------------------------------
+# Plan / build
+# ---------------------------------------------------------------------------
+def choose_donor(slot_info: dict, weapon_folder: str, weapon_stem: str = "", requested: str = ""):
+    donors = slot_info.get("donors", [])
+    if requested:
+        for d in donors:
+            if d["preset"] == requested:
+                return d, None
+        raise ValueError(f"挂点 {slot_info['index']} 没有预设 {requested}")
+    same = [d for d in donors if d["folder"] == weapon_folder]
+    if same:
+        def norm(v):
+            return re.sub(r"[^a-z0-9]", "", str(v).lower())
+        wn = norm(weapon_key(weapon_stem)) if weapon_stem else ""
+        short = norm(weapon_key(weapon_stem).split("_")[0]) if weapon_stem else ""
+        ranked = []
+        for d in same:
+            dn = norm(d["preset"])
+            bn = norm(Path(d["blk"]).stem)
+            score = 50
+            if short and (short in dn or short in bn):
+                score = 0
+            elif wn and (wn in dn or wn in bn):
+                score = 0
+            elif weapon_folder == "bombguns" and d["preset"] in ("us_mk84", "us_mk84_air", "us_mk82", "us_mk83", "us_mk82_snakeye"):
+                score = 5
+            elif weapon_folder == "rocketguns" and d["preset"] in ("aim_9m", "aim_9l", "aim_120a", "agm_65d"):
+                score = 5
+            ranked.append((score, d["preset"], d))
+        ranked.sort(key=lambda x: (x[0], x[1]))
+        return ranked[0][2], None
+    # Allow a compatible-ish donor, but report warning.
+    for pref in ("us_mk84", "us_mk84_air", "us_mk82", "aim_9m", "aim_9l"):
+        for d in donors:
+            if d["preset"] == pref:
+                return d, f"挂点 {slot_info['index']} 没有 {WEAPON_LABELS.get(weapon_folder, weapon_folder)} 类挂点，借用 {d['preset']} 的节点"
+    if donors:
+        return donors[0], f"挂点 {slot_info['index']} 没有同类挂点，借用 {donors[0]['preset']} 的节点"
+    return None, f"挂点 {slot_info['index']} 没有可借用的预设，将使用武器模板的节点/发射器（目标机型可能不存在这些节点）"
+
+
+def replace_first_regex(text: str, pattern: str, value: str) -> str:
+    m = re.search(pattern, text)
+    if not m:
+        raise ValueError(f"武器文件缺少可修改字段: {pattern}")
+    return text[:m.start(1)] + value + text[m.end(1):]
+
+
+def apply_variant(base_text: str, folder: str, variant: dict):
+    """Clone a weapon BLK and apply data edits. Returns (new_text, applied)."""
+    text = base_text
+    applied = {}
+    if variant.get("yield") not in (None, ""):
+        val = float(variant["yield"])
+        if not re.search(r'"yield":r\s*=\s*[-+0-9.eE]+', text):
+            raise ValueError("该武器没有 yield 字段，不能修改当量")
+        text = replace_first_regex(text, r'"yield":r\s*=\s*([-+0-9.eE]+)', f"{val:g}")
+        applied["yield"] = val
+    if variant.get("mass") not in (None, ""):
+        val = float(variant["mass"])
+        if not re.search(r'"mass":r\s*=\s*[-+0-9.eE]+', text):
+            raise ValueError("该武器没有 mass 字段，不能修改质量")
+        text = replace_first_regex(text, r'"mass":r\s*=\s*([-+0-9.eE]+)', f"{val:g}")
+        applied["mass"] = val
+    pf = find_block(text, "proximityFuse")
+    if pf and variant.get("radius") not in (None, ""):
+        val = float(variant["radius"])
+        if not re.search(r'"radius":r\s*=\s*[-+0-9.eE]+', pf):
+            raise ValueError("proximityFuse 没有 radius 字段")
+        new_pf = replace_first_regex(pf, r'"radius":r\s*=\s*([-+0-9.eE]+)', f"{val:g}")
+        text = replace_once(text, pf, new_pf)
+        applied["radius"] = val
+    if pf and variant.get("timeOut") not in (None, ""):
+        val = float(variant["timeOut"])
+        if not re.search(r'"timeOut":r\s*=\s*[-+0-9.eE]+', pf):
+            raise ValueError("proximityFuse 没有 timeOut 字段")
+        new_pf = replace_first_regex(pf, r'"timeOut":r\s*=\s*([-+0-9.eE]+)', f"{val:g}")
+        text = replace_once(text, pf, new_pf)
+        applied["timeOut"] = val
+    if variant.get("iconType"):
+        if re.search(r'"iconType":t\s*=\s*"[^"]*"', text):
+            text = replace_first_regex(text, r'"iconType":t\s*=\s*"([^"]*)"', str(variant["iconType"]))
+            applied["iconType"] = variant["iconType"]
+        else:
+            raise ValueError("该武器没有 iconType 字段")
+    if variant.get("mesh"):
+        if re.search(r'"mesh":t\s*=\s*"[^"]*"', text):
+            text = replace_first_regex(text, r'"mesh":t\s*=\s*"([^"]*)"', str(variant["mesh"]))
+            applied["mesh"] = variant["mesh"]
+    return text, applied
+
+
+def _as_bool(value, default=None):
+    if value is None or value == "":
+        return default
+    if isinstance(value, bool):
+        return value
+    s = str(value).strip().lower()
+    if s in ("1", "true", "yes", "y", "on", "是"):
+        return True
+    if s in ("0", "false", "no", "n", "off", "否"):
+        return False
+    return default
+
+
+def _parse_nodes(value):
+    if value is None:
+        return []
+    if isinstance(value, (list, tuple)):
+        return [str(x).strip() for x in value if str(x).strip()]
+    return [x for x in re.split(r"[\s,;]+", str(value).strip()) if x]
+
+
+def normalize_plan(spec: dict):
+    if not isinstance(spec, dict):
+        raise ValueError("无效的配置")
+    unit = str(spec.get("unit") or "").strip()
+    if not unit:
+        raise ValueError("未选择机型")
+    raw_mounts = spec.get("mounts")
+    if not isinstance(raw_mounts, list) or not raw_mounts:
+        raise ValueError("至少需要添加一个挂点")
+    members, _a = aces_member_map()
+    model_member = model_for_unit(unit, members)
+    if not model_member:
+        raise ValueError(f"机型没有可用模型: {unit}")
+    opts = spec.get("_options") or {}
+    strip_req = bool(opts.get("stripReqModification", True))
+
+    A = analyze(unit)
+    if not A.get("ok"):
+        raise ValueError(A.get("error", "机型分析失败"))
+    slots = {s["index"]: s for s in A["slots"]}
+    used_slots = set()
+    used_presets = {}
+    planned = []
+    variant_files = {}
+    warnings = []
+
+    for idx, raw in enumerate(raw_mounts):
+        if not isinstance(raw, dict):
+            raise ValueError(f"第 {idx + 1} 个挂点数据无效")
+        try:
+            slot_idx = int(raw.get("slot"))
+        except Exception:
+            raise ValueError(f"第 {idx + 1} 个挂点未选择槽位")
+        if slot_idx not in slots:
+            raise ValueError(f"槽位 {slot_idx} 没有可用挂点预设")
+        if slot_idx in used_slots:
+            raise ValueError(f"槽位 {slot_idx} 被重复使用")
+        used_slots.add(slot_idx)
+        weapon = str(raw.get("weapon") or "").strip()
+        if not weapon:
+            raise ValueError(f"槽位 {slot_idx} 未选择武器")
+        wi = weapon_info(weapon)
+        if not wi.get("ok"):
+            raise ValueError(wi.get("error", f"武器不存在: {weapon}"))
+        info = wi["info"]
+        folder = info["folder"]
+        variant = raw.get("variant") or {}
+        variant_enabled = bool(variant.get("enabled"))
+        use_info = dict(info)
+        variant_member = ""
+        variant_applied = {}
+        if variant_enabled:
+            vname = sanitize(variant.get("name") or (info["stem"] + "_variant"), "variant")
+            vpath = f"gamedata/weapons/{folder}/{vname}.blk"
+            variant_already_installed = vpath.lower() in members
+            if vpath in variant_files:
+                raise ValueError(f"多个挂点使用了同名变体: {vname}")
+            # If a conventional bomb is given a yield, also make its BLK/icon
+            # nuclear unless the user supplied an explicit icon.
+            if variant.get("yield") not in (None, "") and "nuke" not in (info.get("iconType") or "").lower():
+                variant = dict(variant)
+                yv = float(variant["yield"])
+                if not variant.get("iconType"):
+                    variant["iconType"] = "bombs_heavy_nuke" if yv > 100 else "bombs_heavy_middle_nuke"
+            with open_aces() as (arc, table):
+                base_text = decode_member(arc, table, weapon.lower())
+            if base_text is None:
+                raise ValueError("无法读取基础武器数据")
+            try:
+                new_text, applied = apply_variant(base_text, folder, variant)
+            except ValueError:
+                raise
+            if variant_already_installed:
+                # Reuse an already-installed variant if the data is identical
+                # (e.g. it was first deployed as a custom-editor weapon mount).
+                with open_aces() as (arc, table):
+                    ex_text = decode_member(arc, table, vpath.lower())
+                if ex_text is None or ex_text.strip() != new_text.strip():
+                    raise ValueError(f"变体武器已存在且内容不同: {vpath}；请改名或先回滚")
+            else:
+                variant_files[vpath] = new_text
+            variant_member = vpath
+            use_info = parse_weapon_text(new_text, folder, vname, vpath)
+            # Explicit variant overrides for stats not in the BLK.
+            if variant.get("yield") not in (None, ""):
+                y = float(variant["yield"])
+                use_info["yield"] = y
+                use_info["totalNuclearYield"] = y
+                if not use_info.get("iconType") or "nuke" not in (use_info.get("iconType") or "").lower():
+                    use_info["iconType"] = "bombs_heavy_nuke" if y > 100 else "bombs_heavy_middle_nuke"
+                use_info["nuclear"] = True
+                use_info["weaponDamage"] = int(variant.get("weaponDamage") or default_damage(y, folder))
+                use_info["image"] = variant.get("image") or default_image(y, folder)
+            for k in ("weaponDamage", "image", "iconType"):
+                if variant.get(k) not in (None, ""):
+                    use_info[k] = int(variant[k]) if k == "weaponDamage" else str(variant[k])
+            if variant.get("mass") not in (None, ""):
+                use_info["mass"] = float(variant["mass"])
+            variant_applied = applied
+            variant_label = str(variant.get("label") or "").strip()
+        else:
+            variant_label = ""
+        # Optional per-mount overrides.
+        if raw.get("weaponDamage") not in (None, ""):
+            use_info["weaponDamage"] = int(raw["weaponDamage"])
+        if raw.get("image"):
+            use_info["image"] = str(raw["image"])
+        count = 1
+        try:
+            count = int(raw.get("count") or 1)
+        except Exception:
+            count = 1
+        if not 1 <= count <= 20:
+            raise ValueError("每个挂点数量只能是 1~20")
+        target_stem = use_info["stem"]
+        tpl = template_summary(weapon, max_scan=80)
+        if tpl.get("source") != "template":
+            warnings.append(f"未找到 {Path(weapon).name} 的现有武器模板，trigger 使用启发式值 {tpl.get('trigger')}；可在高级配置中手动指定 trigger/emitter/nodes")
+        donor, warn = choose_donor(slots[slot_idx], folder, target_stem, str(raw.get("donor") or ""))
+        if warn:
+            warnings.append(warn)
+        donor_preset = donor["preset"] if donor else ""
+        donor_blk = donor["blk"] if donor else ""
+        donor_nodes = list(donor.get("nodes") or []) if donor else []
+        donor_emitter = donor.get("emitter", "") if donor else ""
+        donor_icon = donor.get("iconType", "") if donor else ""
+        # Per-mount advanced overrides: trigger / bullets / external / separate /
+        # machLimit / nodes / emitter. Empty means "take template/donor default".
+        raw_trigger = str(raw.get("trigger") or "").strip()
+        if raw_trigger:
+            trigger = raw_trigger
+            trigger_source = "manual"
+        elif tpl.get("source") == "template" and tpl.get("trigger"):
+            trigger = tpl["trigger"]
+            trigger_source = "template"
+        else:
+            trigger = tpl.get("trigger") or infer_trigger(folder, target_stem)
+            trigger_source = "heuristic"
+        raw_nodes = _parse_nodes(raw.get("nodes"))
+        if raw_nodes:
+            nodes, nodes_source = raw_nodes, "manual"
+        elif donor_nodes:
+            nodes, nodes_source = donor_nodes, "donor"
+        elif tpl.get("nodes"):
+            nodes, nodes_source = list(tpl["nodes"]), "template"
+        else:
+            nodes, nodes_source = [], "none"
+        raw_emitter = str(raw.get("emitter") or "").strip()
+        if raw_emitter:
+            emitter, emitter_source = raw_emitter, "manual"
+        elif donor_emitter:
+            emitter, emitter_source = donor_emitter, "donor"
+        elif tpl.get("emitter"):
+            emitter, emitter_source = tpl["emitter"], "template"
+        else:
+            emitter, emitter_source = "", "none"
+        try:
+            bullets = int(raw.get("bullets")) if raw.get("bullets") not in (None, "") else None
+        except Exception:
+            raise ValueError("bullets 必须是整数")
+        if bullets is None:
+            try:
+                bullets = int(tpl.get("bullets")) if tpl.get("bullets") not in (None, "") else 1
+            except Exception:
+                bullets = 1
+        if not 1 <= bullets <= 200:
+            raise ValueError("bullets 范围应为 1~200")
+        ext = _as_bool(raw.get("external"), None)
+        if ext is None:
+            ext = tpl.get("external")
+        if ext is None:
+            ext = folder not in ("equipment",)
+        sep = _as_bool(raw.get("separate"), None)
+        if sep is None:
+            sep = tpl.get("separate")
+        if sep is None:
+            sep = ext
+        try:
+            mach_limit = float(raw.get("machLimit")) if raw.get("machLimit") not in (None, "") else None
+        except Exception:
+            raise ValueError("machLimit 必须是数字")
+        if mach_limit is None and tpl.get("machLimit") not in (None, ""):
+            try:
+                mach_limit = float(tpl["machLimit"])
+            except Exception:
+                mach_limit = None
+        variant_icon = str(variant.get("iconType") or "").strip() if variant_enabled else ""
+        tpl_icon = tpl.get("iconType") if tpl.get("source") == "template" else ""
+        preset_icon = variant_icon or tpl_icon or (use_info.get("iconType") or "") or donor_icon
+        comp = str(raw.get("component") or use_info["component"]).strip()
+        comp = sanitize(comp, "weapon")
+        if not comp.startswith(folder + "_"):
+            comp = f"{folder}_{comp}"
+        wkey = weapon_key(target_stem)
+        # Target preset key: reuse an existing preset only if it is exactly the
+        # same weapon file; otherwise allocate a unique key in this slot.
+        existing = preset_blocks(slot_blocks(read_aces_model(unit, model_member))[slot_idx])
+        requested = sanitize(raw.get("preset") or "", "")
+        if requested:
+            if requested in existing:
+                ex = existing[requested]
+                exblk = re.search(r'"blk":t\s*=\s*"([^"]+)"', ex)
+                if not exblk or exblk.group(1) != (variant_member or weapon):
+                    raise ValueError(f"槽位 {slot_idx} 已存在预设 {requested} 且武器不同")
+            preset = requested
+            reuse = preset in existing
+        else:
+            base_key = f"{wkey}_nt"
+            preset = base_key
+            n = 2
+            while preset in existing:
+                ex = existing[preset]
+                exblk = re.search(r'"blk":t\s*=\s*"([^"]+)"', ex)
+                if exblk and exblk.group(1) == (variant_member or weapon):
+                    break
+                preset = f"{base_key}_{n}"
+                n += 1
+            reuse = False
+            if preset in existing:
+                exblk = re.search(r'"blk":t\s*=\s*"([^"]+)"', existing[preset])
+                reuse = bool(exblk and exblk.group(1) == (variant_member or weapon))
+        if preset in used_presets and used_presets[preset] != slot_idx:
+            raise ValueError("预设名重复")
+        used_presets[preset] = slot_idx
+        nlabel = str(raw.get("label") or "").strip()
+        if not nlabel:
+            lbl = pretty_name(target_stem)
+            yt = yield_text(use_info.get("yield"))
+            nlabel = lbl if (not yt or yt.lower() in lbl.lower()) else f"{lbl} {yt}".strip()
+        planned.append({
+            "slot": slot_idx,
+            "weapon": variant_member or weapon,
+            "baseWeapon": weapon,
+            "folder": folder,
+            "donor": donor_preset,
+            "donorBlk": donor_blk,
+            "preset": preset,
+            "reuse": reuse,
+            "component": comp,
+            "count": count,
+            "label": nlabel,
+            "variant": variant_enabled,
+            "variantMember": variant_member,
+            "variantApplied": variant_applied,
+            "variantLabel": variant_label,
+            "info": use_info,
+            "template": tpl,
+            "trigger": trigger,
+            "triggerSource": trigger_source,
+            "bullets": bullets,
+            "external": bool(ext),
+            "separate": bool(sep),
+            "machLimit": mach_limit,
+            "nodes": nodes,
+            "nodesSource": nodes_source,
+            "emitter": emitter,
+            "emitterSource": emitter_source,
+            "presetIcon": preset_icon,
+            "stats": {
+                "weaponDamage": int(use_info["weaponDamage"]),
+                "totalNuclearYield": float(use_info.get("totalNuclearYield") or 0.0),
+                "totalBombRocketMass": float(use_info.get("mass") or 0.0),
+                "totalBombCount": count,
+                "image": use_info.get("image") or default_image(use_info.get("yield"), folder),
+                "iconType": preset_icon,
+                "weaponmask": int(use_info.get("weaponmask") or 8),
+            },
+        })
+
+    # Row name / label.
+    row = sanitize(spec.get("row") or "", "")
+    if not row:
+        tag = "_".join(weapon_key(p["info"]["stem"]) for p in planned[:3])
+        row = sanitize(f"{unit}_{tag}_nt", "loadout")
+    if not row.endswith("_nt"):
+        row = row + "_nt"
+    model_text = read_aces_model(unit, model_member)
+    if any(n == row for n, _ in weapon_preset_entries(model_text)):
+        raise ValueError(f"标准挂载行已存在: {row}")
+    loadout_member = f"gamedata/flightmodels/weaponpresets/{row}.blk"
+    if loadout_member.lower() in members:
+        raise ValueError(f"装载预设文件已存在: {loadout_member}")
+    row_label = str(spec.get("label") or "").strip()
+    if not row_label:
+        row_label = " + ".join(p["label"] for p in planned)
+    row_image = str(spec.get("image") or "").strip()
+    if not row_image:
+        row_image = planned[0]["stats"]["image"]
+    total_damage = sum(p["stats"]["weaponDamage"] * p["count"] for p in planned)
+    total_yield = sum(p["stats"]["totalNuclearYield"] * p["count"] for p in planned)
+    total_mass = sum(p["stats"]["totalBombRocketMass"] * p["count"] for p in planned)
+    total_count = sum(p["count"] for p in planned)
+    sum_components = {}
+    for p in planned:
+        sum_components[p["component"]] = sum_components.get(p["component"], 0) + p["count"]
+
+    # Entitlement.
+    ent_path = GAME / "data" / "weapon-entitlements.json"
+    ent = json.loads(ent_path.read_text("utf-8"))
+    units = ent.setdefault("units", {})
+    ur = units.setdefault(unit, {"moveType": "air", "presets": {}, "slots": {}})
+    ur.setdefault("presets", {})
+    ur.setdefault("slots", {})
+    if row in ur["presets"]:
+        raise ValueError(f"entitlement 已存在标准行: {row}")
+    ur["presets"][row] = []
+    for p in planned:
+        sl = ur["slots"].setdefault(str(p["slot"]), {})
+        sl[p["preset"]] = [{p["component"]: p["count"]}, []]
+    ent_text = json.dumps(ent, ensure_ascii=False, separators=(",", ":"))
+
+    plan = {
+        "ok": True,
+        "unit": unit,
+        "unitName": UNIT_NAMES.get(unit, unit),
+        "row": row,
+        "label": row_label,
+        "rowImage": row_image,
+        "mounts": planned,
+        "sumComponents": sum_components,
+        "totals": {
+            "weaponDamage": total_damage,
+            "totalNuclearYield": total_yield,
+            "totalBombRocketMass": total_mass,
+            "totalBombCount": total_count,
+        },
+        "warnings": warnings,
+        "entitlement": {
+            "preset": row,
+            "slots": {str(p["slot"]): {p["preset"]: [{p["component"]: p["count"]}, []]} for p in planned},
+        },
+        "variantFiles": sorted(variant_files.keys()),
+        "options": {"stripReqModification": strip_req},
+        "_variantTexts": variant_files,
+        "_entText": ent_text,
+        "_entPath": str(ent_path),
+    }
+    return plan
+
+
+# ---------------------------------------------------------------------------
+# Build
+# ---------------------------------------------------------------------------
+def build_gui_helper(plan: dict):
+    unit = plan["unit"]
+    row = plan["row"]
+    label = plan["label"].replace("\\", "\\\\").replace('"', '\\"')
+    tag = hashlib.sha1((unit + "|" + row).encode("utf-8")).hexdigest()[:10]
+    fn = f"addNukeTool_{tag}"
+    lines = []
+    lines.append(f"// Nuclear Loadout Tool: {unit} -> {row}")
+    lines.append(f"function {fn}(blk) {{")
+    lines.append(f'  let weapons = blk?["{unit}"]?.weapons')
+    lines.append("  if (weapons == null)")
+    lines.append("    return")
+    # components
+    comps_seen = set()
+    for i, m in enumerate(plan["mounts"]):
+        comp = m["component"]
+        if comp in comps_seen:
+            continue
+        comps_seen.add(comp)
+        st = m["stats"]
+        lines.append(f'  if (weapons?["{comp}"] == null) {{')
+        lines.append(f'    let c{i} = weapons.addBlock("{comp}")')
+        lines.append(f"    c{i}.isWeaponForCustomSlot = true")
+        lines.append(f"    c{i}.totalBombRocketMass = {st['totalBombRocketMass']:.6g}")
+        lines.append(f"    c{i}.totalBombCount = {int(st['totalBombCount'])}")
+        lines.append(f"    c{i}.totalNuclearYield = {st['totalNuclearYield']:.6g}")
+        lines.append(f"    c{i}.weaponDamage = {int(st['weaponDamage'])}")
+        lines.append(f"    c{i}.weaponmask = {int(st['weaponmask'])}")
+        lines.append("  }")
+    # standard row
+    lines.append(f'  if (weapons?["{row}"] == null) {{')
+    lines.append(f'    let r = weapons.addBlock("{row}")')
+    lines.append(f'    r.image = "{plan["rowImage"].replace(chr(92), chr(92)*2).replace(chr(34), chr(92)+chr(34))}"')
+    lines.append(f'    r.weaponDamage = {int(plan["totals"]["weaponDamage"])}')
+    lines.append(f'    r.totalNuclearYield = {plan["totals"]["totalNuclearYield"]:.6g}')
+    lines.append(f'    r.totalBombCount = {int(plan["totals"]["totalBombCount"])}')
+    lines.append(f'    r.totalBombRocketMass = {plan["totals"]["totalBombRocketMass"]:.6g}')
+    lines.append("    r.weaponmask = 10")
+    lines.append("    let sum = r.addBlock(\"sum_weapons\")")
+    for comp, cnt in plan["sumComponents"].items():
+        lines.append(f'    sum["{comp}"] = {int(cnt)}')
+    lines.append("  }")
+    # custom presets
+    for i, m in enumerate(plan["mounts"]):
+        slot = int(m["slot"])
+        key = m["preset"]
+        comp = m["component"]
+        lines.append(f'  local cp{i} = weapons?["custom_presets"]')
+        lines.append(f"  if (cp{i} == null)")
+        lines.append(f'    cp{i} = weapons.addBlock("custom_presets")')
+        lines.append(f"  local sl{i} = null")
+        lines.append(f"  for (local j{i} = 0; j{i} < cp{i}.blockCount(); j{i}++) {{")
+        lines.append(f"    let cand{i} = cp{i}.getBlock(j{i})")
+        lines.append(f"    if ((cand{i}?[\"index\"] ?? -1) == {slot}) {{ sl{i} = cand{i}; break }}")
+        lines.append("  }")
+        lines.append(f"  if (sl{i} == null) {{")
+        lines.append(f'    sl{i} = cp{i}.addBlock("slot")')
+        lines.append(f"    sl{i}[\"index\"] = {slot}")
+        lines.append("  }")
+        lines.append(f'  if (sl{i}?["{key}"] == null) {{')
+        lines.append(f'    let pr{i} = sl{i}.addBlock("{key}")')
+        lines.append(f'    pr{i}["{comp}"] = {int(m["count"])}')
+        lines.append("  }")
+    lines.append("}")
+    return fn, "\n".join(lines)
+
+
+def build_gui_texts(base_members: dict, plan: dict):
+    fn, helper = build_gui_helper(plan)
+    bg = base_members["scripts/offline/blkgetters.nut"].decode("utf-8")
+    wv = base_members["scripts/weaponry/weaponryvisual.nut"].decode("utf-8")
+    marker = "function loadLocal(name, path) {"
+    if bg.count(marker) != 1:
+        raise ValueError("blkgetters loadLocal marker not unique")
+    bg2 = bg.replace(marker, helper + "\n\n" + marker, 1)
+    overlay = "  modRegistry.overlay(name, blk)"
+    if bg2.count(overlay) != 1:
+        raise ValueError("blkgetters overlay marker not unique")
+    bg2 = bg2.replace(overlay, overlay + f'\n  if (name == "get_wpcost_blk")\n    {fn}(blk)', 1)
+    if brace_balance(bg2) != 0:
+        raise ValueError("blkgetters brace imbalance")
+    anchor = "  if (isBulletsWithoutTracer(unit, visualItem))"
+    if wv.count(anchor) != 1:
+        raise ValueError("weaponryvisual marker not unique")
+    row = plan["row"]
+    lbl = plan["label"].replace("\\", "\\\\").replace('"', '\\"')
+    snippet = f'  if (visualItem?.name == "{row}")\n    res.nameText = "{lbl}"\n'
+    wv2 = wv.replace(anchor, snippet + anchor, 1)
+    return bg2, wv2
+
+
+def _remove_preset_context(text: str) -> str:
+    """Drop source-aircraft-specific dependencies/bans from a copied preset."""
+    for key in ("DependentWeaponPreset", "BannedWeaponPreset", "ShowDmParts"):
+        for block in all_blocks(text, key):
+            text = text.replace(block, "")
+    text = strip_reqmod(text)
+    # Collapse excessive blank lines left behind by removed blocks.
+    text = re.sub(r"\n[ \t]*\n[ \t]*\n", "\n\n", text)
+    return text
+
+
+def _set_preset_identity(text: str, preset: str, icon: str) -> str:
+    b = re.sub(r'"name":t\s*=\s*"[^"]*"', f'"name":t = "{preset}"', text, count=1)
+    if icon:
+        if re.search(r'"iconType":t\s*=\s*"[^"]*"', b):
+            b = re.sub(r'"iconType":t\s*=\s*"[^"]*"', f'"iconType":t = "{icon}"', b, count=1)
+        else:
+            b = b.replace("{", "{\n      \"iconType\":t = \"" + icon + "\"", 1)
+    return b
+
+
+def _make_show_nodes(nodes, indent: str = "") -> str:
+    lines = [f'{indent}"ShowNodes" {{']
+    for n in nodes:
+        lines.append(f'{indent}  "node":t = "{n}"')
+    lines.append(f"{indent}}}")
+    return "\n".join(lines)
+
+
+def _insert_weapon_field(block: str, line: str) -> str:
+    idx = block.rfind("}")
+    if idx < 0:
+        raise ValueError("Weapon block has no closing brace")
+    head = block[:idx].rstrip()
+    return head + "\n    " + line + "\n" + block[idx:]
+
+
+def _set_weapon_fields(block: str, m: dict) -> str:
+    """Apply trigger/blk/emitter/bullets/external/separate/machLimit to a Weapon block."""
+    b = block
+    str_fields = {
+        "blk": m.get("weapon"),
+        "trigger": m.get("trigger"),
+        "emitter": m.get("emitter"),
+    }
+    for key, val in str_fields.items():
+        if val in (None, ""):
+            continue
+        pat = r'"' + re.escape(key) + r'":t\s*=\s*"[^"]*"'
+        rep = f'"{key}":t = "{val}"'
+        if re.search(pat, b):
+            b = re.sub(pat, rep, b, count=1)
+        else:
+            b = _insert_weapon_field(b, rep)
+    if m.get("bullets") is not None:
+        val = int(m["bullets"])
+        pat = r'"bullets":i\s*=\s*[-+0-9]+'
+        rep = f'"bullets":i = {val}'
+        if re.search(pat, b):
+            b = re.sub(pat, rep, b, count=1)
+        else:
+            b = _insert_weapon_field(b, rep)
+    for key in ("external", "separate"):
+        val = m.get(key)
+        if val is None:
+            continue
+        rep = f'"{key}":b = {"true" if val else "false"}'
+        pat = r'"' + re.escape(key) + r'":b\s*=\s*(?:true|false)'
+        if re.search(pat, b):
+            b = re.sub(pat, rep, b, count=1)
+        else:
+            b = _insert_weapon_field(b, rep)
+    if m.get("machLimit") is not None:
+        rep = f'"machLimit":r = {float(m["machLimit"]):g}'
+        pat = r'"machLimit":r\s*=\s*[-+0-9.eE]+'
+        if re.search(pat, b):
+            b = re.sub(pat, rep, b, count=1)
+        else:
+            b = _insert_weapon_field(b, rep)
+    else:
+        b = re.sub(r'(?m)^[ \t]*"machLimit":r[^\n]*\n?', "", b)
+    return b
+
+
+def make_preset_block(m: dict, tpl: dict | None, donor: str | None) -> str:
+    """Build a target WeaponPreset from a weapon template, falling back to donor."""
+    nodes = list(m.get("nodes") or [])
+    if not m.get("emitter"):
+        raise ValueError(f"槽位 {m['slot']} 没有可用的 emitter；请在高级配置填写 emitter，或选择借用挂点")
+    if tpl and tpl.get("presetText"):
+        b = _remove_preset_context(tpl["presetText"])
+        b = _set_preset_identity(b, m["preset"], m.get("presetIcon") or m["stats"].get("iconType") or "")
+        if nodes:
+            old_sn = find_block(b, "ShowNodes")
+            sn = _make_show_nodes(nodes, child_indent(b, "ShowNodes") if old_sn else "      ")
+            if old_sn:
+                b = replace_once(b, old_sn, sn)
+            else:
+                wb = find_block(b, "Weapon")
+                if wb is None:
+                    raise ValueError("模板预设缺少 Weapon 块")
+                idx = b.find(wb)
+                b = b[:idx] + sn + "\n    " + b[idx:]
+        wb = find_block(b, "Weapon")
+        if wb is None:
+            raise ValueError("模板预设缺少 Weapon 块")
+        new_wb = _set_weapon_fields(wb, m)
+        b = replace_once(b, wb, new_wb)
+        if brace_balance(b) != 0:
+            raise ValueError("模板预设括号不平衡")
+        return b
+    if donor:
+        b = _remove_preset_context(donor)
+        b = _set_preset_identity(b, m["preset"], m.get("presetIcon") or m["stats"].get("iconType") or "")
+        if nodes:
+            old_sn = find_block(b, "ShowNodes")
+            sn = _make_show_nodes(nodes, child_indent(b, "ShowNodes") if old_sn else "      ")
+            if old_sn:
+                b = replace_once(b, old_sn, sn)
+            else:
+                wb = find_block(b, "Weapon")
+                if wb is not None:
+                    idx = b.find(wb)
+                    b = b[:idx] + sn + "\n    " + b[idx:]
+        wb = find_block(b, "Weapon")
+        if wb is None:
+            raise ValueError("donor 预设缺少 Weapon 块")
+        new_wb = _set_weapon_fields(wb, m)
+        b = replace_once(b, wb, new_wb)
+        return b
+    # Last resort: minimal self-contained preset (target has no donor/template).
+    icon = m.get("presetIcon") or m["stats"].get("iconType") or ""
+    lines = ['"WeaponPreset" {']
+    if icon:
+        lines.append(f'  "iconType":t = "{icon}"')
+    lines.append(f'  "name":t = "{m["preset"]}"')
+    if nodes:
+        lines.append('  "ShowNodes" {')
+        for n in nodes:
+            lines.append(f'    "node":t = "{n}"')
+        lines.append("  }")
+    lines.append('  "Weapon" {')
+    lines.append(f'    "trigger":t = "{m["trigger"]}"')
+    lines.append(f'    "blk":t = "{m["weapon"]}"')
+    lines.append(f'    "emitter":t = "{m["emitter"]}"')
+    lines.append(f'    "bullets":i = {int(m["bullets"])}')
+    lines.append(f'    "external":b = {"true" if m.get("external") else "false"}')
+    lines.append(f'    "separate":b = {"true" if m.get("separate") else "false"}')
+    if m.get("machLimit") is not None:
+        lines.append(f'    "machLimit":r = {float(m["machLimit"]):g}')
+    lines.append("  }")
+    lines.append("}")
+    return "\n".join(lines)
+
+
+def build_patches(plan: dict, out_dir: Path, spec: dict):
+    unit = plan["unit"]
+    members, _a = aces_member_map()
+    model_member = model_for_unit(unit, members)
+    model_text = read_aces_model(unit, model_member)
+    if model_text is None:
+        raise ValueError("无法读取模型")
+    # --- ACES model text ---
+    text = model_text
+    for m in plan["mounts"]:
+        slot = int(m["slot"])
+        slots = slot_blocks(text)
+        if slot not in slots:
+            raise ValueError(f"模型缺少槽位 {slot}")
+        if m["reuse"]:
+            continue
+        if m["preset"] in preset_blocks(slots[slot]):
+            raise ValueError(f"槽位 {slot} 预设已存在: {m['preset']}")
+        donor = preset_blocks(slots[slot]).get(m["donor"]) if m.get("donor") else None
+        tpl = template_lookup(m.get("baseWeapon") or m["weapon"], max_scan=80)
+        new_block = make_preset_block(m, tpl, donor)
+        text = replace_once(text, slots[slot], insert_children(slots[slot], [new_block], "WeaponPreset"))
+    # weapon_presets entry + loadout file
+    wp = find_block(text, "weapon_presets")
+    if not wp:
+        raise ValueError("模型缺少 weapon_presets")
+    entry = make_preset_entry(plan["row"], f"gamedata/flightmodels/weaponpresets/{plan['row']}.blk")
+    if f'"name":t = "{plan["row"]}"' in text:
+        raise ValueError("模型已存在同名装载行")
+    text = replace_once(text, wp, insert_children(wp, [entry], "preset"))
+    # CCIP flags for any bomb/rocket/container mount
+    if any(m["folder"] in ("bombguns", "rocketguns", "containers", "torpedoes", "mines") for m in plan["mounts"]):
+        if '"haveCCIPForBombs"' not in text:
+            anchor = '"haveCCRPForGun":b = true'
+            if anchor not in text:
+                anchor = '"haveCCIPForGun":b = true'
+            if anchor in text:
+                text = text.replace(anchor, anchor + '\n"haveCCIPForBombs":b = true\n"haveCCRPForBombs":b = true', 1)
+    if brace_balance(text) != 0:
+        raise ValueError("ACES model brace imbalance")
+    loadout_text = "".join(f'"Weapon" {{\n  "slot":i = {int(m["slot"])}\n  "preset":t = "{m["preset"]}"\n}}\n' for m in plan["mounts"])
+    if brace_balance(loadout_text) != 0:
+        raise ValueError("loadout brace imbalance")
+
+    # --- GUI texts ---
+    base_gui = WOP.read_archive(GAME / "client" / "gui.vromfs.bin")
+    gui_members = dict(base_gui.members)
+    bg2, wv2 = build_gui_texts(base_gui.members, plan)
+    gui_members["scripts/offline/blkgetters.nut"] = bg2.encode("utf-8")
+    gui_members["scripts/weaponry/weaponryvisual.nut"] = wv2.encode("utf-8")
+
+    # --- entitlement file ---
+    ent_text = plan["_entText"]
+
+    # --- pack targets / write sources ---
+    out_dir.mkdir(parents=True, exist_ok=True)
+    src = out_dir / "sources"
+    src.mkdir(exist_ok=True)
+    (src / f"{unit}.blk").write_text(text, encoding="utf-8", newline="\n")
+    (src / f"{plan['row']}.blk").write_text(loadout_text, encoding="utf-8", newline="\n")
+    for vpath, vtext in plan.get("_variantTexts", {}).items():
+        safe = vpath.replace("/", "__")
+        (src / safe).write_text(vtext, encoding="utf-8", newline="\n")
+    (src / "blkgetters.nut").write_text(bg2, encoding="utf-8", newline="\n")
+    (src / "weaponryvisual.nut").write_text(wv2, encoding="utf-8", newline="\n")
+    (out_dir / "weapon-entitlements.json").write_text(ent_text, encoding="utf-8")
+
+    # --- ACES target ---
+    base_aces = WOP.read_archive(GAME / "client" / "aces.vromfs.bin")
+    aces_members = dict(base_aces.members)
+    l2k = {n.lower(): n for n in aces_members}
+    key = l2k.get(f"gamedata/flightmodels/{unit}.blk".lower()) or model_member
+    aces_members[key] = text.encode("utf-8")
+    added = []
+    loadout_member = f"gamedata/flightmodels/weaponpresets/{plan['row']}.blk"
+    aces_members[loadout_member] = loadout_text.encode("utf-8")
+    l2k[loadout_member.lower()] = loadout_member
+    added.append(loadout_member)
+    for vpath, vtext in plan.get("_variantTexts", {}).items():
+        if vpath.lower() in l2k:
+            # Already present in the current ACES (e.g. deployed as custom
+            # mount); normalize_plan verified the content is identical.
+            continue
+        aces_members[vpath] = vtext.encode("utf-8")
+        l2k[vpath.lower()] = vpath
+        added.append(vpath)
+    aces_target = out_dir / "aces.target.vromfs.bin"
+    aces_target_img = WOP.pack_archive(base_aces, aces_members, aces_target, archive_name="aces")
+    gui_target = out_dir / "gui.target.vromfs.bin"
+    gui_target_img = WOP.pack_archive(base_gui, gui_members, gui_target, archive_name="gui")
+
+    tag = hashlib.sha1(f"{unit}|{plan['row']}|{time.time()}".encode("utf-8")).hexdigest()[:10]
+    pid_aces = f"nuclear-loadout-tool-{tag}-aces"
+    pid_gui = f"nuclear-loadout-tool-{tag}-gui"
+    aces_patch = out_dir / f"nuclear-loadout-tool-{tag}-aces-1.0.0.woppatch"
+    gui_patch = out_dir / f"nuclear-loadout-tool-{tag}-gui-1.0.0.woppatch"
+    readme = out_dir / "patch-README.md"
+    readme.write_text(f"""Nuclear Loadout Tool generated patch
+Unit: {unit} ({UNIT_NAMES.get(unit, unit)})
+Loadout row: {plan['row']}
+Label: {plan['label']}
+Mounts:
+""" + "\n".join(f"- slot {m['slot']}: {m['weapon']} (preset {m['preset']}, donor {m['donor']}, component {m['component']})" for m in plan["mounts"]) + "\n",
+        encoding="utf-8", newline="\n")
+    WOP.build_patch(GAME / "client" / "aces.vromfs.bin", aces_target, aces_patch,
+                    patch_id=pid_aces, name="Nuclear Loadout Tool (ACES)",
+                    version="1.0.0", description=f"{unit}: {plan['row']}",
+                    readme_path=readme, archive_name_override="aces")
+    WOP.build_patch(GAME / "client" / "gui.vromfs.bin", gui_target, gui_patch,
+                    patch_id=pid_gui, name="Nuclear Loadout Tool (GUI)",
+                    version="1.0.0", description=f"{unit}: {plan['row']}",
+                    readme_path=readme, archive_name_override="gui")
+    info = {
+        "ok": True,
+        "unit": unit,
+        "row": plan["row"],
+        "label": plan["label"],
+        "mounts": [{k: m[k] for k in ("slot", "weapon", "preset", "donor", "component", "count", "label", "variant", "variantMember")} for m in plan["mounts"]],
+        "totals": plan["totals"],
+        "warnings": plan["warnings"],
+        "outDir": str(out_dir),
+        "acesPatch": str(aces_patch),
+        "guiPatch": str(gui_patch),
+        "entitlement": str(out_dir / "weapon-entitlements.json"),
+        "acesTargetSHA256": aces_target_img.sha256,
+        "guiTargetSHA256": gui_target_img.sha256,
+        "acesPatchSHA256": sha256_file(aces_patch),
+        "guiPatchSHA256": sha256_file(gui_patch),
+        "entitlementSHA256": sha256_bytes(ent_text.encode("utf-8")),
+        "addedAces": added,
+    }
+    # clean target archives unless install needs them (build_patch already copied)
+    for f in (aces_target, gui_target):
+        try:
+            f.unlink()
+        except Exception:
+            pass
+    # Store metadata for install/rollback.
+    (out_dir / "tool-manifest.json").write_text(json.dumps(info, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return info
+
+
+# ---------------------------------------------------------------------------
+# Install / rollback
+# ---------------------------------------------------------------------------
+def _war_thunder_window_open():
+    """True if a top-level window titled 'War Thunder ...' exists.
+
+    Window enumeration still works when process enumeration is restricted
+    (e.g. the GUI runs at a lower integrity level than the game).
+    """
+    if os.name != "nt":
+        return False
+    try:
+        import ctypes
+        from ctypes import wintypes
+        user32 = ctypes.windll.user32
+        found = []
+        WNDENUMPROC = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+
+        def _cb(hwnd, _lparam):
+            n = user32.GetWindowTextLengthW(hwnd)
+            if n:
+                buf = ctypes.create_unicode_buffer(n + 1)
+                user32.GetWindowTextW(hwnd, buf, n + 1)
+                t = (buf.value or "").lower()
+                if "war thunder" in t:
+                    found.append(buf.value)
+                    return False
+            return True
+
+        user32.EnumWindows(WNDENUMPROC(_cb), 0)
+        return bool(found)
+    except Exception:
+        return False
+
+
+def game_running():
+    # On Windows, enumerate processes with the Toolhelp API. This works even
+    # when the core was started with CREATE_NO_WINDOW / from a GUI process,
+    # where `tasklist` can come back empty. Fall back to tasklist (absolute path)
+    # and sample several times so a transient miss never allows an install.
+    if os.name == "nt":
+        try:
+            import ctypes
+            from ctypes import wintypes
+            TH32CS_SNAPPROCESS = 0x00000002
+
+            class PROCESSENTRY32W(ctypes.Structure):
+                _fields_ = [
+                    ("dwSize", wintypes.DWORD), ("cntUsage", wintypes.DWORD),
+                    ("th32ProcessID", wintypes.DWORD), ("th32DefaultHeapID", ctypes.c_void_p),
+                    ("th32ModuleID", wintypes.DWORD), ("cntThreads", wintypes.DWORD),
+                    ("th32ParentProcessID", wintypes.DWORD), ("pcPriClassBase", ctypes.c_long),
+                    ("dwFlags", wintypes.DWORD), ("szExeFile", wintypes.WCHAR * 260),
+                ]
+
+            k32 = ctypes.windll.kernel32
+            k32.CreateToolhelp32Snapshot.restype = wintypes.HANDLE
+            snap = k32.CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0)
+            if snap and snap != wintypes.HANDLE(-1).value:
+                try:
+                    entry = PROCESSENTRY32W()
+                    entry.dwSize = ctypes.sizeof(PROCESSENTRY32W)
+                    k32.Process32FirstW.argtypes = [wintypes.HANDLE, ctypes.POINTER(PROCESSENTRY32W)]
+                    k32.Process32NextW.argtypes = [wintypes.HANDLE, ctypes.POINTER(PROCESSENTRY32W)]
+                    ok = k32.Process32FirstW(snap, ctypes.byref(entry))
+                    while ok:
+                        if (entry.szExeFile or "").lower() == "aces.exe":
+                            return True
+                        ok = k32.Process32NextW(snap, ctypes.byref(entry))
+                finally:
+                    k32.CloseHandle(snap)
+        except Exception:
+            pass
+    tasklist = os.path.join(os.environ.get("SystemRoot", r"C:\Windows"), "System32", "tasklist.exe")
+    if not os.path.exists(tasklist):
+        tasklist = "tasklist"
+    for attempt in range(3):
+        try:
+            out = subprocess.run([tasklist, "/NH", "/FO", "CSV", "/FI", "IMAGENAME eq aces.exe"],
+                                 capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=10)
+            if "aces.exe" in (out.stdout or "").lower():
+                return True
+        except Exception:
+            pass
+        if attempt < 2:
+            time.sleep(0.35)
+    return _war_thunder_window_open()
+
+
+def wop_cmd():
+    return str(GAME / "redekr's fix" / "WOP-PatchLoader" / "wop_patch.cmd")
+
+
+def run_wop(args, timeout=180):
+    p = subprocess.run([wop_cmd()] + args, cwd=str(GAME), capture_output=True, text=True, timeout=timeout)
+    if p.returncode != 0:
+        raise RuntimeError("WOP failed: " + (p.stdout or "")[-1500:] + "\n" + (p.stderr or "")[-1500:])
+    return p.stdout
+
+
+def install_built(info: dict):
+    if game_running():
+        raise RuntimeError("游戏正在运行，请先完全退出游戏再安装。")
+    stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+    backup = GAME / "redekr's fix" / "nuclear-escalation-mode" / "backups" / f"nuke-tool-{stamp}"
+    backup.mkdir(parents=True, exist_ok=True)
+    rels = ["client/gui.vromfs.bin", "client/aces.vromfs.bin",
+            "redekr's fix/WOP-PatchLoader/patches.json", "data/weapon-entitlements.json",
+            # WOP's official ACES rebuild updates the client-build manifest and
+            # mod-runtime state; these must be restored too, otherwise a later
+            # install fails with "Installed client hash differs: gui.vromfs.bin".
+            "data/client-build.json", "data/client-base/2.61.0.11/aces.vromfs.bin",
+            "work/mod-runtime/registry.json",
+            "work/mod-runtime/rebuild-state.json"]
+    for rel in rels:
+        src = GAME / rel
+        if src.exists():
+            dst = backup / rel
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(src, dst)
+    try:
+        shutil.copy2(info["entitlement"], GAME / "data" / "weapon-entitlements.json")
+        run_wop(["enable", "--archive", "aces", "--patch", info["acesPatch"]])
+        run_wop(["enable", "--archive", "gui", "--patch", info["guiPatch"]])
+        run_wop(["sync", "--archive", "aces", "--install", "--game-root", str(GAME)])
+        run_wop(["sync", "--archive", "gui", "--install", "--game-root", str(GAME)])
+    except Exception:
+        # Restore archives/state/entitlement on failure.
+        for rel in rels:
+            src = backup / rel
+            if src.exists():
+                dst = GAME / rel
+                dst.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(src, dst)
+        raise
+    return {"ok": True, "backup": str(backup), "needsRestart": True}
+
+
+def rollback(backup_dir: str = ""):
+    if game_running():
+        raise RuntimeError("游戏正在运行，请先完全退出游戏再回滚。")
+    if not backup_dir:
+        base = GAME / "redekr's fix" / "nuclear-escalation-mode" / "backups"
+        cands = sorted([p for p in base.glob("nuke-tool-*") if p.is_dir()], key=lambda p: p.name)
+        if not cands:
+            raise RuntimeError("没有找到 nuke-tool-* 备份")
+        backup = cands[-1]
+    else:
+        backup = Path(backup_dir)
+    if not backup.exists():
+        raise RuntimeError(f"备份不存在: {backup}")
+    count = 0
+    for p in backup.rglob("*"):
+        if p.is_file():
+            rel = p.relative_to(backup)
+            dst = GAME / rel
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(p, dst)
+            count += 1
+    return {"ok": True, "backup": str(backup), "restored": count, "needsRestart": True}
+
+
+def status():
+    ent = GAME / "data" / "weapon-entitlements.json"
+    state = GAME / "redekr's fix" / "WOP-PatchLoader" / "patches.json"
+    return {"ok": True, "gameRoot": str(GAME), "gameRunning": game_running(),
+            "gameCheck": game_check_debug(),
+            "cache": cache_summary(),
+            "guiSHA256": sha256_file(GAME / "client" / "gui.vromfs.bin"),
+            "acesSHA256": sha256_file(GAME / "client" / "aces.vromfs.bin"),
+            "entitlementSHA256": sha256_file(ent) if ent.exists() else "",
+            "wopStateExists": state.exists()}
+
+
+def game_check_debug():
+    """Small diagnostic payload for the GUI status call (no secrets)."""
+    out = {"pid": os.getpid(), "ppid": os.getppid(), "session": os.environ.get("SESSIONNAME", ""),
+           "arch": f"{sys.maxsize > 2**32 and '64' or '32'}bit"}
+    if os.name == "nt":
+        try:
+            import ctypes
+            from ctypes import wintypes
+            k32 = ctypes.windll.kernel32
+            sid = wintypes.DWORD()
+            k32.ProcessIdToSessionId(k32.GetCurrentProcessId(), ctypes.byref(sid))
+            out["sessionId"] = sid.value
+            TH32CS_SNAPPROCESS = 0x2
+
+            class PE(ctypes.Structure):
+                _fields_ = [("dwSize", wintypes.DWORD), ("cntUsage", wintypes.DWORD),
+                            ("th32ProcessID", wintypes.DWORD), ("th32DefaultHeapID", ctypes.c_void_p),
+                            ("th32ModuleID", wintypes.DWORD), ("cntThreads", wintypes.DWORD),
+                            ("th32ParentProcessID", wintypes.DWORD), ("pcPriClassBase", ctypes.c_long),
+                            ("dwFlags", wintypes.DWORD), ("szExeFile", wintypes.WCHAR * 260)]
+            k32.CreateToolhelp32Snapshot.restype = wintypes.HANDLE
+            snap = k32.CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0)
+            names = []
+            if snap and snap != wintypes.HANDLE(-1).value:
+                try:
+                    e = PE(); e.dwSize = ctypes.sizeof(PE)
+                    k32.Process32FirstW.argtypes = [wintypes.HANDLE, ctypes.POINTER(PE)]
+                    k32.Process32NextW.argtypes = [wintypes.HANDLE, ctypes.POINTER(PE)]
+                    ok = k32.Process32FirstW(snap, ctypes.byref(e))
+                    while ok:
+                        names.append(e.szExeFile)
+                        ok = k32.Process32NextW(snap, ctypes.byref(e))
+                finally:
+                    k32.CloseHandle(snap)
+            out["snapshotCount"] = len(names)
+            out["snapshotAces"] = [n for n in names if "aces" in (n or "").lower()][:5]
+            out["snapshotSample"] = names[:24]
+        except Exception as e:
+            out["ctypesError"] = repr(e)
+        try:
+            user32 = ctypes.windll.user32
+            titles = []
+            WNDENUMPROC = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+            def _cb(hwnd, lparam):
+                n = user32.GetWindowTextLengthW(hwnd)
+                if n:
+                    buf = ctypes.create_unicode_buffer(n + 1)
+                    user32.GetWindowTextW(hwnd, buf, n + 1)
+                    t = buf.value
+                    if t:
+                        titles.append(t)
+                return True
+            user32.EnumWindows(WNDENUMPROC(_cb), 0)
+            out["windows"] = [t for t in titles if any(k in t.lower() for k in ("war thunder", "wop", "aces", "launcher"))][:8]
+            out["windowCount"] = len(titles)
+        except Exception as e:
+            out["windowError"] = repr(e)
+        try:
+            tl = os.path.join(os.environ.get("SystemRoot", r"C:\Windows"), "System32", "tasklist.exe")
+            p = subprocess.run([tl, "/NH", "/FO", "CSV", "/FI", "IMAGENAME eq aces.exe"],
+                               capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=10)
+            out["tasklist"] = (p.stdout or "").strip()[:300]
+            out["tasklistRC"] = p.returncode
+        except Exception as e:
+            out["tasklistError"] = repr(e)
+    return out
+
+
+# ---------------------------------------------------------------------------
+# Library: weapon mounts (weapon variants + multi-aircraft/slot bindings)
+# ---------------------------------------------------------------------------
+def _lib_dirs():
+    LIB_WEAPONS_DIR.mkdir(parents=True, exist_ok=True)
+    LIB_WEAPON_FILES.mkdir(parents=True, exist_ok=True)
+    LIB_LOADOUTS_DIR.mkdir(parents=True, exist_ok=True)
+
+
+def _now_iso():
+    return datetime.now().strftime("%Y-%m-%dT%H:%M:%S")
+
+
+def resolve_mount_weapon(mount: dict):
+    """Resolve a library mount's base weapon + variant into concrete data."""
+    base = str(mount.get("baseWeapon") or "").strip()
+    if not base:
+        raise ValueError("未选择基础武器")
+    wi = weapon_info(base)
+    if not wi.get("ok"):
+        raise ValueError(wi.get("error", "基础武器不存在"))
+    info = dict(wi["info"])
+    folder = info["folder"]
+    raw_variant = dict(mount.get("variant") or {})
+    enabled = bool(raw_variant.get("enabled"))
+    variant_member = ""
+    variant_text = None
+    applied = {}
+    use_info = dict(info)
+    variant = raw_variant
+    if enabled:
+        vname = sanitize(raw_variant.get("name") or (info["stem"] + "_variant"), "variant")
+        vpath = f"gamedata/weapons/{folder}/{vname}.blk"
+        variant = dict(raw_variant)
+        variant["name"] = vname
+        if variant.get("yield") not in (None, "") and "nuke" not in (info.get("iconType") or "").lower():
+            yv = float(variant["yield"])
+            if not variant.get("iconType"):
+                variant["iconType"] = "bombs_heavy_nuke" if yv > 100 else "bombs_heavy_middle_nuke"
+        with open_aces() as (arc, table):
+            base_text = decode_member(arc, table, base.lower())
+        if base_text is None:
+            raise ValueError(f"无法读取基础武器: {base}")
+        new_text, applied = apply_variant(base_text, folder, variant)
+        use_info = parse_weapon_text(new_text, folder, vname, vpath)
+        if variant.get("yield") not in (None, ""):
+            y = float(variant["yield"])
+            use_info["yield"] = y
+            use_info["totalNuclearYield"] = y
+            if not use_info.get("iconType") or "nuke" not in (use_info.get("iconType") or "").lower():
+                use_info["iconType"] = "bombs_heavy_nuke" if y > 100 else "bombs_heavy_middle_nuke"
+            use_info["nuclear"] = True
+            use_info["weaponDamage"] = int(variant.get("weaponDamage") or default_damage(y, folder))
+            use_info["image"] = variant.get("image") or default_image(y, folder)
+        for k in ("weaponDamage", "image", "iconType"):
+            if variant.get(k) not in (None, ""):
+                use_info[k] = int(variant[k]) if k == "weaponDamage" else str(variant[k])
+        if variant.get("mass") not in (None, ""):
+            use_info["mass"] = float(variant["mass"])
+        variant_member = vpath
+        variant_text = new_text
+    return {
+        "baseWeapon": base,
+        "folder": folder,
+        "info": use_info,
+        "baseInfo": info,
+        "variant": variant,
+        "variantEnabled": enabled,
+        "variantMember": variant_member,
+        "variantText": variant_text,
+        "variantApplied": applied,
+        "component": f"{folder}_{use_info['stem']}",
+        "weaponKey": weapon_key(use_info["stem"]),
+        "name": str(variant.get("label") or mount.get("name") or pretty_name(use_info["stem"])),
+    }
+
+
+def weapon_mount_list():
+    _lib_dirs()
+    mounts = []
+    for p in sorted(LIB_WEAPONS_DIR.glob("*.json")):
+        try:
+            m = json.loads(p.read_text("utf-8"))
+        except Exception:
+            continue
+        binds = m.get("bindings") or []
+        mounts.append({
+            "id": m.get("id", p.stem),
+            "name": m.get("name", p.stem),
+            "baseWeapon": m.get("baseWeapon", ""),
+            "variantEnabled": bool((m.get("variant") or {}).get("enabled")),
+            "variantName": (m.get("variant") or {}).get("name", ""),
+            "bindings": binds,
+            "bindingCount": len(binds),
+            "units": sorted(set(b.get("unit", "") for b in binds if b.get("unit"))),
+            "updatedAt": m.get("updatedAt", ""),
+        })
+    return {"ok": True, "mounts": mounts, "dir": str(LIB_WEAPONS_DIR)}
+
+
+def weapon_mount_get(mount_id: str):
+    _lib_dirs()
+    p = LIB_WEAPONS_DIR / f"{sanitize(mount_id, '')}.json"
+    if not p.exists():
+        raise ValueError(f"武器挂载不存在: {mount_id}")
+    return {"ok": True, "mount": json.loads(p.read_text("utf-8"))}
+
+
+def weapon_mount_save(data: dict):
+    _lib_dirs()
+    name = str(data.get("name") or "").strip()
+    if not name:
+        raise ValueError("请填写武器挂载名称")
+    base = str(data.get("baseWeapon") or "").strip()
+    if not base:
+        raise ValueError("请选择基础武器")
+    resolved = resolve_mount_weapon({"baseWeapon": base, "variant": data.get("variant") or {}, "name": name})
+    variant = resolved["variant"]
+    vid = sanitize(data.get("id") or "", "")
+    existing = None
+    if vid and (LIB_WEAPONS_DIR / f"{vid}.json").exists():
+        existing = json.loads((LIB_WEAPONS_DIR / f"{vid}.json").read_text("utf-8"))
+    if not vid:
+        base_id = "wm_" + sanitize(name, "mount")
+        vid = base_id
+        n = 2
+        while (LIB_WEAPONS_DIR / f"{vid}.json").exists():
+            vid = f"{base_id}_{n}"
+            n += 1
+    # Validate variant filename uniqueness across mounts.
+    vname = variant.get("name", "") if resolved["variantEnabled"] else ""
+    if vname:
+        for other in weapon_mount_list()["mounts"]:
+            if other["id"] != vid and other.get("variantName") == vname:
+                raise ValueError(f"变体文件名已被另一个武器挂载使用: {vname}")
+        (LIB_WEAPON_FILES / f"{vname}.blk").write_text(resolved["variantText"], encoding="utf-8", newline="\n")
+    bindings = []
+    seen = set()
+    for raw in data.get("bindings") or []:
+        unit = str(raw.get("unit") or "").strip()
+        try:
+            slot = int(raw.get("slot"))
+        except Exception:
+            raise ValueError("绑定缺少有效槽位")
+        if not unit:
+            raise ValueError("绑定缺少机型")
+        key = (unit, slot)
+        if key in seen:
+            raise ValueError(f"重复绑定: {unit} 槽 {slot}")
+        seen.add(key)
+        b = {"unit": unit, "slot": slot, "donor": str(raw.get("donor") or "").strip()}
+        for k in ("preset", "trigger", "emitter"):
+            if str(raw.get(k) or "").strip():
+                b[k] = str(raw[k]).strip()
+        nd = _parse_nodes(raw.get("nodes"))
+        if nd:
+            b["nodes"] = nd
+        for k in ("bullets", "machLimit"):
+            if raw.get(k) not in (None, ""):
+                b[k] = raw[k]
+        for k in ("external", "separate"):
+            v = _as_bool(raw.get(k), None)
+            if v is not None:
+                b[k] = v
+        bindings.append(b)
+    tag = " ".join(f"{b['unit']}:{b['slot']}" for b in bindings[:2])
+    mount = {
+        "id": vid,
+        "name": name,
+        "label": str(data.get("label") or variant.get("label") or name).strip(),
+        "baseWeapon": base,
+        "folder": resolved["folder"],
+        "variant": variant,
+        "variantEnabled": resolved["variantEnabled"],
+        "variantName": vname,
+        "variantFile": f"library/weapons/files/{vname}.blk" if vname else "",
+        "component": resolved["component"],
+        "weaponKey": resolved["weaponKey"],
+        "bindings": bindings,
+        "createdAt": (existing or {}).get("createdAt") or _now_iso(),
+        "updatedAt": _now_iso(),
+    }
+    (LIB_WEAPONS_DIR / f"{vid}.json").write_text(
+        json.dumps(mount, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return {"ok": True, "mount": mount, "dir": str(LIB_WEAPONS_DIR)}
+
+
+def weapon_mount_delete(mount_id: str):
+    _lib_dirs()
+    p = LIB_WEAPONS_DIR / f"{sanitize(mount_id, '')}.json"
+    if not p.exists():
+        raise ValueError(f"武器挂载不存在: {mount_id}")
+    p.unlink()
+    return {"ok": True, "deleted": mount_id}
+
+
+def loadout_list():
+    _lib_dirs()
+    rows = []
+    for p in sorted(LIB_LOADOUTS_DIR.glob("*.json")):
+        try:
+            d = json.loads(p.read_text("utf-8"))
+        except Exception:
+            continue
+        rows.append({
+            "id": d.get("id", p.stem), "name": d.get("name", p.stem),
+            "unit": d.get("unit", ""), "row": d.get("row", ""),
+            "mountCount": len(d.get("mounts") or []),
+            "updatedAt": d.get("updatedAt", ""),
+        })
+    return {"ok": True, "loadouts": rows, "dir": str(LIB_LOADOUTS_DIR)}
+
+
+def loadout_get(loadout_id: str):
+    _lib_dirs()
+    p = LIB_LOADOUTS_DIR / f"{sanitize(loadout_id, '')}.json"
+    if not p.exists():
+        raise ValueError(f"挂载方案不存在: {loadout_id}")
+    return {"ok": True, "loadout": json.loads(p.read_text("utf-8"))}
+
+
+def loadout_save(data: dict):
+    _lib_dirs()
+    name = str(data.get("name") or "").strip()
+    if not name:
+        raise ValueError("请填写挂载方案名称")
+    unit = str(data.get("unit") or "").strip()
+    if not unit:
+        raise ValueError("挂载方案缺少机型")
+    mounts = data.get("mounts")
+    if not isinstance(mounts, list) or not mounts:
+        raise ValueError("挂载方案至少需要一个挂点")
+    lid = sanitize(data.get("id") or "", "")
+    existing = None
+    if lid and (LIB_LOADOUTS_DIR / f"{lid}.json").exists():
+        existing = json.loads((LIB_LOADOUTS_DIR / f"{lid}.json").read_text("utf-8"))
+    if not lid:
+        base_id = "lo_" + sanitize(name, "loadout")
+        lid = base_id
+        n = 2
+        while (LIB_LOADOUTS_DIR / f"{lid}.json").exists():
+            lid = f"{base_id}_{n}"
+            n += 1
+    scheme = {
+        "id": lid, "name": name, "unit": unit,
+        "row": str(data.get("row") or "").strip(),
+        "label": str(data.get("label") or "").strip(),
+        "mounts": mounts,
+        "options": data.get("_options") or {"stripReqModification": True},
+        "createdAt": (existing or {}).get("createdAt") or _now_iso(),
+        "updatedAt": _now_iso(),
+    }
+    (LIB_LOADOUTS_DIR / f"{lid}.json").write_text(
+        json.dumps(scheme, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return {"ok": True, "loadout": scheme, "dir": str(LIB_LOADOUTS_DIR)}
+
+
+def loadout_delete(loadout_id: str):
+    _lib_dirs()
+    p = LIB_LOADOUTS_DIR / f"{sanitize(loadout_id, '')}.json"
+    if not p.exists():
+        raise ValueError(f"挂载方案不存在: {loadout_id}")
+    p.unlink()
+    return {"ok": True, "deleted": loadout_id}
+
+
+def library_info():
+    _lib_dirs()
+    return {"ok": True, "dir": str(LIB_DIR),
+            "weaponsDir": str(LIB_WEAPONS_DIR), "weaponFilesDir": str(LIB_WEAPON_FILES),
+            "loadoutsDir": str(LIB_LOADOUTS_DIR),
+            "weaponMounts": len(weapon_mount_list()["mounts"]),
+            "loadouts": len(loadout_list()["loadouts"])}
+
+
+def _custom_gui_helper(plan: dict):
+    """Squirrel plugin for custom-editor-only mounts (no standard loadout row)."""
+    tag = hashlib.sha1(("|".join(g["unit"] for g in plan["groups"]) + "|custom").encode("utf-8")).hexdigest()[:10]
+    fn = f"addCustomMount_{tag}"
+    lines = [f"// Nuclear Loadout Tool custom mounts ({tag})", f"function {fn}(blk) {{"]
+    vi = 0
+    for gi, g in enumerate(plan["groups"]):
+        lines.append(f'  let w{gi} = blk?["{g["unit"]}"]?.weapons')
+        lines.append(f"  if (w{gi} != null) {{")
+        comps_seen = set()
+        for m in g["mounts"]:
+            comp = m["component"]
+            if comp in comps_seen:
+                continue
+            comps_seen.add(comp)
+            st = m["stats"]
+            lines.append(f'    if (w{gi}?["{comp}"] == null) {{')
+            lines.append(f'      let c{vi} = w{gi}.addBlock("{comp}")')
+            lines.append(f"      c{vi}.isWeaponForCustomSlot = true")
+            lines.append(f"      c{vi}.totalBombRocketMass = {st['totalBombRocketMass']:.6g}")
+            lines.append(f"      c{vi}.totalBombCount = {int(st['totalBombCount'])}")
+            lines.append(f"      c{vi}.totalNuclearYield = {st['totalNuclearYield']:.6g}")
+            lines.append(f"      c{vi}.weaponDamage = {int(st['weaponDamage'])}")
+            lines.append(f"      c{vi}.weaponmask = {int(st['weaponmask'])}")
+            lines.append("    }")
+            vi += 1
+        for mi, m in enumerate(g["mounts"]):
+            slot = int(m["slot"]); key = m["preset"]; comp = m["component"]
+            lines.append(f'    local cp{gi}_{mi} = w{gi}?["custom_presets"]')
+            lines.append(f"    if (cp{gi}_{mi} == null)")
+            lines.append(f'      cp{gi}_{mi} = w{gi}.addBlock("custom_presets")')
+            lines.append(f"    local sl{gi}_{mi} = null")
+            lines.append(f"    for (local j{gi}_{mi} = 0; j{gi}_{mi} < cp{gi}_{mi}.blockCount(); j{gi}_{mi}++) {{")
+            lines.append(f"      let cand{gi}_{mi} = cp{gi}_{mi}.getBlock(j{gi}_{mi})")
+            lines.append(f"      if ((cand{gi}_{mi}?[\"index\"] ?? -1) == {slot}) {{ sl{gi}_{mi} = cand{gi}_{mi}; break }}")
+            lines.append("    }")
+            lines.append(f"    if (sl{gi}_{mi} == null) {{")
+            lines.append(f'      sl{gi}_{mi} = cp{gi}_{mi}.addBlock("slot")')
+            lines.append(f"      sl{gi}_{mi}[\"index\"] = {slot}")
+            lines.append("    }")
+            lines.append(f'    if (sl{gi}_{mi}?["{key}"] == null) {{')
+            lines.append(f'      let pr{gi}_{mi} = sl{gi}_{mi}.addBlock("{key}")')
+            lines.append(f'      pr{gi}_{mi}["{comp}"] = {int(m["count"])}')
+            lines.append("    }")
+        lines.append("  }")
+    lines.append("}")
+    return fn, "\n".join(lines)
+
+
+def _custom_gui_texts(base_members: dict, plan: dict):
+    fn, helper = _custom_gui_helper(plan)
+    bg = base_members["scripts/offline/blkgetters.nut"].decode("utf-8")
+    marker = "function loadLocal(name, path) {"
+    overlay = "  modRegistry.overlay(name, blk)"
+    if bg.count(marker) != 1 or bg.count(overlay) != 1:
+        raise ValueError("blkgetters markers not found/unique")
+    bg2 = bg.replace(marker, helper + "\n\n" + marker, 1)
+    bg2 = bg2.replace(overlay, overlay + f'\n  if (name == "get_wpcost_blk")\n    {fn}(blk)', 1)
+    if brace_balance(bg2) != 0:
+        raise ValueError("blkgetters brace imbalance")
+    return bg2
+
+
+def deploy_weapon_mount(payload: dict):
+    """Deploy one weapon mount to one or more aircraft/slot bindings.
+
+    Only custom-editor entries are created (custom_presets + entitlement slots),
+    no standard loadout row. Optional install uses the same backup/rollback path.
+    """
+    install = bool(payload.get("install"))
+    if payload.get("mount"):
+        mount = payload["mount"]
+    else:
+        mount = weapon_mount_get(str(payload.get("mountId") or ""))["mount"]
+    bindings = payload.get("bindings")
+    if bindings is None:
+        bindings = mount.get("bindings") or []
+    if not bindings:
+        raise ValueError("至少需要一个绑定（机型+槽位）")
+    resolved = resolve_mount_weapon(mount)
+    folder = resolved["folder"]
+    use_info = resolved["info"]
+    base_weapon = resolved["baseWeapon"]
+    variant_enabled = resolved["variantEnabled"]
+    variant_member = resolved["variantMember"]
+    variant_text = resolved["variantText"]
+    comp = resolved["component"]
+    wkey = resolved["weaponKey"]
+    members, _a = aces_member_map()
+    variant_new = {}
+    if variant_enabled:
+        if variant_member.lower() in members:
+            with open_aces() as (arc, table):
+                ex_text = decode_member(arc, table, variant_member.lower())
+            if ex_text is None or ex_text.strip() != variant_text.strip():
+                raise ValueError(f"变体武器已存在且内容不同: {variant_member}")
+        else:
+            variant_new[variant_member] = variant_text
+    planned = []
+    seen = set()
+    for raw in bindings:
+        unit = str(raw.get("unit") or "").strip()
+        try:
+            slot_idx = int(raw.get("slot"))
+        except Exception:
+            raise ValueError("绑定缺少有效槽位")
+        if not unit:
+            raise ValueError("绑定缺少机型")
+        if (unit, slot_idx) in seen:
+            raise ValueError(f"重复绑定: {unit} 槽 {slot_idx}")
+        seen.add((unit, slot_idx))
+        A = analyze(unit)
+        if not A.get("ok"):
+            raise ValueError(A.get("error", f"机型分析失败: {unit}"))
+        slots = {s["index"]: s for s in A["slots"]}
+        if slot_idx not in slots:
+            raise ValueError(f"{unit} 没有槽位 {slot_idx}")
+        tpl = template_summary(base_weapon, max_scan=80)
+        donor, warn = choose_donor(slots[slot_idx], folder, use_info["stem"], str(raw.get("donor") or ""))
+        warnings = [warn] if warn else []
+        if tpl.get("source") != "template":
+            warnings.append(f"未找到 {Path(base_weapon).name} 的武器模板，trigger 使用启发式 {tpl.get('trigger')}")
+        trigger = str(raw.get("trigger") or "").strip()
+        if trigger:
+            trigger_source = "manual"
+        elif tpl.get("source") == "template" and tpl.get("trigger"):
+            trigger, trigger_source = tpl["trigger"], "template"
+        else:
+            trigger, trigger_source = (tpl.get("trigger") or infer_trigger(folder, use_info["stem"])), "heuristic"
+        donor_nodes = list(donor.get("nodes") or []) if donor else []
+        donor_emitter = donor.get("emitter", "") if donor else ""
+        raw_nodes = _parse_nodes(raw.get("nodes"))
+        if raw_nodes:
+            nodes, nodes_source = raw_nodes, "manual"
+        elif donor_nodes:
+            nodes, nodes_source = donor_nodes, "donor"
+        elif tpl.get("nodes"):
+            nodes, nodes_source = list(tpl["nodes"]), "template"
+        else:
+            nodes, nodes_source = [], "none"
+        raw_emitter = str(raw.get("emitter") or "").strip()
+        if raw_emitter:
+            emitter, emitter_source = raw_emitter, "manual"
+        elif donor_emitter:
+            emitter, emitter_source = donor_emitter, "donor"
+        elif tpl.get("emitter"):
+            emitter, emitter_source = tpl["emitter"], "template"
+        else:
+            emitter, emitter_source = "", "none"
+        if not emitter:
+            raise ValueError(f"{unit} 槽 {slot_idx} 没有可用 emitter；请指定 donor 或 emitter")
+        try:
+            bullets = int(raw.get("bullets")) if raw.get("bullets") not in (None, "") else None
+        except Exception:
+            raise ValueError("bullets 必须是整数")
+        if bullets is None:
+            try:
+                bullets = int(tpl.get("bullets")) if tpl.get("bullets") not in (None, "") else 1
+            except Exception:
+                bullets = 1
+        ext = _as_bool(raw.get("external"), None)
+        if ext is None:
+            ext = tpl.get("external")
+        if ext is None:
+            ext = folder not in ("equipment",)
+        sep = _as_bool(raw.get("separate"), None)
+        if sep is None:
+            sep = tpl.get("separate")
+        if sep is None:
+            sep = ext
+        mach_limit = raw.get("machLimit")
+        if mach_limit in (None, ""):
+            mach_limit = tpl.get("machLimit")
+        elif mach_limit is not None:
+            mach_limit = float(mach_limit)
+        tpl_icon = tpl.get("iconType") if tpl.get("source") == "template" else ""
+        preset_icon = tpl_icon or (use_info.get("iconType") or "") or ((donor.get("iconType") if donor else "") or "")
+        # Preset key in the target slot.
+        model_member = model_for_unit(unit, members)
+        existing = preset_blocks(slot_blocks(read_aces_model(unit, model_member))[slot_idx])
+        requested = sanitize(raw.get("preset") or "", "")
+        if requested:
+            if requested in existing:
+                exblk = re.search(r'"blk":t\s*=\s*"([^"]+)"', existing[requested])
+                if not exblk or exblk.group(1) != (variant_member or base_weapon):
+                    raise ValueError(f"{unit} 槽 {slot_idx} 已存在预设 {requested} 且武器不同")
+            preset = requested
+            reuse = preset in existing
+        else:
+            base_key = f"{wkey}_custom"
+            preset = base_key
+            n = 2
+            while preset in existing:
+                exblk = re.search(r'"blk":t\s*=\s*"([^"]+)"', existing[preset])
+                if exblk and exblk.group(1) == (variant_member or base_weapon):
+                    break
+                preset = f"{base_key}_{n}"
+                n += 1
+            reuse = False
+            if preset in existing:
+                exblk = re.search(r'"blk":t\s*=\s*"([^"]+)"', existing[preset])
+                reuse = bool(exblk and exblk.group(1) == (variant_member or base_weapon))
+        stats = {
+            "weaponDamage": int(use_info["weaponDamage"]),
+            "totalNuclearYield": float(use_info.get("totalNuclearYield") or 0.0),
+            "totalBombRocketMass": float(use_info.get("mass") or 0.0),
+            "totalBombCount": 1,
+            "image": use_info.get("image") or default_image(use_info.get("yield"), folder),
+            "iconType": preset_icon,
+            "weaponmask": int(use_info.get("weaponmask") or 8),
+        }
+        m = {
+            "slot": slot_idx, "unit": unit, "weapon": variant_member or base_weapon,
+            "baseWeapon": base_weapon, "folder": folder,
+            "donor": donor["preset"] if donor else "", "donorBlk": donor["blk"] if donor else "",
+            "preset": preset, "reuse": reuse, "component": comp, "count": 1,
+            "variant": variant_enabled, "variantMember": variant_member,
+            "trigger": trigger, "triggerSource": trigger_source,
+            "bullets": bullets, "external": bool(ext), "separate": bool(sep),
+            "machLimit": float(mach_limit) if mach_limit not in (None, "") else None,
+            "nodes": nodes, "nodesSource": nodes_source,
+            "emitter": emitter, "emitterSource": emitter_source,
+            "presetIcon": preset_icon, "stats": stats,
+        }
+        planned.append(m)
+    # Groups by aircraft.
+    groups_map = {}
+    for m in planned:
+        groups_map.setdefault(m["unit"], []).append(m)
+    groups = []
+    warnings_all = []
+    for unit, ms in groups_map.items():
+        groups.append({"unit": unit, "name": UNIT_NAMES.get(unit, unit), "mounts": ms})
+    # Entitlement: custom slots only.
+    ent_path = GAME / "data" / "weapon-entitlements.json"
+    ent = json.loads(ent_path.read_text("utf-8"))
+    units = ent.setdefault("units", {})
+    for m in planned:
+        ur = units.setdefault(m["unit"], {"moveType": "air", "presets": {}, "slots": {}})
+        ur.setdefault("presets", {})
+        sl = ur.setdefault("slots", {}).setdefault(str(m["slot"]), {})
+        sl[m["preset"]] = [{m["component"]: m["count"]}, []]
+    ent_text = json.dumps(ent, ensure_ascii=False, separators=(",", ":"))
+    # ACES.
+    base_aces = WOP.read_archive(GAME / "client" / "aces.vromfs.bin")
+    aces_members = dict(base_aces.members)
+    l2k = {n.lower(): n for n in aces_members}
+    added = []
+    for g in groups:
+        unit = g["unit"]
+        model_member = model_for_unit(unit, members)
+        text = read_aces_model(unit, model_member)
+        if text is None:
+            raise ValueError(f"无法读取模型: {unit}")
+        for m in g["mounts"]:
+            if m["reuse"]:
+                continue
+            slot = int(m["slot"])
+            slots = slot_blocks(text)
+            if slot not in slots:
+                raise ValueError(f"{unit} 模型缺少槽位 {slot}")
+            if m["preset"] in preset_blocks(slots[slot]):
+                raise ValueError(f"{unit} 槽 {slot} 预设已存在: {m['preset']}")
+            donor = preset_blocks(slots[slot]).get(m["donor"]) if m.get("donor") else None
+            tpl = template_lookup(m.get("baseWeapon") or m["weapon"], max_scan=80)
+            new_block = make_preset_block(m, tpl, donor)
+            text = replace_once(text, slots[slot], insert_children(slots[slot], [new_block], "WeaponPreset"))
+        if any(m["folder"] in ("bombguns", "rocketguns", "containers", "torpedoes", "mines") for m in g["mounts"]):
+            if '"haveCCIPForBombs"' not in text:
+                anchor = '"haveCCRPForGun":b = true'
+                if anchor not in text:
+                    anchor = '"haveCCIPForGun":b = true'
+                if anchor in text:
+                    text = text.replace(anchor, anchor + '\n"haveCCIPForBombs":b = true\n"haveCCRPForBombs":b = true', 1)
+        if brace_balance(text) != 0:
+            raise ValueError(f"{unit} ACES model brace imbalance")
+        key = l2k.get(f"gamedata/flightmodels/{unit}.blk".lower()) or model_member
+        aces_members[key] = text.encode("utf-8")
+        g["newText"] = text
+    for vpath, vtext in variant_new.items():
+        if vpath.lower() in l2k:
+            raise ValueError(f"变体成员已存在: {vpath}")
+        aces_members[vpath] = vtext.encode("utf-8")
+        l2k[vpath.lower()] = vpath
+        added.append(vpath)
+    # GUI.
+    base_gui = WOP.read_archive(GAME / "client" / "gui.vromfs.bin")
+    gui_members = dict(base_gui.members)
+    bg2 = _custom_gui_texts(base_gui.members, {"groups": groups})
+    gui_members["scripts/offline/blkgetters.nut"] = bg2.encode("utf-8")
+    out_dir = GAME / "redekr's fix" / "nuke-thunder-planes" / "tool-output" / (
+        datetime.now().strftime("%Y%m%d-%H%M%S") + f"-{sanitize(mount.get('name') or mount.get('id') or 'mount')}-custom")
+    out_dir.mkdir(parents=True, exist_ok=True)
+    src = out_dir / "sources"
+    src.mkdir(exist_ok=True)
+    for g in groups:
+        unit = g["unit"]
+        try:
+            (src / f"{unit}.blk").write_text(g.get("newText") or read_aces_model(unit, model_for_unit(unit, members)), encoding="utf-8", newline="\n")
+        except Exception:
+            pass
+    for vpath, vtext in variant_new.items():
+        (src / vpath.replace("/", "__")).write_text(vtext, encoding="utf-8", newline="\n")
+    (src / "blkgetters.nut").write_text(bg2, encoding="utf-8", newline="\n")
+    (out_dir / "weapon-entitlements.json").write_text(ent_text, encoding="utf-8")
+    aces_target = out_dir / "aces.target.vromfs.bin"
+    aces_img = WOP.pack_archive(base_aces, aces_members, aces_target, archive_name="aces")
+    gui_target = out_dir / "gui.target.vromfs.bin"
+    gui_img = WOP.pack_archive(base_gui, gui_members, gui_target, archive_name="gui")
+    tag = hashlib.sha1(f"{mount.get('id')}|{time.time()}".encode("utf-8")).hexdigest()[:10]
+    pid_aces = f"nuclear-loadout-tool-{tag}-aces"
+    pid_gui = f"nuclear-loadout-tool-{tag}-gui"
+    aces_patch = out_dir / f"nuclear-loadout-tool-{tag}-aces-1.0.0.woppatch"
+    gui_patch = out_dir / f"nuclear-loadout-tool-{tag}-gui-1.0.0.woppatch"
+    readme = out_dir / "patch-README.md"
+    readme.write_text(
+        f"Nuclear Loadout Tool custom mount deploy\nMount: {mount.get('name')} ({mount.get('id')})\n"
+        f"Base weapon: {base_weapon}\nVariant: {variant_member or '(none)'}\nBindings:\n" +
+        "\n".join(f"- {m['unit']} slot {m['slot']}: preset {m['preset']}, component {m['component']}, trigger {m['trigger']}, donor {m['donor']}" for m in planned) + "\n",
+        encoding="utf-8", newline="\n")
+    WOP.build_patch(GAME / "client" / "aces.vromfs.bin", aces_target, aces_patch,
+                    patch_id=pid_aces, name="Nuclear Loadout Tool (ACES / custom mount)",
+                    version="1.0.0", description=f"custom mount: {mount.get('name')}",
+                    readme_path=readme, archive_name_override="aces")
+    WOP.build_patch(GAME / "client" / "gui.vromfs.bin", gui_target, gui_patch,
+                    patch_id=pid_gui, name="Nuclear Loadout Tool (GUI / custom mount)",
+                    version="1.0.0", description=f"custom mount: {mount.get('name')}",
+                    readme_path=readme, archive_name_override="gui")
+    aces_t_sha = aces_img.sha256
+    gui_t_sha = gui_img.sha256
+    for f in (aces_target, gui_target):
+        try:
+            f.unlink()
+        except Exception:
+            pass
+    info = {
+        "ok": True, "mode": "custom", "mount": {"id": mount.get("id"), "name": mount.get("name")},
+        "outDir": str(out_dir), "acesPatch": str(aces_patch), "guiPatch": str(gui_patch),
+        "entitlement": str(out_dir / "weapon-entitlements.json"),
+        "bindings": [{"unit": m["unit"], "slot": m["slot"], "preset": m["preset"], "component": m["component"],
+                      "donor": m["donor"], "trigger": m["trigger"], "triggerSource": m["triggerSource"],
+                      "nodes": m["nodes"], "emitter": m["emitter"], "reuse": m["reuse"]} for m in planned],
+        "warnings": warnings_all,
+        "addedAces": added,
+        "acesTargetSHA256": aces_t_sha, "guiTargetSHA256": gui_t_sha,
+        "acesPatchSHA256": sha256_file(aces_patch), "guiPatchSHA256": sha256_file(gui_patch),
+        "entitlementSHA256": sha256_bytes(ent_text.encode("utf-8")),
+    }
+    (out_dir / "tool-manifest.json").write_text(json.dumps(info, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    if install:
+        info["install"] = install_built(info)
+    return info
+
+
+# ---------------------------------------------------------------------------
+# CLI
+# ---------------------------------------------------------------------------
+def emit(obj):
+    print(json.dumps(obj, ensure_ascii=False))
+
+
+def read_stdin_json():
+    raw = sys.stdin.read()
+    if not raw.strip():
+        raise ValueError("missing JSON spec on stdin")
+    return json.loads(raw)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--game-root", default=str(DEFAULT_GAME))
+    ap.add_argument("command", choices=["list-targets", "analyze", "list-weapons", "weapon-info",
+                                        "weapon-template", "plan", "build", "install", "rollback",
+                                        "status", "cache-info", "cache-clear", "cache-build-templates",
+                                        "library-info", "weapon-mount-list", "weapon-mount-get",
+                                        "weapon-mount-save", "weapon-mount-delete", "weapon-deploy",
+                                        "loadout-list", "loadout-get", "loadout-save", "loadout-delete"])
+    ap.add_argument("--unit")
+    ap.add_argument("--weapon")
+    ap.add_argument("--backup", default="")
+    ap.add_argument("--id", default="")
+    ap.add_argument("--install", action="store_true")
+    ap.add_argument("--max-models", type=int, default=None)
+    args = ap.parse_args()
+    try:
+        init(Path(args.game_root))
+        if args.command == "list-targets":
+            emit(list_targets())
+        elif args.command == "list-weapons":
+            emit(list_weapons())
+        elif args.command == "status":
+            emit(status())
+        elif args.command == "cache-info":
+            emit({"ok": True, **cache_summary()})
+        elif args.command == "cache-clear":
+            emit(cache_clear())
+        elif args.command == "cache-build-templates":
+            emit(build_all_templates(max_models=args.max_models))
+        elif args.command == "weapon-template":
+            if not args.weapon:
+                raise ValueError("--weapon required")
+            emit({"ok": True, "weapon": args.weapon,
+                  "template": template_summary(args.weapon, max_scan=80)})
+        elif args.command == "library-info":
+            emit(library_info())
+        elif args.command == "weapon-mount-list":
+            emit(weapon_mount_list())
+        elif args.command == "weapon-mount-get":
+            emit(weapon_mount_get(args.id))
+        elif args.command == "weapon-mount-save":
+            emit(weapon_mount_save(read_stdin_json()))
+        elif args.command == "weapon-mount-delete":
+            emit(weapon_mount_delete(args.id))
+        elif args.command == "weapon-deploy":
+            payload = read_stdin_json()
+            if args.install:
+                payload["install"] = True
+            emit(deploy_weapon_mount(payload))
+        elif args.command == "loadout-list":
+            emit(loadout_list())
+        elif args.command == "loadout-get":
+            emit(loadout_get(args.id))
+        elif args.command == "loadout-save":
+            emit(loadout_save(read_stdin_json()))
+        elif args.command == "loadout-delete":
+            emit(loadout_delete(args.id))
+        elif args.command == "analyze":
+            if not args.unit:
+                raise ValueError("--unit required")
+            emit(analyze(args.unit))
+        elif args.command == "weapon-info":
+            if not args.weapon:
+                raise ValueError("--weapon required")
+            emit(weapon_info(args.weapon))
+        elif args.command == "plan":
+            spec = read_stdin_json()
+            plan = normalize_plan(spec)
+            plan.pop("_variantTexts", None)
+            plan.pop("_entText", None)
+            plan.pop("_entPath", None)
+            emit(plan)
+        elif args.command in ("build", "install"):
+            spec = read_stdin_json()
+            plan = normalize_plan(spec)
+            stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+            out_dir = GAME / "redekr's fix" / "nuke-thunder-planes" / "tool-output" / f"{stamp}-{sanitize(plan['unit'])}-{sanitize(plan['row'])}"
+            plan["_variantTexts"] = plan.get("_variantTexts", {})
+            info = build_patches(plan, out_dir, spec)
+            if args.command == "install" or args.install:
+                info["install"] = install_built(info)
+            emit(info)
+        elif args.command == "rollback":
+            emit(rollback(args.backup))
+    except Exception as e:
+        emit({"ok": False, "error": str(e)})
+        sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()

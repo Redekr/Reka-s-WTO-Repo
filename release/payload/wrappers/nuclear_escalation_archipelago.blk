@@ -1,0 +1,421 @@
+"mission_settings" {
+"player" {
+    "army":i = 1
+    "wing":t = "player"
+  }
+  "player_teamB" {
+    "army":i = 2
+  }
+
+  "mission" {
+    "maxRespawns":i = -2
+    "name":t = "nuclear_escalation_archipelago"
+    "type":t = "domination"
+    "level":t = "levels/air_archipelago.bin"
+    "environment":t = "Day"
+    "weather":t = "clear"
+    "customHUD":t = "nuclearEscalation"
+    "overrideMaxActiveUnitsWeight":i = 600
+    "scheduleBasedGmUpdateMaxInterval":r = 0.5
+    "disableFallingTrees":b = true
+    "alwaysSendAllyGMData":b = true
+    "isAlwaysShowCollectiveDetectedUnits":b = true
+    "useAIForCollectiveDetection":b = true
+    "allowToChooseHUDIconPreset":b = true
+    "showAIKilllog":b = true
+    "showUnitTooltipOnMap":b = true
+    "nuclearEscalationStage1":i = 2500
+    "nuclearEscalationStage2":i = 6000
+    "nuclearEscalationStage3":i = 15000
+    "disableMfdForPrevgenConsoles":b = true
+    "clientReplayMaxSizeMb":i = 128
+    "afterRespawnDelaySec":i = 480
+    "useSpawnDelay":b = true
+    "timeToLoseInstantDetection":r = 10
+    "locName":t = "missions/_nuclear_escalation;location/air_archipelago"
+    "locDesc":t = "missions/_nuclear_escalation/desc"
+    "scoreLimit":i = 9000
+    "timeLimit":i = 90
+    "deathPenaltyMul":r = 0.2
+    "showTacticalMapCellSize":b = true
+    "allowedUnitTypes" {
+      "isAirplanesAllowed":b = true
+      "isTanksAllowed":b = true
+      "isShipsAllowed":b = false
+      "isHelicoptersAllowed":b = false
+    }
+  }
+  "briefing" {
+    "place_loc":t = ""
+    "date_loc":t = ""
+    "objective_loc":t = ""
+    "music":t = "action_01"
+    "part" {
+      "event":t = ""
+      "minTime":i = 0
+      "slide" {
+        "map":b = true
+        "minTime":i = 4
+        "picture":t = ""
+        "showAirMap":b = true
+        "icon" {
+          "icontype":t = "airfield"
+          "side":t = "ally"
+          "target":t = "t1_airfield_main"
+        }
+        "icon" {
+          "icontype":t = "airfield"
+          "side":t = "ally"
+          "target":t = "t1_airfield_04"
+        }
+        "icon" {
+          "icontype":t = "airfield"
+          "side":t = "ally"
+          "target":t = "t1_airfield_05"
+        }
+        "icon" {
+          "icontype":t = "airfield"
+          "side":t = "enemy"
+          "target":t = "t2_airfield_main"
+        }
+        "icon" {
+          "icontype":t = "airfield"
+          "side":t = "enemy"
+          "target":t = "t2_airfield_04"
+        }
+        "icon" {
+          "icontype":t = "airfield"
+          "side":t = "enemy"
+          "target":t = "t2_airfield_05"
+        }
+        "icon" {
+          "icontype":t = "tank"
+          "side":t = "ally"
+          "target":t = "t1_base_01"
+        }
+        "icon" {
+          "icontype":t = "tank"
+          "side":t = "ally"
+          "target":t = "t1_base_04"
+        }
+        "icon" {
+          "icontype":t = "tank"
+          "side":t = "ally"
+          "target":t = "t1_base_07"
+        }
+        "icon" {
+          "icontype":t = "building"
+          "side":t = "ally"
+          "target":t = "briefing_t1_building_01"
+        }
+        "icon" {
+          "icontype":t = "building"
+          "side":t = "ally"
+          "target":t = "t1_longrange_radar_place_02"
+        }
+        "icon" {
+          "icontype":t = "building"
+          "side":t = "ally"
+          "target":t = "briefing_t1_building_02"
+        }
+        "icon" {
+          "icontype":t = "tank"
+          "side":t = "enemy"
+          "target":t = "t2_base_01"
+        }
+        "icon" {
+          "icontype":t = "tank"
+          "side":t = "enemy"
+          "target":t = "t2_base_04"
+        }
+        "icon" {
+          "icontype":t = "tank"
+          "side":t = "enemy"
+          "target":t = "t2_base_07"
+        }
+        "icon" {
+          "icontype":t = "building"
+          "side":t = "enemy"
+          "target":t = "briefing_t2_building_01"
+        }
+        "icon" {
+          "icontype":t = "building"
+          "side":t = "enemy"
+          "target":t = "t2_longrange_radar_place_02"
+        }
+        "icon" {
+          "icontype":t = "building"
+          "side":t = "enemy"
+          "target":t = "briefing_t2_building_02"
+        }
+        "battleArea" {
+          "target":t = "battlearea"
+        }
+      }
+    }
+  }
+}
+"imports" {
+  "import_record" {
+    "file":t = "gamedata/missions/cta/planes/nuclear_escalation/air_archipelago_nuclear_escalation_tdm.blk"
+    "importAreas":b = true
+    "importUnits":b = true
+    "importTriggers":b = true
+    "importMissionObjectives":b = true
+    "importWayPoints":b = true
+    "importDialogs":b = true
+  }
+}
+"triggers" {
+  "isCategory":b = true
+  "is_enabled":b = true
+battle_start{
+
+ is_enabled:b=yes
+ props{
+
+  actionsType:t="PERFORM_ONE_BY_ONE"
+  conditionsType:t="ALL"
+  enableAfterComplete:b=no
+ 
+}
+
+ events{
+ periodicEvent{
+ time:r=0.1 
+}
+ 
+}
+
+ conditions{
+  
+}
+
+ actions{
+ unitAttackTarget{
+ object:t="enemy"
+ target:t="player"
+ playerAttracted:b=no 
+}
+
+ unitAttackTarget{
+ object:t="ally"
+ target:t="enemy"
+ playerAttracted:b=no 
+}
+
+ unitMoveTo{
+ object:t="enemy"
+ target:t="battle_center"
+ waypointReachedDist:r=50.0
+ shouldKeepFormation:b=no 
+}
+
+ unitMoveTo{
+ object:t="ally"
+ target:t="battle_center"
+ waypointReachedDist:r=50.0
+ shouldKeepFormation:b=no 
+}
+
+ unitSetProperties{
+ object:t="enemy"
+ object:t="ally"
+ speed:r=70.0
+ lockSpeed:b=no
+ startFullSpeed:b=yes 
+}
+
+ unitSetProperties{
+ object:t="player"
+ speed:r=70.0
+ lockSpeed:b=no
+ startFullSpeed:b=yes 
+}
+ 
+}
+
+ else_actions{
+
+}
+
+
+}
+}
+"mission_objectives" {
+}
+"variables" {
+}
+"dialogs" {
+}
+"airfields" {
+}
+"effects" {
+}
+units{
+ armada{
+
+ name:t="player"
+ tm:m=[[1.0,0.0,0.0] [0.0,1.0,0.0] [0.0,0.0,1.0] [0.0,1500.0,1500.0]]
+ unit_class:t="p-26a_34_m2"
+ objLayer:i=0
+ dontOverrideHeight:b=yes
+ closed_waypoints:b=no
+ weapons:t=""
+ bulletsCount0:i=1000
+ crewSkillK:r=0.5
+ applyAllMods:b=no
+ props{
+
+  army:i=1
+  count:i=1
+  free_distance:r=70.0
+  floating_distance:r=50.0
+  minimum_distance_to_earth:r=20.0
+  altLimit:r=6000.0
+  formation_type:t="rows"
+  formation_div:i=4
+  formation_step:p2=30.0,30.0
+  formation_noise:p2=0.1,0.1
+  attack_type:t="fire_at_will"
+  skill:i=2
+  plane{
+
+  wing_formation:t="Diamond"
+  row_distances:r=3.0
+  col_distances:r=3.0
+  super_formation:t="Diamond"
+  super_row_distances:r=1.5
+  super_col_distances:r=1.5
+  ai_skill:t="NORMAL"
+  task:t="FLY_WAYPOINT"
+ 
+}
+
+ 
+}
+
+ way{
+
+}
+
+
+}
+
+armada{
+
+ name:t="enemy"
+ tm:m=[[-1.0,0.0,0.0] [0.0,1.0,0.0] [0.0,0.0,-1.0] [4000.0,1500.0,1500.0]]
+ unit_class:t="p-26a_34_m2"
+ objLayer:i=0
+ dontOverrideHeight:b=yes
+ closed_waypoints:b=no
+ weapons:t=""
+ bulletsCount0:i=1000
+ crewSkillK:r=0.5
+ applyAllMods:b=no
+ props{
+
+  army:i=2
+  count:i=8
+  free_distance:r=70.0
+  floating_distance:r=50.0
+  minimum_distance_to_earth:r=20.0
+  altLimit:r=6000.0
+  formation_type:t="rows"
+  formation_div:i=4
+  formation_step:p2=30.0,30.0
+  formation_noise:p2=0.1,0.1
+  attack_type:t="fire_at_will"
+  skill:i=2
+  plane{
+
+  wing_formation:t="Diamond"
+  row_distances:r=3.0
+  col_distances:r=3.0
+  super_formation:t="Diamond"
+  super_row_distances:r=1.5
+  super_col_distances:r=1.5
+  ai_skill:t="NORMAL"
+  task:t="FLY_WAYPOINT"
+ 
+}
+
+ 
+}
+
+ way{
+
+}
+
+
+}
+
+armada{
+
+ name:t="ally"
+ tm:m=[[1.0,0.0,0.0] [0.0,1.0,0.0] [0.0,0.0,1.0] [-250.0,1500.0,1750.0]]
+ unit_class:t="p-26a_34_m2"
+ objLayer:i=0
+ dontOverrideHeight:b=yes
+ closed_waypoints:b=no
+ weapons:t=""
+ bulletsCount0:i=1000
+ crewSkillK:r=0.5
+ applyAllMods:b=no
+ props{
+
+  army:i=1
+  count:i=7
+  free_distance:r=70.0
+  floating_distance:r=50.0
+  minimum_distance_to_earth:r=20.0
+  altLimit:r=6000.0
+  formation_type:t="rows"
+  formation_div:i=4
+  formation_step:p2=30.0,30.0
+  formation_noise:p2=0.1,0.1
+  attack_type:t="fire_at_will"
+  skill:i=2
+  plane{
+
+  wing_formation:t="Diamond"
+  row_distances:r=3.0
+  col_distances:r=3.0
+  super_formation:t="Diamond"
+  super_row_distances:r=1.5
+  super_col_distances:r=1.5
+  ai_skill:t="NORMAL"
+  task:t="FLY_WAYPOINT"
+ 
+}
+
+ 
+}
+
+ way{
+
+}
+
+
+}
+ 
+}
+"areas" {
+}
+"objLayers" {
+  "layer" {
+    "enabled":b = true
+  }
+  "layer" {
+    "enabled":b = true
+  }
+  "layer" {
+    "enabled":b = true
+  }
+  "layer" {
+    "enabled":b = false
+  }
+}
+"wayPoints" {
+}

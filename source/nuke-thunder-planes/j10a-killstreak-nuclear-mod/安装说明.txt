@@ -1,0 +1,38 @@
+J-10A 狂飙一号核弹型（Mod API 1）试点包 v1.0.0
+
+包文件：j10a_killstreak_nuclear_mod.zip
+SHA256：1883c02b84de911511ae434080bbf72469170f12558f2b2b6f4c0029194f1c50
+模组 id：j10a_killstreak_nuclear
+载具 id：mod_j10a_killstreak_nuclear_j10a
+科技树折叠锚点（可见原版）：j_10a
+挂载/改装基型（核战型）：j_10a_killstreak
+新增载具：J-10A 狂飙一号核弹型，rank 8，BR 14.0，
+研发 350000 / 银狮 940000（购买和乘员训练仍按游戏规则）
+科技树位置：与原版 j_10a 同组折叠（techTreeFolderWith = j_10a）
+原生单位文件：native/j_10a_killstreak.blk（从 gamedata/flightmodels/j_10a_killstreak.blk 导出）
+原生文件 SHA256：e20bc5f3670b92f2c95463edd02ec4f9d8f3e760d848e7d04a963188650f0497
+
+核弹挂载（来自核战基型）：
+- j_10a_killstreak_1xkb1（基础 KB-1 预设置，未显式写 yield）
+- j_10a_killstreak_kb1_5kt_nt（KB-1 5kt）
+- j_10a_killstreak_kb1_30kt_nt（KB-1 30kt）
+
+说明：
+- 本包使用核战型 j_10a_killstreak 作为挂载/改装基型，保留核弹预设；
+  可见原版 j_10a 只作为科技树折叠锚点。
+- 卡片图片使用核战基型自带的原版飞机图片字段；当前 client/gui.vromfs.bin 必须已应用
+  nuclear-mod-card-images 补丁（本机已应用），否则模组注册器会把 customImage 改成模组单位 id。
+- 该试点沿用核战基型的升级/改装树；如需保留可见原版 J-10A 的全部性能改装，后续要合并
+  extraModules 或改用通用武器行注入方案。
+- 本包没有自动安装，也没有修改游戏基础归档、存档或 Mod/config.json。
+- 默认 defaultEnabled=false，初次需要手动启用。
+
+手动测试：
+1. 退出游戏。
+2. 把 j10a_killstreak_nuclear_mod.zip 复制到游戏 Mod 文件夹，不要同时保留同 id 目录和 ZIP。
+3. 打开 WOP-ModManager 或启动器模组页刷新，启用“J-10A 狂飙一号核弹型”，重启游戏。
+4. 进入中国航空科技树，展开原版 J-10A 折叠组，研发/购买“J-10A 狂飙一号核弹型”。
+5. 训练乘员后进挂载界面，确认 KB-1 预设可见、可选择，再测试 5kt/30kt 核弹挂载。
+6. 最后检查树卡片缩略图与悬浮资料卡大图。
+
+当前版本静态验证通过 mod_loader.compile_packages（临时根加载）。

@@ -1,0 +1,71 @@
+{
+  "folder": "E:\\WarThunderOffline\\0.9.6\\WarThunderOffline\\redekr's fix\\nuke-thunder-planes\\base-fixes\\20261215-162146-nuclear-loadouts-f16cm-f105d-f111f",
+  "acesPatch": "nuclear-loadouts-f16cm-f105d-f111f-aces-1.0.0.woppatch",
+  "guiPatch": "nuclear-loadouts-f16cm-f105d-f111f-gui-1.0.1.woppatch",
+  "acesPatchSHA256": "5a40b6ddddaba7ce331820349252e2ee663d283618140a2a3df4b569043bab7f",
+  "guiPatchSHA256": "1143db28a6c343e140e71046b606ff3a2884f3f9a2b8ad01866ab6c6375799a9",
+  "baseAcesSHA256": "c8bb804a54d2e5d935583d9ed7328a78b0255f06ee8c3b81c25de0e5e1b1988a",
+  "targetAcesSHA256": "1e9c17c055bccef41a854393c798d1a1250afc8f71136f77928cdf01879d87f8",
+  "baseGuiSHA256": "f32a11861ff00131665c802fce614ab62418be7d671880bfb5571d13a0b4d41d",
+  "targetGuiSHA256": "05e4662db7549bb341875660225f23bc6e64e3b579f182284e15fa3e269dce55",
+  "nativeTargets": [
+    {
+      "unit": "f_16c_block_50",
+      "slot": 5,
+      "presets": [
+        "b61_5kt",
+        "b61_30kt",
+        "b61_400kt"
+      ],
+      "rows": [
+        "f_16c_block_50_b61_5kt_nt",
+        "f_16c_block_50_b61_30kt_nt",
+        "f_16c_block_50_b61_400kt_nt"
+      ]
+    },
+    {
+      "unit": "f_16c_block_52_aesa",
+      "slot": 5,
+      "presets": [
+        "b61_5kt",
+        "b61_30kt",
+        "b61_400kt"
+      ],
+      "rows": [
+        "f_16c_block_52_aesa_b61_5kt_nt",
+        "f_16c_block_52_aesa_b61_30kt_nt",
+        "f_16c_block_52_aesa_b61_400kt_nt"
+      ]
+    },
+    {
+      "unit": "f-105d",
+      "slot": 3,
+      "presets": [
+        "b28"
+      ],
+      "rows": [
+        "f_105d_b28_nt"
+      ]
+    },
+    {
+      "unit": "f_111f",
+      "slot": 3,
+      "presets": [
+        "b28"
+      ],
+      "rows": [
+        "f_111f_b28_nt"
+      ]
+    }
+  ],
+  "acesAdded": [
+    "gamedata/flightmodels/weaponpresets/f_16c_block_50_b61_5kt_nt.blk",
+    "gamedata/flightmodels/weaponpresets/f_16c_block_50_b61_30kt_nt.blk",
+    "gamedata/flightmodels/weaponpresets/f_16c_block_50_b61_400kt_nt.blk",
+    "gamedata/flightmodels/weaponpresets/f_16c_block_52_aesa_b61_5kt_nt.blk",
+    "gamedata/flightmodels/weaponpresets/f_16c_block_52_aesa_b61_30kt_nt.blk",
+    "gamedata/flightmodels/weaponpresets/f_16c_block_52_aesa_b61_400kt_nt.blk",
+    "gamedata/flightmodels/weaponpresets/f_105d_b28_nt.blk",
+    "gamedata/flightmodels/weaponpresets/f_111f_b28_nt.blk"
+  ]
+}

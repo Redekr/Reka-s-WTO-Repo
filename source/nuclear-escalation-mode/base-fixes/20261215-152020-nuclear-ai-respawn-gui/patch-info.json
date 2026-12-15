@@ -1,0 +1,13 @@
+{
+  "patchFile": "nuclear-ai-respawn-gui-1.0.0.woppatch",
+  "patchId": "nuclear-ai-respawn-gui",
+  "patchVersion": "1.0.0",
+  "patchSHA256": "41dbb5dd5c270bd45f3faad6554d1a3d2762a5bf9a8f2dbeeb165aabfebc8257",
+  "baseGuiSHA256": "e8df4a95d2d42214dff0a9755059534c9f5a086972a52389804dc6b1a8fe5470",
+  "targetGuiSHA256": "fd00452db233077fd100b7f9225bec53f047491b124bc2add99e711ae05672af",
+  "changed": [
+    "scripts/offline/combat.nut",
+    "scripts/offline/aidirector.nut"
+  ],
+  "folder": "E:\\WarThunderOffline\\0.9.6\\WarThunderOffline\\redekr's fix\\nuclear-escalation-mode\\base-fixes\\20261215-152020-nuclear-ai-respawn-gui"
+}

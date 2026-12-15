@@ -1,0 +1,111 @@
+# 验证记录 — 2026-12-15
+
+## 当前安装状态
+
+- 游戏根：`E:\WarThunderOffline\0.9.6\WarThunderOffline`
+- 客户端：2.61.0.11 / WOP 0.9.6
+- GUI SHA256：`6a2190894f89c6268456b7f92ccbb16d80cf532cbd59e2f257d63441166f6aff`
+- ACES SHA256：`1e9c17c055bccef41a854393c798d1a1250afc8f71136f77928cdf01879d87f8`
+- WOP GUI：`images@1.0.0 → infantry@1.5.18-B → a6e@1.0.0 → nuclear-offline@1.0.2 → f16a-gui@1.0.4 → respawn@1.0.0 → ai-respawn@1.0.0 → loadouts-gui@1.0.2`
+- WOP ACES：`f16a-aces@1.0.1 → loadouts-aces@1.0.0`
+- 包装器：Kamchatka `71730f84...`、South Eastern City `28fe85a9...`、Archipelago `82a8ca5c...`（均含 `maxRespawns=-2`）
+- 后端：`bots.py d17e7672...`、`modes.py 7e2876f8...`、`service.py 2737f7fa...`、`maps.py 7b3f58a0...`
+- 数据：`weapon-entitlements.json d8e94f7c...`
+
+## 已确认的日志证据
+
+### 15:22 标准核战（修复前）
+
+- `AI next life request`：life=0 27 次、life=1 15 次；无 life=2 请求。
+- `AI maxRespawns actor=... life=2 value=-2` 发出，但随后无 `changeUnitAsyncImpl`。
+- `AI life2 plan ... live=false` 63 次 → 原生 actor 第 3 条命被拒。
+- 玩家在该局只用了不同飞机（f_16a→f_117→fa_18e），未验证同机；slotbar 仍可能因原生
+  已使用状态把同机置为不可选。
+- 结论：需任务级 `maxRespawns=-2`、后端自定义空战 AI 无限复用、slotbar 选择修复。
+
+### 16:19 测试（发现 GUI 1.0.0 回归）
+
+- 日志：`work/logs/2026_12_15_16_19_16__1928.log`。
+- 错误：`AN ERROR HAS OCCURRED [the index 'bombguns_us_b61_5kt' (type='string') does not exist]`
+  at `scripts/unit/initUnitWeapons.nut:178 addReqParamsByContainers`，unitName `f-105d`。
+- 原因：GUI 1.0.0 的 B28 行 `sum_weapons.removeBlock("bombguns_us_b61_5kt")` 未删除参数
+  （应为 `removeParam`），F-105D 上无 B61 组件；商店/科技树空军列表加载中断，截图显示
+  空军页混入地面载具。
+- 处理：GUI 1.0.1 全部改 `removeParam`；同时修复 F-16A 400kt 行残留。安装后已核对
+  归档内 `blkgetters.nut` 中该字符串为 2 处 `removeParam`、0 处 `removeBlock`。
+
+## 16:22 后待实机复测（尚未完成）
+
+1. 启动游戏，进入科技树/商店：空军页正常、无 Squirrel 报错。
+2. F-16CM / F-16CM PoBIT 的 B61 5/30/400kt 出现在标准/编辑挂载，阶段 3 可挂 400kt。
+3. F-105D / F-111F 的 B28 1.45Mt 出现，阶段 3 可挂；投掷产生核爆。
+4. 核战 AI 第 3 次阵亡后补位；自定义空战 AI 反复补位；玩家自定义房间重生次数仍受限。
+5. 玩家同一架飞机死亡后可再次选择并部署。
+6. 既有功能不回归：F-16A B61、nt_ 借用机、Kamchatka 出生点、≤31 bots 对局。
+
+## 静态校验已完成
+
+- `py_compile backend/bots.py` 通过；合成测试显示核战/自定义空战 AI 可连续推进到 life=4
+  且不 `departed`。
+- WOP GUI/ACES dry-run 与 install 通过；安装成员与 `release-new` 源逐字节一致。
+- ACES 目标哈希 `1e9c17c0...`；GUI 安装哈希 `6a219089...`（WOP 重打包）。
+- `manifest.json` 与 `checksums.sha256` 覆盖全部 payload；`install.ps1` 在安装后按
+  哈希与 WOP 顺序校验。
+
+## 待补
+
+- 本次 1.0.2 修复后的实机日志与截图；测试通过后在本文件补记。
+
+
+## 16:44 F-111F B28 出战报错
+
+- 报错：`无法出战：无效的自定义挂载位置。` / `无法出战：无效的载具挂载预设。`
+- 来源：`backend/weapon_entitlements.py`；`weapon-entitlements.json` 缺少新条目。
+- 已补齐并验证 9 个标准/自定义用例（F-111F/F-105D B28、F-16CM/PoBIT B61、F-16A 自定义 B61）。
+- 新数据 SHA `03949bbebb9f3af9d627fdec4b659dc50bbcc2710d55783e63b709719e07cb1d`；已写入运行目录并备份；需重启游戏生效。
+
+
+## 16:40 / 16:53 实测与修复
+
+- 16:40 局（进程 3120，日志 `2026_12_15_16_40_07__3120.log`）：
+  - 212.59s / 221.04s F-111F B28 被拒：`无效的自定义挂载位置。` / `无效的载具挂载预设。`
+    → 已补 `weapon-entitlements.json` 并写入；重启生效。
+  - 253s 玩家改用 F-15EX；580s 阵亡后加载 `RespawnSpareWnd`（要求备用载具）。
+    → `backups.nut requiresSpare()` 未排除核战；GUI 1.0.2 已修。
+- 当前 GUI `6a219089...`，ACES `1e9c17c0...`，entitlement `03949bbe...`；
+  WOP GUI 末尾 `loadouts-gui@1.0.2`。
+- 待重启后实机复测：F-111F/F-105D B28 出战；核战同机复活无备用窗口；
+  AI 第 3 条命；F-16CM/PoBIT B61。
+
+
+## 17:4x 核弹/武器挂载工具 1.0.0 验证
+
+- 工具路径：`nuke-thunder-planes/nuclear-loadout-tool/`；发布包：`payload/tools/NuclearLoadoutTool/`。
+- 核心测试：`list-targets` 1453 机型；`list-weapons` 2141 武器文件；F-111F/F-15E 槽位分析成功。
+- 多挂点 + 变体：F-15E 槽 2 B28 300kt（克隆 `us_b28` → `us_b28_300kt`，yield 300/radius 90/icon nuke） + 槽 3 AIM-9L；生成 ACES（模型 + 装载 blk + 变体文件，ops=3）、GUI（wpcost 行/组件/自定义挂载/标签，ops=2）和 entitlement 更新；WOP verify 通过。
+- entitlement：生成后的标准行/自定义槽位通过 `weapon_entitlements.validate()`。
+- GUI：Tk 界面加载机型、分析槽位、生成计划、打开/取消挂点对话框冒烟通过；打包 exe `--check` 通过。
+- 运行中游戏检测：游戏在运行时安装请求被正确拦截（`gui/ACES/entitlement` 哈希保持 `6a219089...` / `1e9c17c0...` / `03949bbe...`，未改动任何文件）。打包进程枚举受限时改用窗口标题 `War Thunder ...` 识别。
+- 待做：游戏退出后的安装/回滚端到端测试与实际游戏内加载新变体/多挂点出战；测试时游戏仍在运行，因此未执行安装。
+
+
+## 18:0x 工具 v1.1.0：全武器/极端组合/缓存/安装回滚验证
+
+- 缓存：`list-targets` 1453 机型（首次 2.0s → 缓存 0.46s）；`list-weapons` 2600 项（炸弹477/火箭683/容器905/吊舱76/副油箱277/助推器53/鱼雷102/水雷27）；全量模板预建 1665/1669 模型、1789 模板、约 112s、约 6MB；缓存后 `weapon-info` 0.42s。
+- 极端 P-47D-25：槽 4 AIM-9L（trigger=`aam`，模板 F-15E/`aim_9l_default`，节点/发射器借用 1000lbs donor `pylon_bomb1`/`bomb1`）+ 槽 7 B28（`bombs`）。预设/装载/entitlement 生成正确；WOP verify 通过。
+- 多类别 F-15E：AIM-9L + B28 + 610gal 副油箱 + 狙击手吊舱；trigger 分别 `aam`/`bombs`/`fuel tanks`/`targetingPod`；吊舱保留 `hasTargetingPod`；entitlement 标准/自定义 validate 通过；WOP verify 通过。
+- 变体 F-15E 300kt B28 + AIM-9L：生成/entitlement validate 通过（此前 1.0.0 已验）。
+- **安装/回滚端到端**（游戏退出时）：安装 P-47D 极端装载 → 备份 `nuke-tool-20261215-180500` → WOP 重建 ACES/GUI → ACES 哈希变为 `e2bb4a97...`、GUI `6f20f34f...`、entitlement `3f7babfb...`，entitlement 写入 `p_47d_tool_aim9l_b28_nt` 与槽 4/7；缓存自动失效（模板 0）。回滚 → GUI/ACES/entitlement 恢复为 `6a219089...` / `1e9c17c0...` / `03949bbe...`。
+- GUI：P-47D-25 搜索/分析（14 槽含无 donor 槽）、极端计划预览、挂点对话框全部类别/模板信息/高级 trigger 冒烟通过；v1.1.0 exe `--check` 通过（缓存 1789 模板，gameRunning 正确）。
+- 待实机验证：P-47D 上 AIM-9L 能否正常发射/命中、B28 投放；F-15E 四类混装实战；如异常保留日志与 tool-output。
+
+
+## 19:0x 工具 v1.2.0：拆分/多绑定/F-15EX/指引/回滚修复验证
+
+- 界面：Notebook 3 标签（开始/说明、武器挂载库、挂载方案）；默认开始页；每页步骤条；挂载库列表/编辑/绑定/方案保存加载/本地武器选择冒烟通过。
+- 多绑定：O27 35kt（KB1→35kt）绑定 Q-5A 槽1 + P-47D 槽4；`weapon-deploy` 生成并安装，entitlement 只写 custom slots（无标准 presets）；回滚 8 文件恢复；GUI 本地武器挂载在“添加挂点”带入变体与 donor。
+- F-15EX：新文本 BLK 转换后可分析 16 槽；GBU-53 容器自定义挂载绑定槽8，生成/安装/回滚成功；GBU-53 标准装载生成，WOP verify 通过。
+- 方案库：保存 Q-5A O27 方案、加载并生成计划；测试方案已清理。
+- 回滚修复：发现 v1.1.x 回滚未恢复 client-build.json/base-aces，导致后续安装 WOP 官方重建报错；已补齐备份/恢复（client-build.json、client-base/2.61.0.11/aces.vromfs.bin、mod-runtime registry/rebuild-state），并修复当前 manifest/底座；重测安装/回滚成功。当前 GUI/ACES/entitlement 恢复 `6a219089...`/`1e9c17c0...`/`03949bbe...`，base-aces `62058ae9...`，client-build 一致。
+- 缓存：schema 4 全量预建（1789 模板）；KB1 模板刷新为 j_10a_killstreak/kb1_30kt；GBU-53 模板 F-15E/us_gbu_53_slot5。
+- 待实机：O27 在 Q-5A/P-47D 的“编辑挂载”显示；F-15EX 新格式补丁在游戏内显示/装备；极端挂载发射/投放。

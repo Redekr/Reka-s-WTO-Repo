@@ -1,0 +1,13 @@
+--- a/scripts/offline/modregistry.nut
++++ b/scripts/offline/modregistry.nut
+@@ -89,6 +89,10 @@
+           target.customImage = entry.modBase
+         else
+           target.removeParam("customImage")
++        if ((target?.customTooltipImage ?? "") == "") {
++          if (entry?.shopGroup == "aviation" || entry?.shopGroup == "helicopters")
++            target.customTooltipImage = $"!#ui/aircrafts/{entry.modBase}.avif"
++        }
+         foreach (diff, nativeName in {arcade = "economicRankArcade", realistic = "economicRankHistorical", simulator = "economicRankSimulation"})
+           target[nativeName] = ((entry.battleRatings[diff] - 1.0) * 3.0 + 0.5).tointeger()
+         let economySource = blk?[entry?.economySource ?? ""]

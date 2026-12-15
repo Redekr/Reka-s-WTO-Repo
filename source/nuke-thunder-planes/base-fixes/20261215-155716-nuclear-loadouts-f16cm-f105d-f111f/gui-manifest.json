@@ -1,0 +1,15 @@
+{
+  "targetSHA256": "526b395a0e2e6d45b1c400312f91fdb4de1489acc3bd8c2dc9f813294a718789",
+  "preimages": {
+    "scripts/offline/blkgetters.nut": "7db31e1eff8b6d08eb45335f0b589c7ad63b57ca",
+    "scripts/weaponry/weaponryvisual.nut": "fe209981aa114b30d2b2ded94d2d63a812650bda",
+    "scripts/offline/battle.nut": "c62cfb8063b7511b3b83187e7e5d0203dd264f40",
+    "scripts/slotbar/slotbarwidget.nut": "af153657e5e4f81031a586b4f2d35a1728d76259"
+  },
+  "results": {
+    "scripts/offline/blkgetters.nut": "f3334baef85415ad36b07c5463a2c2539f635cd5",
+    "scripts/weaponry/weaponryvisual.nut": "0222202b7720a521438482f1d73c5aa397974533",
+    "scripts/offline/battle.nut": "221ec6fb167cbac42a72de4a65cdc89c6ed248b0",
+    "scripts/slotbar/slotbarwidget.nut": "54b864764d1dd646f671b9ad6fd00d690c58cfb3"
+  }
+}

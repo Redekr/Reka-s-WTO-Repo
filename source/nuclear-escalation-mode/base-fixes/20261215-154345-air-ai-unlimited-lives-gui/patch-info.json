@@ -1,0 +1,12 @@
+{
+  "patchFile": "air-ai-unlimited-lives-gui-1.0.0.woppatch",
+  "patchId": "air-ai-unlimited-lives-gui",
+  "patchVersion": "1.0.0",
+  "patchSHA256": "7cdb2def55956446b4bdfc6846f074cbeb778ee5a5645ac7521205e4594a85f5",
+  "baseGuiSHA256": "f32a11861ff00131665c802fce614ab62418be7d671880bfb5571d13a0b4d41d",
+  "targetGuiSHA256": "9872e24b8141961957332b1ce1ee1dde4f86122117d585dc030faeceb248e692",
+  "changed": [
+    "scripts/offline/battle.nut"
+  ],
+  "folder": "E:\\WarThunderOffline\\0.9.6\\WarThunderOffline\\redekr's fix\\nuclear-escalation-mode\\base-fixes\\20261215-154345-air-ai-unlimited-lives-gui"
+}

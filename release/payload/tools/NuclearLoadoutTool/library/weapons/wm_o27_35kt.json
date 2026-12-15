@@ -1,0 +1,38 @@
+{
+  "id": "wm_o27_35kt",
+  "name": "O27 35kt",
+  "label": "O27 35kt",
+  "baseWeapon": "gamedata/weapons/bombguns/cn_kb1_30kt.blk",
+  "folder": "bombguns",
+  "variant": {
+    "enabled": true,
+    "name": "cn_o27_35kt_variant",
+    "yield": 35,
+    "mass": 350,
+    "radius": 45,
+    "timeOut": 10,
+    "weaponDamage": 1200000,
+    "iconType": "bombs_heavy_middle_nuke",
+    "image": "!#ui/gameuiskin#bomb_middle_01.avif",
+    "label": "O27 35kt"
+  },
+  "variantEnabled": true,
+  "variantName": "cn_o27_35kt_variant",
+  "variantFile": "library/weapons/files/cn_o27_35kt_variant.blk",
+  "component": "bombguns_cn_o27_35kt_variant",
+  "weaponKey": "o27_35kt_variant",
+  "bindings": [
+    {
+      "unit": "q_5a",
+      "slot": 1,
+      "donor": "hf14"
+    },
+    {
+      "unit": "p-47d",
+      "slot": 4,
+      "donor": "1000lbs"
+    }
+  ],
+  "createdAt": "2026-12-15T18:32:27",
+  "updatedAt": "2026-12-15T18:32:27"
+}

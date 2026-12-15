@@ -1,0 +1,12 @@
+# Local / generated state
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
+tool-config.json
+tool-check.txt
+tool-boot.log
+source/**/backups/
+source/**/cache/
+source/**/dist/
+source/**/tool-output/

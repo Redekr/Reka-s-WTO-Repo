@@ -1,0 +1,26 @@
+--- scripts/offline/modregistry.nut.before
++++ scripts/offline/modregistry.nut.after
+@@ -96,8 +96,21 @@
+         }
+         if (entry?.modId == "a6e_nuclear") {
+           let weapons = target?.weapons
+-          if (weapons != null && weapons["bombguns_us_b61_5kt"] != null)
+-            weapons["bombguns_us_b61_5kt"].isWeaponForCustomSlot = false
++          if (weapons != null) {
++            let b61_5 = weapons["bombguns_us_b61_5kt"]
++            if (b61_5 != null) {
++              b61_5.isWeaponForCustomSlot = false
++              if (weapons["bombguns_us_b61_30kt"] == null) {
++                let b61_30 = weapons.addBlock("bombguns_us_b61_30kt")
++                b61_30.isWeaponForCustomSlot = false
++                b61_30.totalBombRocketMass = 350
++                b61_30.totalBombCount = 1
++                b61_30.totalNuclearYield = 30.0
++                b61_30.weaponDamage = 1200000
++                b61_30.weaponmask = 8
++              }
++            }
++          }
+         }
+         foreach (diff, nativeName in {arcade = "economicRankArcade", realistic = "economicRankHistorical", simulator = "economicRankSimulation"})
+           target[nativeName] = ((entry.battleRatings[diff] - 1.0) * 3.0 + 0.5).tointeger()

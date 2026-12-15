@@ -1,0 +1,127 @@
+{
+  "scope": {
+    "visibleTargets": [
+      "f_16a_block_15_adf",
+      "f_16a_block_15_adf_italy",
+      "f_16a_block_20_mlu"
+    ],
+    "b61Options": [
+      "5kt",
+      "30kt",
+      "400kt"
+    ],
+    "standardRows": [
+      "f_16a_b61_5kt_nt",
+      "f_16a_b61_30kt_nt",
+      "f_16a_b61_400kt_nt"
+    ],
+    "nativePresetFiles": {
+      "5kt": "gamedata/flightmodels/weaponpresets/f_16a_b61_5kt_nt.blk",
+      "30kt": "gamedata/flightmodels/weaponpresets/f_16a_b61_30kt_nt.blk",
+      "400kt": "gamedata/flightmodels/weaponpresets/f_16a_b61_400kt_nt.blk"
+    },
+    "bombgun400": "gamedata/weapons/bombguns/us_b61_400kt.blk",
+    "hiddenDonors": [
+      "f_16a_block_15_adf_killstreak",
+      "f_16a_block_15_adf_italy_killstreak",
+      "f_16a_block_20_mlu_killstreak"
+    ]
+  },
+  "patches": [
+    {
+      "id": "f16a-b61-loadouts-aces",
+      "file": "f16a-b61-loadouts-aces-1.0.1.woppatch",
+      "sha256": "fa70c451ab319d5b12912ad96ac7f0456110832afb5697177169c461fe1d5679",
+      "archive": "aces",
+      "base": "WOP ACES baseline (638bb1ed...)",
+      "baseSHA256": "638bb1edd124f7c2dbb9d32f4c353936c55ec976768be4d0bb6bdef2fc04c097",
+      "targetSHA256": "1af3899067c81bfbf4d807dbe56c41d2536030ea46b73a7bcd7020732b9db0ca",
+      "changedMembers": [
+        "gamedata/flightmodels/f_16a_block_15_adf.blk",
+        "gamedata/flightmodels/f_16a_block_15_adf_italy.blk",
+        "gamedata/flightmodels/f_16a_block_20_mlu.blk"
+      ],
+      "addedMembers": [
+        "gamedata/weapons/bombguns/us_b61_400kt.blk",
+        "gamedata/flightmodels/weaponpresets/f_16a_b61_5kt_nt.blk",
+        "gamedata/flightmodels/weaponpresets/f_16a_b61_30kt_nt.blk",
+        "gamedata/flightmodels/weaponpresets/f_16a_b61_400kt_nt.blk"
+      ],
+      "preimages": {
+        "gamedata/flightmodels/f_16a_block_15_adf.blk": "a493e5372211113f2d5b759b86eda9b0bd32f20c",
+        "gamedata/flightmodels/f_16a_block_15_adf_italy.blk": "cb6371cedcd81e688bb091a86e11420b67981610",
+        "gamedata/flightmodels/f_16a_block_20_mlu.blk": "33522e3b3fefe240d4ce81e039c1bf1872208302"
+      },
+      "resultMembers": {
+        "gamedata/flightmodels/f_16a_block_15_adf.blk": "b4c6862f3e2dd30427a940175f09e9f30695b80d",
+        "gamedata/flightmodels/f_16a_block_15_adf_italy.blk": "285a651675c9f47f50960bb9dd0fc0fe47d34aa0",
+        "gamedata/flightmodels/f_16a_block_20_mlu.blk": "1f2a8db77d889126466dc15298ae5fc07df08706",
+        "gamedata/weapons/bombguns/us_b61_400kt.blk": "2c13b23c834648f3b5ae65d91536dd82aabd02e5",
+        "gamedata/flightmodels/weaponpresets/f_16a_b61_5kt_nt.blk": "10e121e5920c4b3c98c17dc047359f4d3b68d933",
+        "gamedata/flightmodels/weaponpresets/f_16a_b61_30kt_nt.blk": "2062099490f45bb0a8fe9919ee92a100c8ae7be0",
+        "gamedata/flightmodels/weaponpresets/f_16a_b61_400kt_nt.blk": "8bddc16a5eedaaaf048a80e4c3f4f73423082ba0"
+      }
+    },
+    {
+      "id": "f16a-b61-loadouts-gui",
+      "file": "f16a-b61-loadouts-gui-1.0.4.woppatch",
+      "sha256": "32744139abe7c2994c3e8a732dac94c521bb58c658f8265cc901ca3521493812",
+      "archive": "gui",
+      "base": "WOP GUI baseline (ce25c489...)",
+      "baseSHA256": "ce25c489150e7220421aff009a1cbd293332f99e3bd7c8799c3af7be70fffc21",
+      "targetSHA256": "12978c76c6febeb988f64be0bdf59bcbcc6915648567c273d1ef0505e1dffc2c",
+      "changedMembers": [
+        "scripts/offline/blkgetters.nut",
+        "scripts/weaponry/weaponryvisual.nut"
+      ],
+      "preimages": {
+        "scripts/offline/blkgetters.nut": "282c7b385c27eac8d4a52c6e45da1f34324ccb44",
+        "scripts/weaponry/weaponryvisual.nut": "0f75c80f72b649f0926b67f84d1d6fa127787e76"
+      },
+      "resultMembers": {
+        "scripts/offline/blkgetters.nut": "7db31e1eff8b6d08eb45335f0b589c7ad63b57ca",
+        "scripts/weaponry/weaponryvisual.nut": "fe209981aa114b30d2b2ded94d2d63a812650bda"
+      }
+    }
+  ],
+  "controls": {
+    "rows": {
+      "5kt": "f_16a_b61_5kt_nt",
+      "30kt": "f_16a_b61_30kt_nt",
+      "400kt": "f_16a_b61_400kt_nt"
+    },
+    "slotPresets": {
+      "5kt": "b61_5kt",
+      "30kt": "b61_30kt",
+      "400kt": "b61_400kt"
+    },
+    "labels": {
+      "5kt": "B61 5kt",
+      "30kt": "B61 30kt",
+      "400kt": "B61 400kt"
+    },
+    "b61RequirementRemoved": "us_500lb_mk82",
+    "yieldLimitsKt": {
+      "stage1": 10,
+      "stage2": 100,
+      "stage3": 10000
+    }
+  },
+  "status": "installed; current GUI 11685afa... after loadout GUI 1.0.1; F-16A 400kt sum fixed; in-game test pending",
+  "installation": {
+    "guiSHA256": "11685afa3ddb57d1918fc271c49afb6eab5904440158d23bd5f90b6f8aa938ce",
+    "clientAcesSHA256": "c8bb804a54d2e5d935583d9ed7328a78b0255f06ee8c3b81c25de0e5e1b1988a",
+    "baseAcesSHA256": "1af3899067c81bfbf4d807dbe56c41d2536030ea46b73a7bcd7020732b9db0ca",
+    "wopGuiOrder": [
+      "nuclear-mod-card-images",
+      "wop-infantry-fix-gui",
+      "a6e-b61-standard-loadout",
+      "nuclear-escalation-offline",
+      "f16a-b61-loadouts-gui",
+      "nuclear-escalation-respawn-gui"
+    ],
+    "wopAces": [
+      "f16a-b61-loadouts-aces@1.0.1"
+    ]
+  }
+}

@@ -1,0 +1,341 @@
+from "%scripts/offline/blkgetters.nut" import get_wpcost_blk, get_modifications_blk
+from "%globalScripts/shopItemConsts.nut" import *
+from "math" import max
+let profile = require("%scripts/offline/profile.nut")
+let definition = @(unit, name) get_wpcost_blk()?[unit].modifications?[name]
+let state = @(unit) profile.getProfile()?.modifications?[unit]
+
+function performance(name, d) {
+  let modClass = d?.modClass ?? get_modifications_blk()?.modifications?[name].modClass ?? ""
+  return (d?.tier ?? 0) > 0 && name != "premExpMul"
+    && modClass != "premium" && modClass != "expendable" && !(d?.costGold ?? 0)
+}
+
+function availableWithOwned(unit, name, owned) {
+  let d = definition(unit, name)
+  if (d == null || !performance(name, d))
+    return false
+  foreach (required in d % "reqModification")
+    if (!owned.contains(required))
+      return false
+  for (local tier = 1; tier < (d?.tier ?? 1); tier++) {
+    local bought = 0
+    foreach (mod in owned) {
+      let previous = definition(unit, mod)
+      if (previous?.tier == tier && !(previous?.isHidden ?? get_modifications_blk()?.modifications?[mod].isHidden ?? false))
+        bought++
+    }
+    if (bought < (get_wpcost_blk()?[unit][$"needBuyToOpenNextInTier{tier}"] ?? 0))
+      return false
+  }
+  return true
+}
+
+function openGoldCost(unit, name) {
+  let d = definition(unit, name)
+  let required = d?.reqExp ?? 0
+  let remaining = max(0, required - (state(unit)?.research?[name] ?? 0))
+  return required <= 0 ? 0 : ((d?.openCostGold ?? 0) * remaining + required - 1) / required
+}
+
+function bulkQuote(unit, useGold = false, includeSupplies = false) {
+  let autoRefill = includeSupplies ? require("%scripts/dagui_natives.nut").get_auto_refill(1) : false
+  let refillSupplies = autoRefill == true || autoRefill == 1
+  let quote = {silver = 0, gold = 0, modules = [], blocked = [], requiresSilver = 0,
+    refillSupplies, supplies = {}, supplySilver = 0}
+  if (!profile.isOwned(unit))
+    return quote
+  let defs = get_wpcost_blk()?[unit].modifications
+  let names = []
+  for (local i = 0; i < (defs?.blockCount() ?? 0); i++)
+    names.append(defs.getBlock(i).getBlockName())
+  names.sort()
+  let owned = clone (state(unit)?.owned ?? [])
+  local added = true
+  while (added) {
+    added = false
+    foreach (name in names) {
+      if (owned.contains(name) || !availableWithOwned(unit, name, owned))
+        continue
+      let d = definition(unit, name)
+      let remaining = max(0, (d?.reqExp ?? 0) - (state(unit)?.research?[name] ?? 0))
+      if (useGold) {
+        if (remaining <= 0)
+          continue
+        let price = openGoldCost(unit, name)
+        if (price <= 0)
+          continue
+        quote.gold += price
+      }
+      else {
+        if (remaining > 0)
+          continue
+        quote.silver += d?.value ?? 0
+      }
+      quote.modules.append(name)
+      owned.append(name)
+      added = true
+    }
+  }
+  foreach (name in names) {
+    let d = definition(unit, name)
+    if (owned.contains(name) || !performance(name, d))
+      continue
+    if ((state(unit)?.research?[name] ?? 0) >= (d?.reqExp ?? 0))
+      quote.requiresSilver += d?.value ?? 0
+    quote.blocked.append(name)
+  }
+  if (!refillSupplies || (useGold && quote.modules.len() == 0))
+    return quote
+
+  let globalModDefs = get_modifications_blk()
+  let globalMods = globalModDefs?.modifications
+  let isHidden = @(name, d) d?.isHidden ?? globalMods?[name].isHidden ?? false
+  let equipment = state(unit)
+  let spaded = quote.blocked.findindex(@(name) !isHidden(name, definition(unit, name))) == null
+  let hasKit = (equipment?.enabled ?? []).contains("tank_medical_kit") || quote.modules.contains("tank_medical_kit")
+  foreach (name in names) {
+    let d = definition(unit, name)
+    if ((d?.tier ?? 0) != 0 || isHidden(name, d) || (d?.costGold ?? 0) != 0)
+      continue
+    let isCrewSupply = name == "tank_medical_kit_expendable"
+      && (d?.modClass ?? globalMods?[name].modClass) == "expendable"
+    if (((d?.ammoCount ?? 0) == 0 && !isCrewSupply) || (isCrewSupply && !hasKit))
+      continue
+    let required = d % "reqModification"
+    if (required.findindex(@(req) !owned.contains(req)) != null
+        || (!spaded && required.findindex(@(req) quote.modules.contains(req)) == null))
+      continue
+    let price = d?.value ?? 0
+    let missing = (d?.maxCount ?? 0) - (equipment?.ammunition?[name] ?? 0)
+    if (price <= 0 || missing <= 0)
+      continue
+    quote.supplies[name] <- missing
+    quote.supplySilver += price * missing
+  }
+  quote.silver += quote.supplySilver
+  return quote
+}
+
+function needsResearchSelection(unit) {
+  if (!(state(unit)?.needsResearchSelection ?? false))
+    return false
+  let owned = state(unit)?.owned ?? []
+  let defs = get_wpcost_blk()?[unit].modifications
+  for (local i = 0; i < (defs?.blockCount() ?? 0); i++) {
+    let d = defs.getBlock(i)
+    let name = d.getBlockName()
+    if (!owned.contains(name) && (state(unit)?.research?[name] ?? 0) < (d?.reqExp ?? 0)
+        && availableWithOwned(unit, name, owned))
+      return true
+  }
+  return false
+}
+
+function isStockAccessible(equipment, name, definitionBlk) {
+  if (definitionBlk == null)
+    return false
+  if (name == "tank_medical_kit_expendable" && !(equipment?.enabled ?? []).contains("tank_medical_kit"))
+    return false
+  foreach (required in definitionBlk % "reqModification")
+    if (!(equipment?.owned ?? []).contains(required))
+      return false
+  return true
+}
+
+function ammoSelectionAllowed(unit, name) {
+  let d = definition(unit, name)
+  return (d?.ammoCount ?? 0) <= 0 || !profile.isOwned(unit) || profile.isEventLoaner(unit)
+    || isStockAccessible(state(unit), name, d)
+}
+
+function purchased(unit, name) {
+  if (profile.isEventLoaner(unit)) {
+    let item = definition(unit, name)
+    return item != null ? max(1, item?.maxCount ?? 1) : 0
+  }
+  if (!profile.isOwned(unit) || !ammoSelectionAllowed(unit, name))
+    return 0
+  let equipment = state(unit)
+  if ((equipment?.owned ?? []).contains(name))
+    return 1
+  let d = definition(unit, name)
+  if (!isStockAccessible(equipment, name, d))
+    return 0
+  let stock = equipment?.ammunition?[name] ?? 0
+  if (stock > 0)
+    return stock
+  return (d?.reqExp ?? 0) > 0 || (d?.value ?? 0) > 0 || (d?.costGold ?? 0) > 0 ? 0 : 1
+}
+
+function available(unit, name, _check = true) {
+  if (purchased(unit, name))
+    return true
+  let d = definition(unit, name)
+  if (d == null || !profile.isOwned(unit) || !ammoSelectionAllowed(unit, name))
+    return false
+  if (name == "tank_medical_kit_expendable" && !isStockAccessible(state(unit), name, d))
+    return false
+  foreach (required in d % "reqModification")
+    if (!purchased(unit, required))
+      return false
+  for (local tier = 1; tier < (d?.tier ?? 1); tier++) {
+    local bought = 0
+    foreach (mod in state(unit)?.owned ?? []) {
+      let previous = definition(unit, mod)
+      if (previous?.tier == tier && !(previous?.isHidden ?? get_modifications_blk()?.modifications?[mod].isHidden ?? false))
+        bought++
+    }
+    if (bought < (get_wpcost_blk()?[unit][$"needBuyToOpenNextInTier{tier}"] ?? 0))
+      return false
+  }
+  return true
+}
+
+function status(unit, name) {
+  if (purchased(unit, name))
+    return ES_ITEM_STATUS_OWNED | ((state(unit)?.enabled ?? []).contains(name) ? ES_ITEM_STATUS_MOUNTED : 0)
+  if (!available(unit, name))
+    return 0
+  let required = definition(unit, name)?.reqExp ?? 0
+  if (name == "allowPremDecals" && required > 0)
+    return ES_ITEM_STATUS_IN_RESEARCH
+  if ((state(unit)?.research?[name] ?? 0) >= required)
+    return ES_ITEM_STATUS_RESEARCHED | ES_ITEM_STATUS_CAN_BUY
+  return state(unit)?.target == name ? ES_ITEM_STATUS_IN_RESEARCH : ES_ITEM_STATUS_CAN_RESEARCH
+}
+
+let isPositiveComponentCount = @(count) (type(count) == "integer" || type(count) == "float") && count > 0
+
+function collectWeaponRequirements(weapons, row, requirements, visited) {
+  foreach (required in row % "reqModification")
+    if (required != "")
+      requirements[required] <- true
+
+  let children = row % "reqWeapon"
+  let components = row?.sum_weapons
+  for (local i = 0; i < (components?.paramCount() ?? 0); i++)
+    if (isPositiveComponentCount(components.getParamValue(i)))
+      children.append(components.getParamName(i))
+  foreach (name in children) {
+    let component = weapons?[name]
+    if (component == null || name in visited)
+      continue
+    visited[name] <- true
+    collectWeaponRequirements(weapons, component, requirements, visited)
+  }
+}
+
+function collectCustomSlotRequirements(weapons, slot, preset, requirements, visited) {
+  let choices = weapons?.custom_presets
+  if (choices == null)
+    return false
+  let choice = (choices % "slot").findvalue(@(s) s.index == slot)?[preset]
+  if (choice == null)
+    return false
+  collectWeaponRequirements(weapons, choice, requirements, visited)
+  for (local i = 0; i < choice.paramCount(); i++) {
+    let name = choice.getParamName(i)
+    let component = weapons?[name]
+    if (component == null || name in visited || !isPositiveComponentCount(choice.getParamValue(i)))
+      continue
+    visited[name] <- true
+    collectWeaponRequirements(weapons, component, requirements, visited)
+  }
+  return true
+}
+
+function weaponRequirementOwned(unit, name) {
+  return profile.isEventLoaner(unit) ? purchased(unit, name) > 0
+    : (state(unit)?.owned ?? []).contains(name)
+}
+
+function customSlotAvailable(unit, slot, preset) {
+  let requirements = {}
+  let weapons = get_wpcost_blk()?[unit].weapons
+  return collectCustomSlotRequirements(weapons, slot, preset, requirements, {})
+    && requirements.keys().findindex(@(name) !weaponRequirementOwned(unit, name)) == null
+}
+
+// The native preset's price row may have no direct requirements: its actual
+// carried components and the saved custom preset's exact mount choices do.
+function weaponRequirements(unit, weapon, custom = null) {
+  let weapons = get_wpcost_blk()?[unit].weapons
+  let row = weapons?[weapon]
+  let requirements = {}
+  let visited = {}
+  if (custom == null && row == null && weapon.startswith("custom"))
+    custom = require("%scripts/offline/loadouts.nut").getCustom(unit, weapon)
+  if (custom == null && row == null)
+    return null
+  if (row != null)
+    collectWeaponRequirements(weapons, row, requirements, visited)
+  if (custom != null) {
+    let selectedSlots = {}
+    foreach (mount in custom % "Weapon") {
+      if (mount.slot in selectedSlots
+          || !collectCustomSlotRequirements(weapons, mount.slot, mount.preset, requirements, visited))
+        return null
+      selectedSlots[mount.slot] <- true
+    }
+  }
+  return requirements.keys().sort()
+}
+
+function weaponAvailable(unit, weapon, _checkMods = true, _checkAmmo = false, custom = null) {
+  let eventUnit = profile.isEventLoaner(unit) ? profile.getProfile()?.activeBattle.modeRules.infantryUnits?[unit] : null
+  if (eventUnit != null)
+    return eventUnit.presets.contains(weapon)
+  if (!profile.isOwned(unit) && !profile.isEventLoaner(unit))
+    return false
+  let requirements = weaponRequirements(unit, weapon, custom)
+  return requirements != null && requirements.findindex(@(name) !weaponRequirementOwned(unit, name)) == null
+}
+
+function tierAvailable(unit, tierNum) {
+  if (!profile.isOwned(unit))
+    return false
+  for (local tier = 1; tier < tierNum; tier++) {
+    local count = 0
+    let defs = get_wpcost_blk()?[unit].modifications
+    for (local i = 0; i < (defs?.blockCount() ?? 0); i++) {
+      let d = defs.getBlock(i)
+      let name = d.getBlockName()
+      if (d?.tier == tier && !(d?.isHidden ?? get_modifications_blk()?.modifications?[name].isHidden ?? false)
+          && (purchased(unit, name) || (state(unit)?.research?[name] ?? 0) >= (d?.reqExp ?? 0)))
+        count++
+    }
+    if (count < (get_wpcost_blk()?[unit][$"needBuyToOpenNextInTier{tier}"] ?? 0))
+      return false
+  }
+  return true
+}
+
+function ammoStockShortfalls(unit, names) {
+  let result = []
+  if (profile.isEventLoaner(unit) || !profile.isOwned(unit))
+    return result
+  let inventory = state(unit)?.ammunition
+  foreach (name in names) {
+    if (typeof name != "string" || name == "")
+      continue
+    let d = definition(unit, name)
+    if ((d?.ammoCount ?? 0) <= 0 || (d?.tier ?? 0) != 0 || (d?.costGold ?? 0) > 0
+        || !available(unit, name) || (inventory?[name] ?? 0) >= (d?.maxCount ?? 0)
+        || result.contains(name))
+      continue
+    result.append(name)
+  }
+  return result
+}
+
+return {purchased, available, status, weaponAvailable, tierAvailable, bulkQuote, openGoldCost, needsResearchSelection, weaponRequirements, weaponRequirementOwned, customSlotAvailable,
+  ammoStockShortfalls, ammoSelectionAllowed,
+  selectionPending = @(unit) state(unit)?.needsResearchSelection ?? false,
+  enabled = @(unit, name) ammoSelectionAllowed(unit, name) && ((state(unit)?.enabled ?? []).contains(name)
+    || (definition(unit, name)?.tier ?? 0) == 0 && purchased(unit, name) > 0),
+  experience = @(unit, name) state(unit)?.research?[name] ?? 0,
+  target = @(unit) state(unit)?.target ?? "",
+  cost = @(unit, name) definition(unit, name)?.value ?? 0,
+  goldCost = @(unit, name) definition(unit, name)?.costGold ?? 0,
+  maxCount = @(unit, name) definition(unit, name)?.maxCount ?? 1}

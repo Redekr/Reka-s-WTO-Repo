@@ -1,0 +1,42 @@
+B-52H 核弹型（Mod API 1）测试包 v1.0.2
+
+包文件：b52h_nuclear_mod.zip
+SHA256：2ead74a5dabeb75747a482dea32460fba0c9c7f00bfc1ecd55647fdd5a66ae5d
+模组 id：b52h_nuclear
+载具 id：mod_b52h_nuclear_b52h
+科技树折叠锚点（可见原版）：b_52h（原版 B-52H）
+核战原生数据来源／挂载基型：nt_b_52h（核战模式 B-52H）
+新增载具：B-52H 核弹型，rank 6，BR 11.3，研发 260000 / 银狮 720000（购买和乘员训练仍按游戏规则）
+科技树位置：与原版 b_52h 同组折叠（techTreeFolderWith = b_52h）
+继承默认挂载：nt_b_52h_default（1450kt 核弹）
+原生单位文件：native/nt_b_52h.blk（从当前客户端 gamedata/flightmodels/nt_b_52h.blk 导出）
+原生文件 SHA256：ae348fc52716dac0b0ad6b433bceddbc3d7aef7f65428754e88641160896dff4
+
+重要：这个包没有自动安装，也没有修改游戏基础归档或存档。
+测试步骤（手动）：
+1. 退出游戏。
+2. 把 b52h_nuclear_mod.zip 复制到游戏的 Mod 文件夹（与 Mod/README.md 同级），覆盖同名旧包。
+   也可以把 b52h_nuclear 文件夹直接复制到 Mod 文件夹；不要同一 id 同时放目录和 ZIP。
+3. 打开 WOP 模组管理器或 WorldofPlanes 启动器顶部“模组”，点“刷新”。
+4. 看到“B-52H 核弹型”（id b52h_nuclear），启用它并正常退出启动器/游戏（需要重启以重建资源）。
+   默认 defaultEnabled=false，因此初次必须手动启用。
+5. 重新启动游戏，到美国航空科技树展开原版 B-52H 的折叠组，寻找“B-52H 核弹型”
+   （id mod_b52h_nuclear_b52h，BR 11.3）。研发/购买并训练乘员后，编入队列。
+6. 在普通空战或陆战里测试 B-52H 核弹型的默认挂载，并验证能否选择核弹预设。
+
+如果它没有出现在科技树、不能加载或不能选挂载：
+- 先检查启动器“模组”页面的错误信息。
+- 再看 work/mod-runtime/registry.json。
+- 保留触发问题时的 .game_logs 日志，特别是包含 gamedata/units/flightmodels/mod_b52h_nuclear_b52h.blk、
+  mod_b52h_nuclear、unknown unit 等关键字的行。
+
+说明：
+- Mod API 1 只能新增独立变体，不能覆盖原版 b_52h 或核战型 nt_b_52h。
+- v1.0.2 修复了 v1.0.1 用可见原版作 base 导致核弹挂载表丢失的问题；可见原版 b_52h
+  现在只作为科技树折叠锚点，挂载与改装数据来自核战基型 nt_b_52h。
+- 卡片图片使用核战基型自带的原版飞机图片字段；配套客户端 GUI 补丁（modregistry.nut）
+  会保留这些字段，不再被模组单位 id 覆盖，并补齐资料卡大图回退。
+- 显式写入 BR 11.3、研究 260000、银狮 720000。
+- 该飞机借用了 nt_b_52h 的模型、武器与默认核弹预设；新 id 不是 nt_ 前缀，按普通可研发载具注册。
+- 只打包了一个载具，未自动启用；不修改原始 Mod/config.json。
+- 本版本静态验证通过 mod_loader.compile_packages；科技树缩略图、定价、权重和折叠组需替换安装后进游戏复测。

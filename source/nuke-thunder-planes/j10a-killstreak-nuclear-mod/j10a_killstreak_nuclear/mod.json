@@ -1,0 +1,10 @@
+{
+  "apiVersion": 1,
+  "id": "j10a_killstreak_nuclear",
+  "name": "J-10A 狂飙一号核弹型",
+  "version": "1.0.0",
+  "description": "基于核战型 J-10A killstreak 的可研发独立变体，保留 KB-1（狂飙一号）核弹预设；挂靠原版 j_10a 科技树折叠组；测试模组，默认关闭。",
+  "defaultEnabled": false,
+  "dependencies": [],
+  "vehicles": "vehicles.json"
+}

@@ -1,0 +1,38 @@
+Su-24M 核弹型（Mod API 1）测试包 v1.0.2
+
+包文件：su24m_nuclear_mod.zip
+SHA256：719435be21bfcb793dc848e87bc16b425322a9f7913aaf4a025ec0eaff0d566e
+模组 id：su24m_nuclear
+载具 id：mod_su24m_nuclear_su24m
+科技树折叠锚点（可见原版）：su_24m
+核战原生数据来源／挂载基型：nt_su_24m（nt_su_24m）
+新增载具：Su-24M 核弹型，rank 7，BR 10.3，研发 260000 / 银狮 720000（购买和乘员训练仍按游戏规则）
+科技树位置：与原版 su_24m 同组折叠（techTreeFolderWith = su_24m）
+核弹挂载：RN-40 30kt 核弹预设 nt_su_24m_rn_40（原底型已列出）
+原生单位文件：native/nt_su_24m.blk（从当前客户端 gamedata/flightmodels/nt_su_24m.blk 导出）
+原生文件 SHA256：a155f6806a40179e38f803ea12085a6b5e010932830630dbf0ccaa16b22028e8
+
+说明：
+- 本包使用核战基型 nt_su_24m，保留核战型的核弹挂载；研发/购买后可在挂载列表选择核弹预设。
+- 本包不覆盖原版 su_24m / nt_su_24m，而是新增独立可研发载具。
+- v1.0.2 修复了 v1.0.1 用可见原版作 base 导致核弹挂载表丢失的问题；可见原版 su_24m
+  现在只作为科技树折叠锚点，挂载与改装数据来自核战基型 nt_su_24m。
+- 卡片图片使用核战基型自带的原版飞机图片字段；配套客户端 GUI 补丁（modregistry.nut）
+  会保留这些字段，不再被模组单位 id 覆盖，并补齐资料卡大图回退。
+- 显式写入 BR 10.3、研究 260000、银狮 720000。
+- A-6 底型的 weapon_presets 列表原本没有 B61 预设；本包把现有
+  gamedata/flightModels/weaponPresets/nt_a_6e_tram_b61_5kt.blk 补进单位文件。
+  Su-24M 底型原本已列出 nt_su_24m_rn_40 核弹预设。
+- 当前 Mod API 的飞机 nativeFile 路径修复必须存在（本机 backend/mod_loader.py 已修复）；
+  直装模式请保持 work/mod-runtime/direct-native.enabled 存在。
+- 本包没有自动安装，也没有修改游戏基础归档、存档或 Mod/config.json。
+- 默认 defaultEnabled=false，初次需要手动启用。
+- 本版本通过 mod_loader 静态加载；科技树缩略图、定价、权重需替换安装后进游戏复测。
+
+手动安装：
+1. 退出游戏。
+2. 将 su24m_nuclear_mod.zip 复制到游戏的 Mod 文件夹，覆盖同名旧包。
+   不要同时放同 id 的目录和 ZIP。
+3. 打开 WOP 模组管理器或启动器“本地模组”页刷新，启用“Su-24M 核弹型”，然后重启游戏。
+4. 进入对应国家航空科技树，展开原版 su_24m 折叠组，找“Su-24M 核弹型”（id mod_su24m_nuclear_su24m），
+   研发/购买并训练乘员后选择核弹预设测试。
