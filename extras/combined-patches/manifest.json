@@ -158,10 +158,10 @@
       "id": "nuclear-escalation-loadouts-aces",
       "version": "1.0.0",
       "file": "aces/nuclear-escalation-loadouts-aces-1.0.0.woppatch",
-      "sha256": "56a5192061450434a0425ee21d41c10f25aafb6f1e6c69005e8065537b0e8154",
+      "sha256": "1b452fc15d6ae65e1d75a6bbbabb130fa54c346bff8a7e5381aa7af34e519555",
       "baseSHA256": "638bb1edd124f7c2dbb9d32f4c353936c55ec976768be4d0bb6bdef2fc04c097",
-      "targetSHA256": "1e9c17c055bccef41a854393c798d1a1250afc8f71136f77928cdf01879d87f8",
-      "reconstructedSHA256": "1e9c17c055bccef41a854393c798d1a1250afc8f71136f77928cdf01879d87f8",
+      "targetSHA256": "62058ae95f78abe5b2af40d214053d5312f8fe2e2f09bf74af2988ee467a45ee",
+      "reconstructedSHA256": "62058ae95f78abe5b2af40d214053d5312f8fe2e2f09bf74af2988ee467a45ee",
       "reconstructMatchesCurrent": true,
       "verify": true,
       "operations": [
@@ -458,7 +458,9 @@
         "f16a-b61-loadouts-aces",
         "nuclear-loadouts-f16cm-f105d-f111f-aces"
       ],
-      "wopVerify": "wop_patch.cmd verify -> ok:true"
+      "wopVerify": "wop_patch.cmd verify -> ok:true",
+      "targetKind": "base-aces",
+      "note": "ACES 合集补丁的 target 是 base-aces（62058ae9...）；官方重建后的客户端 ACES 为 1e9c17c0..."
     },
     {
       "archive": "game",
