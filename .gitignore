@@ -4,9 +4,13 @@ __pycache__/
 .DS_Store
 Thumbs.db
 tool-config.json
+deployment.json
+deployment.json.bak
 tool-check.txt
 tool-boot.log
 source/**/backups/
 source/**/cache/
 source/**/dist/
+source/**/build/
 source/**/tool-output/
+source/**/output/

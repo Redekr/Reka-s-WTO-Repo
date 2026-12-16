@@ -90,6 +90,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\restore.ps1 -Backup "E
 - 64 人以上空战可能触发原版崩溃；建议 ≤31 bots。
 - F-111F B28 使用 slot 3 内侧翼下；如需改挂其他挂点可在后续调整。
 - 自定义空战玩家自己的重生总次数仍按房间 `maxRespawns`；AI 补位不受该限制。
+- NuclearLoadoutTool v1.3.0 已去除硬编码游戏/WOP 路径、使用相对路径清单，并加入补丁/后端状态与待部署队列；真实游戏的队列应用、恢复基础补丁、后端更新和游戏内显示仍待实机验证。发布包 `install.ps1` 仍按默认 `redekr's fix\WOP-PatchLoader` 查找 WOP。
 
 ## 目录
 
@@ -104,15 +105,14 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\restore.ps1 -Backup "E
 - `RELEASE-NOTES.md` / `CHANGELOG.md` / `INSTALL.md`
 
 
-## 附加工具：核弹/武器挂载工具（NuclearLoadoutTool 1.2.0）
 
-- 位置：`payload/tools/NuclearLoadoutTool/NuclearLoadoutTool.exe`；独立包在 `nuke-thunder-planes/nuclear-loadout-tool/dist/NuclearLoadoutTool-1.2.0.zip`。
-- **三个标签**：`开始 / 使用说明`（默认打开，逐步操作指引）、`① 武器挂载库`、`② 挂载方案`。
-- **武器挂载库**：从现有武器克隆改变体（如 KB1 30kt → O27 35kt），**一个武器挂载可绑定多个机型、多个槽位**；保存到工具目录 `library/weapons/`；可“仅部署到自定义挂载”（不建标准装载行）；在“添加挂点”的“本地武器挂载库”里可直接选用未安装的本地武器。
-- **挂载方案**：多挂点（可混用本地武器/现有武器）；保存/加载到 `library/loadouts/`；生成标准装载行 + 自定义挂载。
-- **F-15EX**：新增游戏新版文本 BLK 格式解析（F-15EX 16 槽可分析）；GBU-53（`us_gbu_53` / `bru_61_bomb_pylon_gbu_53_x4` 等）可克隆变体、自定义挂载/标准装载；已做生成/安装/回滚验证。
-- **极端组合**：任意现有武器放任意槽位（如 P-47D 挂 AIM-9L：trigger 取武器模板 `aam`，节点/发射器借用目标槽位 donor）；可高级覆盖 trigger/emitter/ShowNodes/bullets/external/separate/machLimit。
-- **缓存**：SQLite（机型/武器/槽位/1789 模板）；发布包附带预热缓存；ACES/GUI 变化自动失效。
-- **回滚修复**：备份/回滚包含 `data/client-build.json`、`data/client-base/2.61.0.11/aces.vromfs.bin`、`work/mod-runtime/registry.json` 等；修复 v1.1.x 回滚后下一次安装被 WOP 官方重建拒绝的问题。
+## 附加工具：核弹/武器挂载工具（NuclearLoadoutTool 1.3.0）
+
+- 位置：`payload/tools/NuclearLoadoutTool/NuclearLoadoutTool.exe`；独立包在 `nuke-thunder-planes/nuclear-loadout-tool/dist/NuclearLoadoutTool-1.3.0.zip`。
+- **手动目录**：顶部选择游戏根目录和 PatchLoader 目录；不再写死路径。输出 manifest/README 使用相对路径（工具 `output/`），备份在 `<PatchLoader 父目录>/nuclear-loadout-tool/backups/`。
+- **5 个标签**：`开始 / 使用说明`（默认）、`① 武器挂载库`、`② 挂载方案`、`③ 补丁 / 后端`、`④ 待部署队列`。
+- **③ 补丁 / 后端**：检测 WOP GUI/ACES/game 一致性、基础补丁顺序/文件哈希、后端/任务包装/Mod 状态；可捕获队列基线、恢复基础补丁集、安装/修复后端、回滚。内置 payload 含 8 GUI + 2 ACES + 1 game 基础补丁、4 个后端、3 个包装、4 个 Mod + config；Mod/config 合并保留额外 mod；entitlement 由队列管理。
+- **④ 待部署队列**：选择最终生效的武器挂载和方案；每次改组成后，从基线重新生成 **一套 GUI 补丁 + 一套 ACES 补丁 + entitlement**。应用时移除旧工具层（固定 ID），所以可取消 A 只保留 B；无论队列多少项只做一次 ACES 官方重建（约 1~2 分钟）。
+- 保留 v1.2.0 功能：多机型/多槽位武器挂载、本地武器挂载、F-15EX 新文本 BLK、标准/自定义挂载、预热缓存（1789 模板）、完整备份/回滚（含 client-build/base-aces）。
 - 说明：`payload/docs/TOOL-nuclear-loadout-tool.md`。
-- 验证：O27 多绑定（Q-5A 槽1 + P-47D 槽4）自定义挂载安装/回滚成功；F-15EX GBU-53 自定义挂载安装/回滚成功；F-15EX GBU-53 标准装载生成/WOP verify；本地武器用于挂载方案；方案保存/加载；回滚后 manifest/base-aces/归档全部恢复；**新增的“编辑挂载”界面显示、F-15EX 新格式实机表现与极端挂载发射需实机验证**。
+- 验证：已用与游戏分离的测试 WOP 目录验证双目录、基线捕获、队列生成（挂载/方案/组合）、WOP `state set`；后端在拼装环境中验证缺失检测/修复/配置合并/回滚；输出无绝对路径。**真实游戏 `queue-apply`、`patch-restore-base`、`backend-apply` 和游戏内显示仍待实机验证。**

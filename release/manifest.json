@@ -3,7 +3,7 @@
   "version": "2026-12-15",
   "clientVersion": "2.61.0.11",
   "wopVersion": "0.9.6",
-  "generatedUTC": "2026-12-15T19:05:00+08:00",
+  "generatedUTC": "2026-12-16T08:15:00+08:00",
   "patches": [
     {
       "order": 1,
@@ -172,13 +172,15 @@
   "tools": [
     {
       "name": "NuclearLoadoutTool",
-      "version": "1.2.0",
+      "version": "1.3.0",
       "dir": "payload/tools/NuclearLoadoutTool",
       "exe": "payload/tools/NuclearLoadoutTool/NuclearLoadoutTool.exe",
-      "sha256": "82ed5809bdb27d8e8e71d130a9b98297275b785039173c884128e82531680854",
-      "coreSHA256": "52e9623a1324e2756764fa38089f690388d6d297397fe1870dc48249649e9d8d",
-      "cacheSHA256": "4404a6ac17f60b4376efb239845fd03ec2065ee2efec05280f78fd4bd231d4e3",
-      "note": "Tabs: Start/Guide, Weapon Mount Library (variants + multi-aircraft/multi-slot bindings + custom-editor-only deploy), Loadout Schemes (save/load, local mount picker). Supports all 8 weapon folders ~2600 items, F-15EX new text-BLK format, SQLite cache (1789 templates), full backup/rollback incl. client-build manifest/base-aces."
+      "sha256": "c40b88fa33acb485b01359528566a9d53e9b349bf632bca00d3caf525098992f",
+      "coreSHA256": "d6ddaac43dd69a2fcd7f6f53bd1135918a299da3c3bb37d1dea1f62d87014f66",
+      "cacheSHA256": "1d713491fb766afa6a5cd00bc4e04bc93b6029e46276f003283e63b79d1ff18d",
+      "payloadManifestSHA256": "ee09237fce7560e6e6e42eaa35cf628699a6d5f1ebdb52642d8d8afe7685ae11",
+      "note": "v1.3.0: user-selected game root and PatchLoader dir; relative-path manifests; tabs Start/Guide, Weapon Mount Library, Loadout Schemes, Patch/Backend status & maintenance, Deployment Queue (one composite ACES+GUI patch from captured base); bundled base patches/backend/mods payload; SQLite cache (1789 templates)."
     }
-  ]
+  ],
+  "payloadVersion": "1.3.0"
 }

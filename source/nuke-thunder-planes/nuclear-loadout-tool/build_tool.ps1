@@ -31,8 +31,11 @@ if (Test-Path -LiteralPath (Join-Path $tool "cache")) {
 if (Test-Path -LiteralPath (Join-Path $tool "library")) {
   Copy-Item -LiteralPath (Join-Path $tool "library") -Destination (Join-Path $outDir "library") -Recurse -Force
 }
+if (Test-Path -LiteralPath (Join-Path $tool "payload")) {
+  Copy-Item -LiteralPath (Join-Path $tool "payload") -Destination (Join-Path $outDir "payload") -Recurse -Force
+}
 
-$zip = Join-Path $distRoot "NuclearLoadoutTool-1.2.0.zip"
+$zip = Join-Path $distRoot "NuclearLoadoutTool-1.3.0.zip"
 if (Test-Path -LiteralPath $zip) { Remove-Item -LiteralPath $zip -Force }
 Compress-Archive -Path (Join-Path $outDir "*") -DestinationPath $zip -CompressionLevel Optimal
 Write-Host "Built:" (Join-Path $outDir "NuclearLoadoutTool.exe")

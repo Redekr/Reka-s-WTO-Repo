@@ -113,3 +113,11 @@
 - 修复回滚：备份/恢复 client-build.json、base-aces、registry/rebuild-state；解决 v1.1.x 回滚后 WOP 安装报 Installed client hash differs / base-aces 不一致。
 - v1.1.1 的“当量输入框禁用”修复已包含。
 - 当前安装状态仍为基线 `6a219089...`/`1e9c17c0...`/`03949bbe...`；新格式/自定义挂载的实机显示与发射待验证。
+
+
+## 22:45 工具 v1.3.0：手动目录、相对路径、补丁/后端状态、待部署队列
+
+- NuclearLoadoutTool 顶部手动选择游戏根目录与 PatchLoader 目录；去掉硬编码 `E:\...` / `redekr's fix`；manifest/README 全部使用相对路径；备份移到 `<PatchLoader 父目录>\nuclear-loadout-tool\backups`（兼容旧备份路径）。
+- 新增“③ 补丁 / 后端”：检测 WOP 一致性、基础补丁顺序/哈希、工具补丁、基线、后端/任务包装/Mod 状态；可捕获队列基线、恢复基础补丁集、安装/修复后端、回滚。工具 payload 内置 8 GUI + 2 ACES + 1 game 基础补丁、4 后端、3 包装、4 Mod + config。
+- 新增“④ 待部署队列”：从捕获基线生成单一 GUI+ACES 合并补丁 + entitlement；应用时移除旧工具层，取消 A 保留 B；ACES 重建仍约 1~2 分钟。
+- 测试：分离测试 WOP 目录验证双目录/基线捕获/队列三种组成/WOP state set；拼装环境验证后端检测/修复/配置合并/回滚；无绝对路径。真实游戏 queue-apply / patch-restore-base / backend-apply 与游戏内显示待实机验证。

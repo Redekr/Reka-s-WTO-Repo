@@ -28,14 +28,22 @@ import shutil
 import sqlite3
 import subprocess
 import sys
+import tempfile
 import time
 from datetime import datetime
 from pathlib import Path
 
 TOOL_DIR = Path(__file__).resolve().parent
 DATA_DIR = TOOL_DIR / "data"
-DEFAULT_GAME = Path(r"E:\WarThunderOffline\0.9.6\WarThunderOffline")
-GAME = DEFAULT_GAME
+OUTPUT_ROOT = TOOL_DIR / "output"
+PAYLOAD_DIR = TOOL_DIR / "payload"
+GAME = None
+WOP_DIR = None
+WORK_DIR = None
+BASE_DIR = None
+ACTIVE_PATCH_DIR = None
+BACKUP_DIR = None
+OUTPUT_OVERRIDE = None
 WOP = None
 CA = None
 B = None
@@ -384,16 +392,38 @@ def weapon_preset_entries(text: str):
 # ---------------------------------------------------------------------------
 # Archive access
 # ---------------------------------------------------------------------------
-def init(game_root: Path):
-    global GAME, WOP, CA, B, UNIT_NAMES, COUNTRY_NAMES
+def init(game_root: Path, patchloader_dir: Path | str | None = None):
+    global GAME, WOP_DIR, WORK_DIR, BASE_DIR, ACTIVE_PATCH_DIR, BACKUP_DIR
+    global WOP, CA, B, UNIT_NAMES, COUNTRY_NAMES
     GAME = Path(game_root)
     if not (GAME / "client" / "gui.vromfs.bin").exists():
         raise SystemExit(f"Not a WarThunderOffline root: {GAME}")
-    wop_dir = GAME / "redekr's fix" / "WOP-PatchLoader"
+    if not (GAME / "client" / "aces.vromfs.bin").exists():
+        raise SystemExit(f"Not a WarThunderOffline root (missing client/aces.vromfs.bin): {GAME}")
+    if patchloader_dir:
+        wop_dir = Path(patchloader_dir)
+    else:
+        # Backward-compatible CLI convenience only; the GUI always passes an
+        # explicit directory chosen by the user.
+        wop_dir = GAME / "redekr's fix" / "WOP-PatchLoader"
+    if not (wop_dir / "wop_patch.py").exists():
+        raise SystemExit(
+            f"Not a WOP-PatchLoader directory (missing wop_patch.py): {wop_dir}\\n"
+            "请显式指定 --patchloader-dir 或在 GUI 中选择 PatchLoader 目录。"
+        )
+    WOP_DIR = wop_dir.resolve()
+    WORK_DIR = WOP_DIR.parent / "nuclear-loadout-tool"
+    BASE_DIR = WORK_DIR / "base"
+    ACTIVE_PATCH_DIR = WORK_DIR / "patches"
+    BACKUP_DIR = WORK_DIR / "backups"
     tools_dir = GAME / "tools"
-    sys.path.insert(0, str(wop_dir))
+    sys.path.insert(0, str(WOP_DIR))
     sys.path.insert(0, str(tools_dir))
     import wop_patch as _wop
+    # WOP internally calls find_project_root(None) in several helpers.  Make
+    # those helpers use the explicitly selected game root so a PatchLoader
+    # directory outside the game tree (or a temporary test directory) works.
+    _wop.find_project_root = lambda explicit=None: Path(explicit) if explicit is not None else GAME
     _wop.setup_vromfs(GAME)
     import extract_resources  # noqa: F401
     import community_archive as _ca
@@ -406,6 +436,82 @@ def init(game_root: Path):
                 dest.update(json.loads(p.read_text("utf-8")))
             except Exception:
                 pass
+
+
+def client_version() -> str:
+    try:
+        data = json.loads((GAME / "data" / "client-build.json").read_text("utf-8-sig"))
+        return str(data.get("clientVersion") or "")
+    except Exception:
+        return ""
+
+
+def base_aces_path() -> Path:
+    """Resolve the 0.9.5+ pinned base ACES archive from client-build.json."""
+    try:
+        data = json.loads((GAME / "data" / "client-build.json").read_text("utf-8-sig"))
+        rb = data.get("resourceBuild") or {}
+        rel = rb.get("baseAcesArchive") or ""
+        if rel:
+            p = GAME / rel
+            if p.exists():
+                return p
+        ver = data.get("clientVersion") or ""
+        if ver:
+            p = GAME / "data" / "client-base" / ver / "aces.vromfs.bin"
+            if p.exists():
+                return p
+    except Exception:
+        pass
+    return GAME / "data" / "client-base" / (client_version() or "2.61.0.11") / "aces.vromfs.bin"
+
+
+def new_output_dir(prefix: str) -> Path:
+    if OUTPUT_OVERRIDE is not None:
+        p = Path(OUTPUT_OVERRIDE)
+    else:
+        p = OUTPUT_ROOT / prefix
+    p.mkdir(parents=True, exist_ok=True)
+    return p
+
+
+def portable_path(path: Path) -> str:
+    """Return a path that is safe to write into manifests/artifacts.
+
+    Files inside the tool directory are relative to the tool directory; any
+    other path is represented by its basename so no machine-specific drive
+    letter or user directory leaks into generated artifacts.
+    """
+    p = Path(path)
+    try:
+        return p.resolve().relative_to(TOOL_DIR.resolve()).as_posix()
+    except Exception:
+        return p.name
+
+
+def _out_dir_from_info(info: dict) -> Path:
+    raw = str(info.get("outDir") or "")
+    if raw:
+        p = Path(raw)
+        if p.is_absolute():
+            return p
+        return TOOL_DIR / p
+    return TOOL_DIR / "output"
+
+
+def _file_from_info(info: dict, key: str) -> Path:
+    raw = str(info.get(key) or "")
+    if not raw:
+        return Path("")
+    p = Path(raw)
+    if p.is_absolute():
+        return p
+    out = _out_dir_from_info(info)
+    cand = out / p
+    if cand.exists():
+        return cand
+    cand2 = TOOL_DIR / p
+    return cand2 if cand2.exists() else cand
 
 
 def _looks_like_text_blk(raw: bytes) -> bool:
@@ -1939,16 +2045,19 @@ Mounts:
                     readme_path=readme, archive_name_override="gui")
     info = {
         "ok": True,
+        "manifestSchema": 2,
         "unit": unit,
         "row": plan["row"],
         "label": plan["label"],
         "mounts": [{k: m[k] for k in ("slot", "weapon", "preset", "donor", "component", "count", "label", "variant", "variantMember")} for m in plan["mounts"]],
         "totals": plan["totals"],
         "warnings": plan["warnings"],
-        "outDir": str(out_dir),
-        "acesPatch": str(aces_patch),
-        "guiPatch": str(gui_patch),
-        "entitlement": str(out_dir / "weapon-entitlements.json"),
+        # All manifest paths are portable: outDir is relative to the tool
+        # directory and the files are relative to outDir.
+        "outDir": portable_path(out_dir),
+        "acesPatch": aces_patch.name,
+        "guiPatch": gui_patch.name,
+        "entitlement": "weapon-entitlements.json",
         "acesTargetSHA256": aces_target_img.sha256,
         "guiTargetSHA256": gui_target_img.sha256,
         "acesPatchSHA256": sha256_file(aces_patch),
@@ -2057,50 +2166,152 @@ def game_running():
 
 
 def wop_cmd():
-    return str(GAME / "redekr's fix" / "WOP-PatchLoader" / "wop_patch.cmd")
+    if WOP_DIR is None:
+        raise RuntimeError("尚未指定 PatchLoader 目录")
+    return str(WOP_DIR / "wop_patch.cmd")
 
 
-def run_wop(args, timeout=180):
-    p = subprocess.run([wop_cmd()] + args, cwd=str(GAME), capture_output=True, text=True, timeout=timeout)
+def run_wop(args, timeout=600):
+    p = subprocess.run(
+        [wop_cmd(), "--project-root", str(GAME)] + list(args),
+        cwd=str(GAME), capture_output=True, text=True, timeout=timeout,
+    )
     if p.returncode != 0:
         raise RuntimeError("WOP failed: " + (p.stdout or "")[-1500:] + "\n" + (p.stderr or "")[-1500:])
     return p.stdout
 
 
-def install_built(info: dict):
-    if game_running():
-        raise RuntimeError("游戏正在运行，请先完全退出游戏再安装。")
+def _backup_game_rels(extra=()):
+    rels = [
+        "client/gui.vromfs.bin", "client/aces.vromfs.bin",
+        "data/weapon-entitlements.json", "data/client-build.json",
+        "work/mod-runtime/registry.json", "work/mod-runtime/rebuild-state.json",
+    ]
+    try:
+        rel = base_aces_path().resolve().relative_to(GAME.resolve()).as_posix()
+        rels.append(rel)
+    except Exception:
+        pass
+    for r in extra:
+        if r not in rels:
+            rels.append(r)
+    return rels
+
+
+def create_backup(extra_game_rels=()):
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
-    backup = GAME / "redekr's fix" / "nuclear-escalation-mode" / "backups" / f"nuke-tool-{stamp}"
+    BACKUP_DIR.mkdir(parents=True, exist_ok=True)
+    backup = BACKUP_DIR / f"nuke-tool-{stamp}"
+    n = 2
+    while backup.exists():
+        backup = BACKUP_DIR / f"nuke-tool-{stamp}-{n}"
+        n += 1
     backup.mkdir(parents=True, exist_ok=True)
-    rels = ["client/gui.vromfs.bin", "client/aces.vromfs.bin",
-            "redekr's fix/WOP-PatchLoader/patches.json", "data/weapon-entitlements.json",
-            # WOP's official ACES rebuild updates the client-build manifest and
-            # mod-runtime state; these must be restored too, otherwise a later
-            # install fails with "Installed client hash differs: gui.vromfs.bin".
-            "data/client-build.json", "data/client-base/2.61.0.11/aces.vromfs.bin",
-            "work/mod-runtime/registry.json",
-            "work/mod-runtime/rebuild-state.json"]
-    for rel in rels:
+    game_files = []
+    managed = _backup_game_rels(extra_game_rels)
+    for rel in managed:
         src = GAME / rel
         if src.exists():
-            dst = backup / rel
+            dst = backup / "game" / rel
             dst.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(src, dst)
-    try:
-        shutil.copy2(info["entitlement"], GAME / "data" / "weapon-entitlements.json")
-        run_wop(["enable", "--archive", "aces", "--patch", info["acesPatch"]])
-        run_wop(["enable", "--archive", "gui", "--patch", info["guiPatch"]])
-        run_wop(["sync", "--archive", "aces", "--install", "--game-root", str(GAME)])
-        run_wop(["sync", "--archive", "gui", "--install", "--game-root", str(GAME)])
-    except Exception:
-        # Restore archives/state/entitlement on failure.
-        for rel in rels:
-            src = backup / rel
-            if src.exists():
+            game_files.append(rel)
+    wop_files = []
+    wop_managed = ["patches.json"]
+    state = WOP_DIR / "patches.json"
+    if state.exists():
+        dst = backup / "wop" / "patches.json"
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(state, dst)
+        wop_files.append("patches.json")
+    meta = {
+        "schema": "nuke-tool-backup/2",
+        "createdAt": datetime.now().isoformat(timespec="seconds"),
+        "gameFiles": game_files,
+        "gameManaged": managed,
+        "wopFiles": wop_files,
+        "wopManaged": wop_managed,
+    }
+    (backup / "backup.json").write_text(
+        json.dumps(meta, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return backup
+
+
+def restore_backup(backup: Path):
+    meta_path = backup / "backup.json"
+    count = 0
+    if meta_path.is_file():
+        try:
+            meta = json.loads(meta_path.read_text("utf-8"))
+        except Exception:
+            meta = {}
+        for rel in meta.get("gameFiles") or []:
+            src = backup / "game" / rel
+            if src.is_file():
                 dst = GAME / rel
                 dst.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(src, dst)
+                count += 1
+        restored = set(meta.get("gameFiles") or [])
+        for rel in meta.get("gameManaged") or []:
+            if rel not in restored:
+                dst = GAME / rel
+                if dst.is_file():
+                    dst.unlink()
+                    count += 1
+        for rel in meta.get("wopFiles") or []:
+            src = backup / "wop" / rel
+            if src.is_file():
+                dst = WOP_DIR / rel
+                dst.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(src, dst)
+                count += 1
+        restored_w = set(meta.get("wopFiles") or [])
+        for rel in meta.get("wopManaged") or []:
+            if rel not in restored_w:
+                dst = WOP_DIR / rel
+                if dst.is_file():
+                    dst.unlink()
+                    count += 1
+        return count
+    # Legacy v1.x backups: mirrors of game-relative files.
+    for p in backup.rglob("*"):
+        if p.is_file():
+            rel = p.relative_to(backup)
+            dst = GAME / rel
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(p, dst)
+            count += 1
+    return count
+
+
+def _stage_patch_for_wop(patch: Path) -> Path:
+    """Copy a generated patch under the WOP project root so WOP stores a
+    relative path in patches.json instead of an absolute user path."""
+    ACTIVE_PATCH_DIR.mkdir(parents=True, exist_ok=True)
+    dst = ACTIVE_PATCH_DIR / patch.name
+    if patch.resolve() != dst.resolve():
+        shutil.copy2(patch, dst)
+    return dst
+
+
+def install_built(info: dict):
+    if game_running():
+        raise RuntimeError("游戏正在运行，请先完全退出游戏再安装。")
+    backup = create_backup()
+    entitlement = _file_from_info(info, "entitlement")
+    aces_patch = _file_from_info(info, "acesPatch")
+    gui_patch = _file_from_info(info, "guiPatch")
+    try:
+        shutil.copy2(entitlement, GAME / "data" / "weapon-entitlements.json")
+        aces_patch = _stage_patch_for_wop(aces_patch)
+        gui_patch = _stage_patch_for_wop(gui_patch)
+        run_wop(["enable", "--archive", "aces", "--patch", str(aces_patch)])
+        run_wop(["enable", "--archive", "gui", "--patch", str(gui_patch)])
+        run_wop(["sync", "--archive", "aces", "--install", "--game-root", str(GAME)])
+        run_wop(["sync", "--archive", "gui", "--install", "--game-root", str(GAME)])
+    except Exception:
+        restore_backup(backup)
         raise
     return {"ok": True, "backup": str(backup), "needsRestart": True}
 
@@ -2109,8 +2320,13 @@ def rollback(backup_dir: str = ""):
     if game_running():
         raise RuntimeError("游戏正在运行，请先完全退出游戏再回滚。")
     if not backup_dir:
-        base = GAME / "redekr's fix" / "nuclear-escalation-mode" / "backups"
-        cands = sorted([p for p in base.glob("nuke-tool-*") if p.is_dir()], key=lambda p: p.name)
+        cands = []
+        for base in (BACKUP_DIR, GAME / "redekr's fix" / "nuclear-escalation-mode" / "backups"):
+            try:
+                cands.extend([p for p in base.glob("nuke-tool-*") if p.is_dir()])
+            except Exception:
+                pass
+        cands = sorted(set(cands), key=lambda p: (p.stat().st_mtime, p.name))
         if not cands:
             raise RuntimeError("没有找到 nuke-tool-* 备份")
         backup = cands[-1]
@@ -2118,25 +2334,22 @@ def rollback(backup_dir: str = ""):
         backup = Path(backup_dir)
     if not backup.exists():
         raise RuntimeError(f"备份不存在: {backup}")
-    count = 0
-    for p in backup.rglob("*"):
-        if p.is_file():
-            rel = p.relative_to(backup)
-            dst = GAME / rel
-            dst.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(p, dst)
-            count += 1
+    count = restore_backup(backup)
     return {"ok": True, "backup": str(backup), "restored": count, "needsRestart": True}
 
 
 def status():
     ent = GAME / "data" / "weapon-entitlements.json"
-    state = GAME / "redekr's fix" / "WOP-PatchLoader" / "patches.json"
+    state = WOP_DIR / "patches.json"
+    base_aces = base_aces_path()
     return {"ok": True, "gameRoot": str(GAME), "gameRunning": game_running(),
+            "patchLoaderDir": str(WOP_DIR), "workDir": str(WORK_DIR),
+            "outputDir": portable_path(OUTPUT_ROOT),
             "gameCheck": game_check_debug(),
             "cache": cache_summary(),
             "guiSHA256": sha256_file(GAME / "client" / "gui.vromfs.bin"),
             "acesSHA256": sha256_file(GAME / "client" / "aces.vromfs.bin"),
+            "baseAcesSHA256": sha256_file(base_aces) if base_aces.exists() else "",
             "entitlementSHA256": sha256_file(ent) if ent.exists() else "",
             "wopStateExists": state.exists()}
 
@@ -2774,9 +2987,10 @@ def deploy_weapon_mount(payload: dict):
     gui_members = dict(base_gui.members)
     bg2 = _custom_gui_texts(base_gui.members, {"groups": groups})
     gui_members["scripts/offline/blkgetters.nut"] = bg2.encode("utf-8")
-    out_dir = GAME / "redekr's fix" / "nuke-thunder-planes" / "tool-output" / (
-        datetime.now().strftime("%Y%m%d-%H%M%S") + f"-{sanitize(mount.get('name') or mount.get('id') or 'mount')}-custom")
-    out_dir.mkdir(parents=True, exist_ok=True)
+    out_dir = new_output_dir(
+        datetime.now().strftime("%Y%m%d-%H%M%S")
+        + f"-{sanitize(mount.get('name') or mount.get('id') or 'mount')}-custom"
+    )
     src = out_dir / "sources"
     src.mkdir(exist_ok=True)
     for g in groups:
@@ -2820,9 +3034,10 @@ def deploy_weapon_mount(payload: dict):
         except Exception:
             pass
     info = {
-        "ok": True, "mode": "custom", "mount": {"id": mount.get("id"), "name": mount.get("name")},
-        "outDir": str(out_dir), "acesPatch": str(aces_patch), "guiPatch": str(gui_patch),
-        "entitlement": str(out_dir / "weapon-entitlements.json"),
+        "ok": True, "manifestSchema": 2, "mode": "custom",
+        "mount": {"id": mount.get("id"), "name": mount.get("name")},
+        "outDir": portable_path(out_dir), "acesPatch": aces_patch.name, "guiPatch": gui_patch.name,
+        "entitlement": "weapon-entitlements.json",
         "bindings": [{"unit": m["unit"], "slot": m["slot"], "preset": m["preset"], "component": m["component"],
                       "donor": m["donor"], "trigger": m["trigger"], "triggerSource": m["triggerSource"],
                       "nodes": m["nodes"], "emitter": m["emitter"], "reuse": m["reuse"]} for m in planned],
@@ -2839,6 +3054,708 @@ def deploy_weapon_mount(payload: dict):
 
 
 # ---------------------------------------------------------------------------
+# Portable environment: WOP patch state, backend payload, deployment queue
+# ---------------------------------------------------------------------------
+TOOL_PATCH_PREFIX = "nuclear-loadout-tool-"
+QUEUE_ACES_ID = "nuclear-loadout-tool-active-aces"
+QUEUE_GUI_ID = "nuclear-loadout-tool-active-gui"
+BASE_SCHEMA = "nuclear-loadout-base/1"
+QUEUE_SCHEMA = "nuclear-loadout-queue/1"
+PAYLOAD_SCHEMA = "nuclear-loadout-payload/1"
+DEPLOYMENT_FILE = TOOL_DIR / "deployment.json"
+
+
+def _wop_state_path() -> Path:
+    return WOP_DIR / "patches.json"
+
+
+def _load_wop_state() -> dict:
+    p = _wop_state_path()
+    if not p.is_file():
+        return {"schema": "wop-state/1", "archives": {}}
+    return json.loads(p.read_text("utf-8-sig"))
+
+
+def _enabled(state: dict, archive: str) -> list:
+    return list(((state.get("archives") or {}).get(archive) or {}).get("enabled") or [])
+
+
+def _is_tool_patch(entry: dict) -> bool:
+    return str(entry.get("id") or "").startswith(TOOL_PATCH_PREFIX)
+
+
+def _resolve_wop_entry_path(entry: dict) -> Path:
+    raw = str(entry.get("path") or "")
+    p = Path(raw)
+    if not p.is_absolute():
+        p = WOP_DIR.parent / p
+    return p
+
+
+def _archive_current_path(archive: str) -> Path:
+    return GAME / "client" / f"{archive}.vromfs.bin"
+
+
+def _wop_archive_output(state: dict, archive: str) -> str:
+    return str((((state.get("archives") or {}).get(archive) or {}).get("lastOutputSHA256") or "")).lower()
+
+
+def _tool_patches_in_state(state: dict) -> list:
+    out = []
+    for archive in ("gui", "aces", "game", "char", "lang"):
+        for e in _enabled(state, archive):
+            if _is_tool_patch(e):
+                out.append({"archive": archive, "id": e.get("id"), "path": e.get("path")})
+    return out
+
+
+def _base_meta_path() -> Path:
+    return BASE_DIR / "base.json"
+
+
+def _load_base_meta() -> dict | None:
+    p = _base_meta_path()
+    if not p.is_file():
+        return None
+    try:
+        return json.loads(p.read_text("utf-8"))
+    except Exception:
+        return None
+
+
+def _wop_is_clean(state: dict, archives=("gui", "aces")) -> list:
+    problems = []
+    for archive in archives:
+        cur = sha256_file(_archive_current_path(archive)) if _archive_current_path(archive).exists() else "MISSING"
+        last = _wop_archive_output(state, archive)
+        if not last:
+            problems.append(f"{archive}: WOP 没有 lastOutputSHA256")
+        elif cur != last:
+            problems.append(f"{archive}: 当前哈希 {cur[:12]} != WOP lastOutput {last[:12]}")
+    return problems
+
+
+def _current_mod_hashes() -> dict:
+    out = {}
+    mod_dir = GAME / "Mod"
+    if mod_dir.is_dir():
+        for p in sorted(mod_dir.glob("*")):
+            if p.is_file() and (p.suffix.lower() == ".zip" or p.name.lower() == "config.json"):
+                out[p.name] = sha256_file(p)
+    return out
+
+
+def _state_signature(entries: list) -> list:
+    return [{"id": e.get("id"), "order": i + 1, "sha256": str(e.get("sha256") or "").lower()}
+            for i, e in enumerate(entries)]
+
+
+def capture_base() -> dict:
+    """Capture the clean, non-tool state used as the deployment queue base."""
+    state = _load_wop_state()
+    active = _tool_patches_in_state(state)
+    if active:
+        raise ValueError(
+            "检测到已启用的工具补丁（" + ", ".join(str(x.get("id")) for x in active) +
+            "）。捕获基线前请先回滚/移除工具补丁。"
+        )
+    problems = _wop_is_clean(state)
+    if problems:
+        raise ValueError(
+            "当前游戏归档与 WOP 状态不一致，不能捕获基线：\n" + "\n".join(problems) +
+            "\n请先用 WOP 重新 sync，或恢复到一致状态。"
+        )
+    BASE_DIR.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(_archive_current_path("aces"), BASE_DIR / "aces.vromfs.bin")
+    shutil.copy2(_archive_current_path("gui"), BASE_DIR / "gui.vromfs.bin")
+    ent = GAME / "data" / "weapon-entitlements.json"
+    if not ent.is_file():
+        raise ValueError("缺少 data/weapon-entitlements.json")
+    shutil.copy2(ent, BASE_DIR / "weapon-entitlements.json")
+    meta = {
+        "schema": BASE_SCHEMA,
+        "createdAt": _now_iso(),
+        "clientVersion": client_version(),
+        "gameHashes": {
+            "gui": sha256_file(BASE_DIR / "gui.vromfs.bin"),
+            "aces": sha256_file(BASE_DIR / "aces.vromfs.bin"),
+            "entitlements": sha256_file(BASE_DIR / "weapon-entitlements.json"),
+        },
+        "wop": {a: _state_signature(_enabled(state, a)) for a in ("gui", "aces", "game")},
+        "mods": _current_mod_hashes(),
+        "baseAcesSHA256": sha256_file(base_aces_path()) if base_aces_path().exists() else "",
+        "clientBuildSHA256": sha256_file(GAME / "data" / "client-build.json") if (GAME / "data" / "client-build.json").exists() else "",
+    }
+    _base_meta_path().write_text(json.dumps(meta, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return {"ok": True, "base": meta, "baseDir": str(BASE_DIR)}
+
+
+def _validate_base(meta: dict) -> None:
+    state = _load_wop_state()
+    for archive in ("gui", "aces", "game"):
+        cur = _state_signature(_enabled(state, archive))
+        # Ignore tool patches in the current state; they are what the base is
+        # for, and queue apply removes/replaces them.
+        cur = [x for x in cur if not str(x.get("id") or "").startswith(TOOL_PATCH_PREFIX)]
+        want = meta.get("wop", {}).get(archive, [])
+        if cur != want:
+            raise ValueError(
+                f"{archive} 的非工具补丁集合或顺序已与捕获的基线不同；"
+                "请先移除工具内容并重新捕获基线。"
+            )
+    cur_mods = _current_mod_hashes()
+    want_mods = meta.get("mods") or {}
+    if cur_mods != want_mods:
+        raise ValueError(
+            "Mod 文件已与捕获基线时不同；队列补丁的 ACES 基线已失效。"
+            "请移除工具内容后重新捕获基线，或恢复 Mod 文件。"
+        )
+
+
+def _ensure_base() -> dict:
+    meta = _load_base_meta()
+    if meta is None:
+        capture_base()
+        meta = _load_base_meta()
+    _validate_base(meta)
+    return meta
+
+
+def _load_payload_manifest() -> dict:
+    p = PAYLOAD_DIR / "manifest.json"
+    if not p.is_file():
+        raise ValueError("工具缺少 payload/manifest.json，无法检测后端/基础补丁")
+    d = json.loads(p.read_text("utf-8"))
+    if d.get("schema") != PAYLOAD_SCHEMA:
+        raise ValueError("payload manifest schema 不兼容")
+    return d
+
+
+def _payload_entry(entry: dict) -> dict:
+    target = GAME / entry["target"]
+    expected = str(entry.get("sha256") or "").lower()
+    mode = entry.get("mode") or "replace"
+    cur = sha256_file(target) if target.is_file() else ""
+    status = "ok"
+    detail = ""
+    if not target.is_file():
+        status = "missing"
+    elif mode == "merge-mod-config":
+        try:
+            want = json.loads((PAYLOAD_DIR / entry["source"]).read_text("utf-8"))
+            have = json.loads(target.read_text("utf-8"))
+            w_enabled = want.get("enabled") or {}
+            h_enabled = have.get("enabled") or {}
+            missing = [k for k, v in w_enabled.items() if h_enabled.get(k) != v]
+            if missing:
+                status = "modified"
+                detail = "缺少/不同: " + ", ".join(missing)
+        except Exception as e:
+            status = "modified"
+            detail = "JSON 无效: " + str(e)
+    elif cur != expected:
+        status = "modified"
+    return {
+        "group": entry.get("group"), "source": entry.get("source"),
+        "target": entry.get("target"), "mode": mode,
+        "status": status, "detail": detail,
+        "expectedSHA256": expected, "currentSHA256": cur,
+    }
+
+
+def backend_status() -> dict:
+    manifest = _load_payload_manifest()
+    rows = [_payload_entry(e) for e in manifest.get("files") or []]
+    counts = {}
+    for r in rows:
+        counts[r["status"]] = counts.get(r["status"], 0) + 1
+    ent = GAME / "data" / "weapon-entitlements.json"
+    return {
+        "ok": True,
+        "version": manifest.get("version"),
+        "clientVersion": manifest.get("clientVersion"),
+        "files": rows,
+        "counts": counts,
+        "groups": {g: len([r for r in rows if r["group"] == g]) for g in ("backend", "wrappers", "mods")},
+        "entitlement": {
+            "path": "data/weapon-entitlements.json",
+            "sha256": sha256_file(ent) if ent.is_file() else "",
+            "owner": "deployment queue",
+        },
+    }
+
+
+def backend_apply(payload: dict):
+    if game_running():
+        raise RuntimeError("游戏正在运行，请先完全退出游戏再更新后端文件。")
+    manifest = _load_payload_manifest()
+    entries = list(manifest.get("files") or [])
+    selected = payload.get("files")
+    if selected:
+        selected = set(str(x) for x in selected)
+        entries = [e for e in entries if e.get("source") in selected or e.get("target") in selected]
+    if not entries:
+        raise ValueError("没有选中要安装的后端文件")
+    rels = [e["target"] for e in entries]
+    backup = create_backup(extra_game_rels=rels)
+    changed = []
+    needs_aces_sync = False
+    try:
+        for e in entries:
+            src = PAYLOAD_DIR / e["source"]
+            target = GAME / e["target"]
+            target.parent.mkdir(parents=True, exist_ok=True)
+            if (e.get("mode") or "replace") == "merge-mod-config":
+                try:
+                    want = json.loads(src.read_text("utf-8"))
+                    have = json.loads(target.read_text("utf-8")) if target.is_file() else {}
+                except Exception:
+                    want, have = json.loads(src.read_text("utf-8")), {}
+                have.setdefault("apiVersion", want.get("apiVersion", 1))
+                have.setdefault("enabled", {})
+                for k, v in (want.get("enabled") or {}).items():
+                    have["enabled"][k] = v
+                data = json.dumps(have, ensure_ascii=False, indent=2) + "\n"
+                target.write_text(data, encoding="utf-8", newline="\n")
+            else:
+                tmp = target.with_name(target.name + ".nuketool.tmp")
+                shutil.copy2(src, tmp)
+                os.replace(tmp, target)
+            changed.append(e["target"])
+            if e.get("group") == "mods":
+                needs_aces_sync = True
+        rows = [_payload_entry(e) for e in entries]
+        return {
+            "ok": True, "backup": str(backup), "changed": changed,
+            "files": rows, "needsRestart": True,
+            "needsAcesSync": needs_aces_sync,
+        }
+    except Exception:
+        restore_backup(backup)
+        raise
+
+
+def patch_status() -> dict:
+    """Compare the WOP enabled list against the bundled base patch set."""
+    manifest = _load_payload_manifest()
+    state = _load_wop_state()
+    expected = manifest.get("patches") or []
+    issues = []
+    rows = []
+    expected_by_arch = {}
+    for p in expected:
+        expected_by_arch.setdefault(p["archive"], []).append(p)
+    for archive in ("gui", "aces", "game"):
+        enabled = _enabled(state, archive)
+        enabled_ids = [e.get("id") for e in enabled if not _is_tool_patch(e)]
+        want = [p["id"] for p in expected_by_arch.get(archive, [])]
+        if enabled_ids != want:
+            issues.append(f"{archive}: 启用列表/顺序与基础补丁集不一致")
+        by_id = {e.get("id"): e for e in enabled}
+        for p in expected_by_arch.get(archive, []):
+            e = by_id.get(p["id"])
+            file_ok = False
+            if e:
+                fp = _resolve_wop_entry_path(e)
+                file_ok = fp.is_file() and sha256_file(fp) == str(p.get("sha256") or "").lower()
+            rows.append({
+                "archive": archive, "id": p["id"], "version": p.get("version"),
+                "expectedSHA256": p.get("sha256"),
+                "enabled": bool(e), "fileOK": file_ok,
+            })
+        extra = [e.get("id") for e in enabled
+                 if not _is_tool_patch(e) and e.get("id") not in want]
+        for x in extra:
+            issues.append(f"{archive}: 额外启用补丁 {x}")
+    return {
+        "ok": True,
+        "rows": rows,
+        "enabled": {
+            a: [
+                {"id": e.get("id"), "version": e.get("version"), "sha256": e.get("sha256"),
+                 "path": e.get("path"), "tool": _is_tool_patch(e),
+                 "fileExists": _resolve_wop_entry_path(e).is_file()}
+                for e in _enabled(state, a)
+            ]
+            for a in ("gui", "aces", "game")
+        },
+        "tools": _tool_patches_in_state(state),
+        "issues": issues,
+    }
+
+
+def patch_restore_base(payload: dict | None = None) -> dict:
+    """Restore the bundled base WOP patch set and remove tool queue patches."""
+    if game_running():
+        raise RuntimeError("游戏正在运行，请先完全退出游戏再恢复补丁。")
+    manifest = _load_payload_manifest()
+    base_dir = ACTIVE_PATCH_DIR / "base"
+    base_dir.mkdir(parents=True, exist_ok=True)
+    by_arch = {}
+    for p in manifest.get("patches") or []:
+        src = PAYLOAD_DIR / p["source"]
+        if not src.is_file():
+            raise ValueError(f"payload 缺少补丁文件: {p['source']}")
+        dst = base_dir / p["archive"] / Path(p["source"]).name
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(src, dst)
+        by_arch.setdefault(p["archive"], []).append(dst)
+    backup = create_backup()
+    try:
+        for archive in ("gui", "aces", "game"):
+            _set_wop_state(archive, by_arch.get(archive) or [])
+        run_wop(["sync", "--archive", "aces", "--install", "--game-root", str(GAME)])
+        run_wop(["sync", "--archive", "gui", "--install", "--game-root", str(GAME)])
+        run_wop(["sync", "--archive", "game", "--install", "--game-root", str(GAME)])
+        base_ent = BASE_DIR / "weapon-entitlements.json"
+        if base_ent.is_file():
+            shutil.copy2(base_ent, GAME / "data" / "weapon-entitlements.json")
+    except Exception:
+        restore_backup(backup)
+        raise
+    applied = _queue_applied_path()
+    if applied.exists():
+        try:
+            applied.unlink()
+        except Exception:
+            pass
+    return {"ok": True, "backup": str(backup), "needsRestart": True,
+            "patches": {a: [x.name for x in by_arch.get(a, [])] for a in ("gui", "aces", "game")},
+            "entitlementRestored": (BASE_DIR / "weapon-entitlements.json").is_file()}
+
+
+def _queue_items_from_file() -> list:
+    data = {"items": []}
+    if DEPLOYMENT_FILE.is_file():
+        try:
+            data = json.loads(DEPLOYMENT_FILE.read_text("utf-8"))
+        except Exception:
+            pass
+    return data.get("items") or []
+
+
+def queue_get() -> dict:
+    items = _queue_items_from_file()
+    return {"ok": True, "items": items, "status": queue_status()}
+
+
+def queue_save(payload: dict) -> dict:
+    items = payload.get("items")
+    if not isinstance(items, list):
+        raise ValueError("队列 items 必须是列表")
+    out = []
+    seen = set()
+    for it in items:
+        kind = str(it.get("kind") or "")
+        iid = str(it.get("id") or "")
+        if kind not in ("mount", "loadout") or not iid:
+            raise ValueError("队列项格式无效")
+        key = (kind, iid)
+        if key in seen:
+            continue
+        seen.add(key)
+        if kind == "mount":
+            weapon_mount_get(iid)
+        else:
+            loadout_get(iid)
+        out.append({"kind": kind, "id": iid})
+    data = {"schema": QUEUE_SCHEMA, "items": out, "updatedAt": _now_iso()}
+    DEPLOYMENT_FILE.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return {"ok": True, "items": out, "status": queue_status()}
+
+
+def _queue_applied_path() -> Path:
+    return WORK_DIR / "queue-state.json"
+
+
+def _queue_applied() -> dict:
+    p = _queue_applied_path()
+    if p.is_file():
+        try:
+            return json.loads(p.read_text("utf-8"))
+        except Exception:
+            pass
+    return {}
+
+
+def queue_status() -> dict:
+    items = _queue_items_from_file()
+    state = _load_wop_state()
+    active_aces = any(e.get("id") == QUEUE_ACES_ID for e in _enabled(state, "aces"))
+    active_gui = any(e.get("id") == QUEUE_GUI_ID for e in _enabled(state, "gui"))
+    applied = _queue_applied()
+    applied_items = applied.get("items") or []
+    base_meta = _load_base_meta()
+    base_ok = base_meta is not None
+    base_error = ""
+    if base_meta is not None:
+        try:
+            _validate_base(base_meta)
+        except Exception as e:
+            base_ok = False
+            base_error = str(e)
+    active = active_aces and active_gui
+    dirty = bool(items) and (not active or [it.get("kind") + ":" + it.get("id") for it in items]
+                             != [it.get("kind") + ":" + it.get("id") for it in applied_items])
+    if not items and active:
+        dirty = True
+    return {
+        "items": items,
+        "baseCaptured": base_meta is not None,
+        "baseValid": base_ok,
+        "baseError": base_error,
+        "baseCreatedAt": (base_meta or {}).get("createdAt", ""),
+        "active": active,
+        "activeAces": active_aces,
+        "activeGui": active_gui,
+        "dirty": dirty,
+        "applied": {k: applied.get(k) for k in ("items", "appliedAt", "targetHashes")},
+    }
+
+
+def _item_spec(item: dict):
+    kind = item.get("kind")
+    iid = item.get("id")
+    if kind == "mount":
+        return kind, iid, {"mountId": iid, "install": False}
+    if kind == "loadout":
+        lo = loadout_get(iid)["loadout"]
+        spec = {
+            "unit": lo.get("unit", ""), "row": lo.get("row", ""),
+            "label": lo.get("label", ""),
+            "_options": lo.get("options") or (lo.get("_options") or {"stripReqModification": True}),
+            "mounts": lo.get("mounts") or [],
+        }
+        return kind, iid, spec
+    raise ValueError("未知队列项类型")
+
+
+def _apply_built_to_sandbox(info: dict) -> None:
+    """Apply one item's generated patches to the queue sandbox."""
+    aces_patch = _file_from_info(info, "acesPatch")
+    gui_patch = _file_from_info(info, "guiPatch")
+    ent = _file_from_info(info, "entitlement")
+    for archive, patch in (("aces", aces_patch), ("gui", gui_patch)):
+        target = _archive_current_path(archive)
+        tmp = target.with_name(target.name + ".queue.tmp")
+        WOP.merge_patches(target, [patch], tmp, dry_run=False)
+        os.replace(tmp, target)
+    shutil.copy2(ent, GAME / "data" / "weapon-entitlements.json")
+
+
+def _compose_queue(items: list):
+    global GAME, OUTPUT_OVERRIDE
+    sandbox = Path(tempfile.mkdtemp(prefix="queue-", dir=str(TOOL_DIR)))
+    (sandbox / "client").mkdir(parents=True, exist_ok=True)
+    (sandbox / "data").mkdir(parents=True, exist_ok=True)
+    base_meta = _ensure_base()
+    shutil.copy2(BASE_DIR / "aces.vromfs.bin", sandbox / "client" / "aces.vromfs.bin")
+    shutil.copy2(BASE_DIR / "gui.vromfs.bin", sandbox / "client" / "gui.vromfs.bin")
+    shutil.copy2(BASE_DIR / "weapon-entitlements.json", sandbox / "data" / "weapon-entitlements.json")
+    old_game, old_override = GAME, OUTPUT_OVERRIDE
+    results = []
+    warnings = []
+    try:
+        GAME = sandbox
+        for idx, item in enumerate(items):
+            kind, iid, spec = _item_spec(item)
+            item_out = sandbox / f"item-{idx}"
+            item_out.mkdir(parents=True, exist_ok=True)
+            OUTPUT_OVERRIDE = item_out
+            if kind == "mount":
+                info = deploy_weapon_mount(spec)
+            else:
+                plan = normalize_plan(spec)
+                info = build_patches(plan, item_out, spec)
+            _apply_built_to_sandbox(info)
+            warnings.extend(info.get("warnings") or [])
+            results.append({"kind": kind, "id": iid, "warnings": info.get("warnings") or []})
+    except Exception:
+        shutil.rmtree(sandbox, ignore_errors=True)
+        raise
+    finally:
+        GAME = old_game
+        OUTPUT_OVERRIDE = old_override
+    return sandbox, base_meta, results, warnings
+
+
+def _build_queue(items: list) -> dict:
+    sandbox, base_meta, results, warnings = _compose_queue(items)
+    try:
+        stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+        out_dir = new_output_dir(f"{stamp}-queue")
+        final_aces = sandbox / "client" / "aces.vromfs.bin"
+        final_gui = sandbox / "client" / "gui.vromfs.bin"
+        final_ent = sandbox / "data" / "weapon-entitlements.json"
+        shutil.copy2(final_ent, out_dir / "weapon-entitlements.json")
+        aces_patch = gui_patch = None
+        if items:
+            aces_patch = out_dir / f"{QUEUE_ACES_ID}-1.0.0.woppatch"
+            gui_patch = out_dir / f"{QUEUE_GUI_ID}-1.0.0.woppatch"
+            readme = out_dir / "queue-README.md"
+            readme.write_text(
+                "Nuclear Loadout Tool deployment queue\n"
+                "Items:\n" +
+                "\n".join(f"- {r['kind']}: {r['id']}" for r in results) + "\n",
+                encoding="utf-8", newline="\n",
+            )
+            WOP.build_patch(BASE_DIR / "aces.vromfs.bin", final_aces, aces_patch,
+                            patch_id=QUEUE_ACES_ID, name="Nuclear Loadout Tool (queue / ACES)",
+                            version="1.0.0", description="Deployment queue composite ACES patch",
+                            readme_path=readme, archive_name_override="aces")
+            WOP.build_patch(BASE_DIR / "gui.vromfs.bin", final_gui, gui_patch,
+                            patch_id=QUEUE_GUI_ID, name="Nuclear Loadout Tool (queue / GUI)",
+                            version="1.0.0", description="Deployment queue composite GUI patch",
+                            readme_path=readme, archive_name_override="gui")
+            _stage_patch_for_wop(aces_patch)
+            _stage_patch_for_wop(gui_patch)
+        info = {
+            "ok": True, "manifestSchema": 2, "mode": "queue",
+            "outDir": portable_path(out_dir),
+            "acesPatch": aces_patch.name if aces_patch else "",
+            "guiPatch": gui_patch.name if gui_patch else "",
+            "entitlement": "weapon-entitlements.json",
+            "acesPatchSHA256": sha256_file(aces_patch) if aces_patch else "",
+            "guiPatchSHA256": sha256_file(gui_patch) if gui_patch else "",
+            "entitlementSHA256": sha256_file(out_dir / "weapon-entitlements.json"),
+            "targetHashes": {"gui": sha256_file(final_gui), "aces": sha256_file(final_aces)},
+            "baseHashes": base_meta.get("gameHashes") or {},
+            "items": results, "warnings": warnings,
+            "active": {
+                "aces": str(ACTIVE_PATCH_DIR / aces_patch.name) if aces_patch else "",
+                "gui": str(ACTIVE_PATCH_DIR / gui_patch.name) if gui_patch else "",
+            },
+            "empty": not bool(items),
+        }
+        (out_dir / "tool-manifest.json").write_text(
+            json.dumps({k: v for k, v in info.items() if k != "active"}, ensure_ascii=False, indent=2) + "\n",
+            encoding="utf-8")
+        return info
+    finally:
+        shutil.rmtree(sandbox, ignore_errors=True)
+
+
+def queue_build(payload: dict | None = None) -> dict:
+    payload = payload or {}
+    if payload.get("items") is not None:
+        items = payload["items"]
+    else:
+        items = queue_get()["items"]
+    return _build_queue(items)
+
+
+def _set_wop_state(archive: str, patch_paths: list) -> None:
+    args = ["state", "set", "--archive", archive]
+    for p in patch_paths:
+        args += ["--patch", str(p)]
+    run_wop(args)
+
+
+def queue_apply(payload: dict | None = None) -> dict:
+    payload = payload or {}
+    if game_running():
+        raise RuntimeError("游戏正在运行，请先完全退出游戏再应用队列。")
+    items = payload.get("items") if payload.get("items") is not None else queue_get()["items"]
+    # Build first (read-only) so a bad queue never touches the game.
+    info = _build_queue(items)
+    backup = create_backup()
+    state = _load_wop_state()
+    try:
+        for archive, tool_id, patch_file in (
+            ("aces", QUEUE_ACES_ID, ACTIVE_PATCH_DIR / f"{QUEUE_ACES_ID}-1.0.0.woppatch"),
+            ("gui", QUEUE_GUI_ID, ACTIVE_PATCH_DIR / f"{QUEUE_GUI_ID}-1.0.0.woppatch"),
+        ):
+            non_tool = []
+            for e in _enabled(state, archive):
+                if _is_tool_patch(e):
+                    continue
+                p = _resolve_wop_entry_path(e)
+                if not p.is_file():
+                    raise ValueError(f"WOP 启用的补丁文件不存在: {p} ({e.get('id')})")
+                non_tool.append(p)
+            if items:
+                non_tool.append(patch_file)
+            _set_wop_state(archive, non_tool)
+        run_wop(["sync", "--archive", "aces", "--install", "--game-root", str(GAME)])
+        run_wop(["sync", "--archive", "gui", "--install", "--game-root", str(GAME)])
+        ent = TOOL_DIR / info["outDir"] / "weapon-entitlements.json"
+        shutil.copy2(ent, GAME / "data" / "weapon-entitlements.json")
+        # Verify current archives match what we just built.
+        for archive in ("gui", "aces"):
+            want = info["targetHashes"][archive]
+            got = sha256_file(_archive_current_path(archive))
+            if got != want:
+                raise RuntimeError(f"{archive} 应用后哈希不一致: {got[:12]} != {want[:12]}")
+    except Exception:
+        restore_backup(backup)
+        raise
+    applied = {
+        "schema": "nuclear-loadout-queue-state/1",
+        "items": items, "appliedAt": _now_iso(),
+        "targetHashes": info.get("targetHashes") or {},
+        "info": {k: v for k, v in info.items() if k not in ("active",)},
+    }
+    _queue_applied_path().write_text(json.dumps(applied, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    info["install"] = {"ok": True, "backup": str(backup), "needsRestart": True}
+    info["status"] = queue_status()
+    return info
+
+
+def env_status() -> dict:
+    state = _load_wop_state()
+    base_meta = _load_base_meta()
+    base_problems = []
+    if base_meta is not None:
+        try:
+            _validate_base(base_meta)
+        except Exception as e:
+            base_problems.append(str(e))
+    wop_consistency = {}
+    for archive in ("gui", "aces", "game"):
+        cur = sha256_file(_archive_current_path(archive)) if _archive_current_path(archive).exists() else "MISSING"
+        last = _wop_archive_output(state, archive)
+        wop_consistency[archive] = {
+            "current": cur, "lastOutput": last,
+            "consistent": bool(last) and cur == last,
+        }
+    man = {}
+    try:
+        b = json.loads((GAME / "data" / "client-build.json").read_text("utf-8-sig"))
+        man = {
+            "gui": b.get("guiSHA256"), "aces": b.get("acesSHA256"),
+            "baseAces": ((b.get("resourceBuild") or {}).get("baseAcesSHA256")),
+            "clientVersion": b.get("clientVersion"),
+        }
+    except Exception:
+        pass
+    return {
+        "ok": True,
+        "gameRunning": game_running(),
+        "gameRoot": str(GAME), "patchLoaderDir": str(WOP_DIR), "workDir": str(WORK_DIR),
+        "cache": cache_summary(),
+        "clientVersion": client_version(),
+        "hashes": {
+            "gui": sha256_file(GAME / "client" / "gui.vromfs.bin"),
+            "aces": sha256_file(GAME / "client" / "aces.vromfs.bin"),
+            "baseAces": sha256_file(base_aces_path()) if base_aces_path().exists() else "",
+            "entitlement": sha256_file(GAME / "data" / "weapon-entitlements.json"),
+        },
+        "manifest": man,
+        "wopConsistency": wop_consistency,
+        "base": {
+            "captured": base_meta is not None,
+            "valid": base_meta is not None and not base_problems,
+            "problems": base_problems,
+            "meta": base_meta,
+        },
+        "queue": queue_status(),
+        "patches": patch_status(),
+        "backend": backend_status(),
+        "payloadVersion": _load_payload_manifest().get("version"),
+    }
+
+
+# ---------------------------------------------------------------------------
 # CLI
 # ---------------------------------------------------------------------------
 def emit(obj):
@@ -2852,15 +3769,26 @@ def read_stdin_json():
     return json.loads(raw)
 
 
+def read_stdin_json_optional():
+    raw = sys.stdin.read()
+    if not raw.strip():
+        return {}
+    return json.loads(raw)
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--game-root", default=str(DEFAULT_GAME))
+    ap.add_argument("--game-root", required=True)
+    ap.add_argument("--patchloader-dir", default="")
     ap.add_argument("command", choices=["list-targets", "analyze", "list-weapons", "weapon-info",
                                         "weapon-template", "plan", "build", "install", "rollback",
                                         "status", "cache-info", "cache-clear", "cache-build-templates",
                                         "library-info", "weapon-mount-list", "weapon-mount-get",
                                         "weapon-mount-save", "weapon-mount-delete", "weapon-deploy",
-                                        "loadout-list", "loadout-get", "loadout-save", "loadout-delete"])
+                                        "loadout-list", "loadout-get", "loadout-save", "loadout-delete",
+                                        "env-status", "backend-status", "backend-apply", "patch-status",
+                                        "queue-get", "queue-save", "queue-capture-base",
+                                        "queue-build", "queue-apply", "queue-status", "patch-restore-base"])
     ap.add_argument("--unit")
     ap.add_argument("--weapon")
     ap.add_argument("--backup", default="")
@@ -2869,7 +3797,7 @@ def main():
     ap.add_argument("--max-models", type=int, default=None)
     args = ap.parse_args()
     try:
-        init(Path(args.game_root))
+        init(Path(args.game_root), args.patchloader_dir or None)
         if args.command == "list-targets":
             emit(list_targets())
         elif args.command == "list-weapons":
@@ -2910,6 +3838,28 @@ def main():
             emit(loadout_save(read_stdin_json()))
         elif args.command == "loadout-delete":
             emit(loadout_delete(args.id))
+        elif args.command == "env-status":
+            emit(env_status())
+        elif args.command == "backend-status":
+            emit(backend_status())
+        elif args.command == "backend-apply":
+            emit(backend_apply(read_stdin_json_optional()))
+        elif args.command == "patch-status":
+            emit(patch_status())
+        elif args.command == "patch-restore-base":
+            emit(patch_restore_base(read_stdin_json_optional()))
+        elif args.command == "queue-get":
+            emit(queue_get())
+        elif args.command == "queue-save":
+            emit(queue_save(read_stdin_json()))
+        elif args.command == "queue-capture-base":
+            emit(capture_base())
+        elif args.command == "queue-build":
+            emit(queue_build(read_stdin_json_optional()))
+        elif args.command == "queue-apply":
+            emit(queue_apply(read_stdin_json_optional()))
+        elif args.command == "queue-status":
+            emit({"ok": True, "status": queue_status()})
         elif args.command == "analyze":
             if not args.unit:
                 raise ValueError("--unit required")
@@ -2929,7 +3879,7 @@ def main():
             spec = read_stdin_json()
             plan = normalize_plan(spec)
             stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
-            out_dir = GAME / "redekr's fix" / "nuke-thunder-planes" / "tool-output" / f"{stamp}-{sanitize(plan['unit'])}-{sanitize(plan['row'])}"
+            out_dir = new_output_dir(f"{stamp}-{sanitize(plan['unit'])}-{sanitize(plan['row'])}")
             plan["_variantTexts"] = plan.get("_variantTexts", {})
             info = build_patches(plan, out_dir, spec)
             if args.command == "install" or args.install:

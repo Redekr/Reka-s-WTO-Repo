@@ -1,0 +1,9 @@
+{
+  "apiVersion": 1,
+  "enabled": {
+    "b52h_nuclear": true,
+    "a6e_nuclear": true,
+    "su24m_nuclear": true,
+    "j10a_killstreak_nuclear": true
+  }
+}

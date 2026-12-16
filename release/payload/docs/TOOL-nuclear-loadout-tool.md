@@ -1,87 +1,82 @@
-# 核弹/武器挂载工具 v1.2.0
+# 核弹/武器挂载工具 v1.3.0
 
-给 WOP 0.9.6 的现有飞机**创建武器挂载 / 配多挂点方案 / 部署到自定义挂载**。
+适用于 War Thunder Offline 0.9.6（客户端 2.61.0.11）的挂载编辑器：手动指定游戏根目录与 WOP-PatchLoader 目录，编辑/部署武器挂载与挂载方案，并在同一界面检测和维护 WOP 补丁与后端文件。
 
-> 先看界面第一个标签“**开始 / 使用说明**”：里面有按步骤写的完整操作指引和两条路径（先建武器挂载 vs 直接配挂载方案）。本文件是简版参考。
+> 首次使用先看界面第一个标签“**开始 / 使用说明**”。
 
-## v1.2.0 主要变化
+## v1.3.0 主要变化
 
-- **功能拆成两个独立标签**：
-  - **① 武器挂载库**：从游戏武器克隆/改变体（如 KB1 30kt → O27 35kt），保存为独立“武器挂载”；**一个武器挂载可绑定多个机型、多个槽位**；可“仅部署到自定义挂载”，不要求创建挂载方案。
-  - **② 挂载方案**：给某架飞机配一套多挂点装载；可选用①里保存的未安装本地武器；方案可保存/加载；生成标准装载行 + 自定义挂载。
-- **本地武器挂载可直接用于新槽位设置**：挂点对话框顶部新增“本地武器挂载库”下拉；选 O27 等会带入变体数据和匹配的绑定 donor/高级配置。
-- **武器挂载/挂载方案文件保存在工具目录**：
-  - `library/weapons/<id>.json` + `library/weapons/files/<变体名>.blk`
-  - `library/loadouts/<id>.json`
-  - 发布包附带示例：`O27 35kt`（绑定 Q-5A 槽1、P-47D 槽4）和 `F-15EX GBU-53 x4 自定义`（绑定 F-15EX 槽8），以及 Q-5A 的示例方案。
-- **F-15EX 支持**：F-15EX 模型是游戏新版文本 BLK 格式（`model:t=...`、`WeaponSlots{...}`、`presets{...}`）；v1.2.0 增加新格式解析/转换（输出转为游戏兼容的旧文本格式）。F-15EX 的 16 个槽位可分析；原生 GBU-53（`us_gbu_53`、`bru_61_bomb_pylon_gbu_53_x4` 等）可克隆变体、做自定义挂载/标准装载。
-- **操作指示**：默认打开“开始 / 使用说明”；每个标签顶部有步骤条；按钮明确区分“保存”“生成补丁”“生成并安装”“仅自定义挂载”；空状态和绑定提示更清楚。
-- **修复回滚缺口**：v1.1.x 回滚未恢复 `data/client-build.json`、`data/client-base/2.61.0.11/aces.vromfs.bin`、`work/mod-runtime/{registry,rebuild-state}.json`，会导致下一次安装被 WOP 官方重建拒绝（`Installed client hash differs` / `base-aces` 不一致）。v1.2.0 的备份/回滚已包含这些文件。
-- **v1.1.1 修复**：先勾“生成新变体”再选武器时，当量/半径/引信输入框保持禁用的问题；现在选/换武器后自动刷新启用状态。
+- **目录必须由用户指定**：顶部可分别选择“游戏根目录”和“PatchLoader 目录”；不再使用写死的游戏路径，也不假设 WOP 位于 `redekr's fix` 下。
+- **成品不再写入绝对路径**：`tool-manifest.json`、patch README、队列输出等只使用相对路径；输出目录改为工具自身的 `output/`。
+- **工具备份改到选中环境内**：`<PatchLoader 父目录>/nuclear-loadout-tool/backups/nuke-tool-*`；回滚时也兼容旧版 `nuclear-escalation-mode/backups` 备份。
+- **新增“③ 补丁 / 后端”页**：显示 WOP GUI/ACES/game 一致性、基础补丁顺序、工具补丁、队列基线、后端/任务包装/Mod 文件状态；可捕获队列基线、恢复基础补丁集、安装/修复后端、回滚。
+- **新增“④ 待部署队列”页**：选择最终要生效的武器挂载和挂载方案；每次改组成后，工具从基线重新生成 **一套 GUI 补丁 + 一套 ACES 补丁 + entitlement**。应用时会移除旧工具层，只保留当前队列，实现“取消 A、保留 B”；ACES 官方重建仍约需 1~2 分钟，但无论队列里有多少项都只重建一次。
+- **内置 payload**：`payload/` 含后端 Python（4 个）、任务包装（3 个）、Mod（4 个 zip + config.json）以及基础补丁（8 GUI + 2 ACES + 1 game）。后端由工具安装/修复，Mod/config.json 合并保留其它 mod 项；entitlement 由队列管理，后端更新不会覆盖它。
+- 保留 v1.2.0 的功能：武器挂载库（改变体 + 多机型/多槽位绑定）、本地武器挂载在方案中选用、标准/自定义挂载、F-15EX 新文本 BLK 支持、SQLite 模板缓存。
 
-## 两条使用路径
+## 首次使用
 
-### A. 创建武器挂载（改变体 + 绑定多机型/槽位 + 仅自定义挂载）
+1. 顶部“游戏根目录”选择包含 `client/`、`data/`、`runtime/python/` 的目录。
+2. “PatchLoader 目录”选择包含 `wop_patch.py`、`baselines/` 的目录。
+3. 确保 WOP 已为 GUI/ACES 设置基线（0.9.5+ 的 ACES 基线是 `data/client-base/2.61.0.11/aces.vromfs.bin`，不是 `client/aces.vromfs.bin`）。
+4. 点“加载/刷新”。可在“③ 补丁 / 后端”点“刷新状态”查看当前环境。
+5. 退出游戏后才能执行任何安装/应用/恢复操作；安装后需重启游戏。
 
-1. 打开“① 武器挂载库” → “新建”。
-2. 选类别/搜索/基础武器（例如搜索 KB1，选 `cn_kb1_30kt`）。
-3. 保持“克隆并生成新变体”，填名称（O27 35kt）、变体文件名（`cn_o27_35kt_variant`）、新当量等。
-4. “添加绑定（多机型/多槽位）”：选飞机 → 按住 Ctrl/Shift 多选槽位 → 添加；换另一架飞机重复。
-   - 一个武器挂载可以有多个绑定；绑定后可在列表里“编辑绑定”改 donor/trigger/emitter/nodes 等。
-5. “保存到武器挂载库”。
-6. 退出游戏后点“**生成并安装（仅自定义挂载）**”：
-   - 写入变体文件、目标机型挂点预设、wpcost 组件、`custom_presets`、entitlement `slots`；
-   - **不创建标准装载行**；重启后在对应飞机的“编辑挂载（自定义挂载）”里装备。
-7. 想先看效果可点“生成补丁（仅自定义挂载）”，输出在 `nuke-thunder-planes\tool-output\`。
+## ③ 补丁 / 后端
 
-### B. 创建挂载方案（多挂点，可选本地武器）
+- **状态**：显示当前 GUI/ACES/game 与 WOP `lastOutputSHA256` 是否一致；基础补丁是否按 8 GUI → 2 ACES → game 的顺序启用、文件是否缺失；后端/任务包装/Mod 文件是 `ok`、`missing` 还是 `modified`。
+- **捕获队列基线**：只在没有工具补丁、且当前 GUI/ACES 与 WOP lastOutput 一致时成功。它保存 `aces.vromfs.bin`、`gui.vromfs.bin`、`weapon-entitlements.json`、基础补丁顺序、Mod 哈希到 `<PatchLoader 父目录>/nuclear-loadout-tool/base/`。
+- **恢复基础补丁集**：用 payload 的 8+2+1 基础补丁重建 WOP 启用列表与归档；**会移除工具队列内容**，entitlement 恢复为捕获的基线（如果存在）。
+- **安装/修复后端**：用 payload 覆盖/修复 backend、任务包装、Mod；`Mod/config.json` 按 enabled 项合并，保留其他 mod。后端更新不会改 entitlement；修改 Mod 后通常需要重新应用队列以重建 ACES。
+- 后端与基础补丁来源为工具内 `payload/`；如果要更新它们，需要更新工具 payload 版本并重新发布。
 
-1. 打开“② 挂载方案” → 搜索并选机型（同名改型多，建议输入完整名称，如 `P-47D-25`、`F-15EX`）。
-2. 填装载名/显示名 → “添加挂点”：
-   - 选槽位；
-   - 武器可在“全部”里搜索，或从对话框顶部“本地武器挂载库”选 O27 等；
-   - 可勾“生成新变体”，可展开高级配置（trigger/emitter/ShowNodes/bullets/external/separate/machLimit）。
-3. 多挂点后看“预览”。
-4. “保存方案”写入 `library/loadouts/`；以后“加载方案”继续编辑。
-5. 退出游戏后“生成并安装”；重启后标准挂载/自定义挂载均可测试。
+## ④ 待部署队列
 
-### C. 安装/回滚/缓存
+1. 先在“① 武器挂载库”保存武器挂载，在“② 挂载方案”保存方案。
+2. 在“④ 待部署队列”左侧多选挂载/方案 →“加入队列”；右侧可上移/下移/移除/清空。队列保存的是最终生效集合。
+3. “生成合并补丁（不安装）”只读游戏，生成一套 GUI/ACES 合并补丁到工具目录 `output/`，便于先检查。
+4. “应用队列”会：
+   - 从捕获的基线出发，按队列重新生成一套 GUI + ACES 合并补丁（固定 ID：`nuclear-loadout-tool-active-aces` / `-gui`）和 entitlement；
+   - 备份当前 WOP 状态/归档/备份点/entitlement；
+   - 从 WOP 启用列表中移除所有旧工具补丁，再启用这套合并补丁；
+   - 同步 ACES（约 1~2 分钟）和 GUI；失败自动恢复。
+5. **取消 A、保留 B**：把 A 从队列移除，再应用；不要只在 WOP 里禁用 A 而保留旧 B——旧 B 是从含 A 的状态生成的，preimage 会不匹配。
+6. 队列应用会移除工具层并重建，所以不会出现“A 层叠 B 层无法单独卸掉”的问题。代价是每次应用都做一次 ACES 官方重建。
+7. 基线之后如果装了非工具 WOP 补丁、或 Mod 文件变化，工具会检测到基线失效并要求重新捕获/恢复一致状态。
 
-- 安装前必须完全退出游戏（aces.exe 关闭）；工具自动备份 GUI/ACES/WOP 状态/entitlement/**client-build.json/base-aces/registry**；失败自动恢复；也可“回滚最近备份”。
-- 安装后必须重启游戏。
-- 缓存：`cache/loadout-cache.sqlite`（机型/武器/槽位/1789 模板）；发布包已预热；ACES/GUI 变化自动失效；底部“缓存信息/清理缓存/预建模板缓存”。
+## 安装 / 回滚 / 缓存
 
-## 极端组合与 F-15EX
-
-- **P-47D AIM-9L + B28**：武器 trigger 取现有武器模板（AIM-9L=`aam`、B28=`bombs`），节点/发射器借用目标槽位 donor（如 1000lbs），不再沿用炸弹 trigger；WOP verify、安装/回滚验证通过。游戏内能否发射/投放需实机确认。
-- **F-15EX GBU-53**：已支持分析/生成/安装/回滚；`GBU-53 x4` 绑定 F-15EX 槽8 的自定义挂载与标准装载都已生成并通过 WOP verify；游戏内“编辑挂载”是否显示/可装备需实机确认（模型已从新格式转换为旧文本格式写入补丁）。
-
-## 已知限制
-
-- 不新建飞机或武器模型；武器必须已存在于当前 ACES。F-15EX 新格式机型通过转换为旧文本格式生成补丁，游戏兼容性需实机验证。
-- 武器模板覆盖 1789 个（来自 1665/1669 个可解码模型）；未覆盖的武器按启发式 trigger，可在高级配置手动填。
-- 跨类别挂载复用目标槽位 donor 节点/发射器；不保证游戏内发射/投放行为，必要时手动改 emitter/ShowNodes 或换 donor。
-- 一个槽位一次只能一个预设；同一方案不能重复槽位；同一武器挂载的绑定 (机型+槽位) 不能重复。
-- 复杂挂架/容器 damage/image/组件值可能需手动调整。
-- 自定义挂载是否显示在“编辑挂载”里取决于游戏对 component/custom_presets/entitlement 的处理，需实机验证。
-- 不修改 AI 的核挂载选择；AI 仍不投核弹。
-- 安装/回滚只能在游戏退出后；安装后重启。
-- 旧版本（≤v1.1.1）的备份缺少 manifest/base-aces；请只用 v1.2.0 生成的最新备份回滚。
+- 生成补丁只读游戏；写入必须通过“应用队列”、环境页的后端/基础补丁操作，或旧的单部署按钮。
+- 安装/回滚前必须完全退出游戏；备份位置：`<PatchLoader 父目录>/nuclear-loadout-tool/backups/nuke-tool-*`。
+- 旧版备份在 `<游戏根目录>/redekr's fix/nuclear-escalation-mode/backups/nuke-tool-*`，回滚时会作为后备搜索。
+- WOP 的官方 ACES 重建约 1~2 分钟，耗时主要来自解包/打包 26,028 个 ACES 成员并全量校验，与启用补丁数量关系不大。
+- 缓存：`cache/loadout-cache.sqlite`；ACES/GUI 变化或队列应用后自动失效；底部可查看/清理/预建模板缓存。
 
 ## 文件
 
-- `nuclear_loadout_gui.py` / `nuclear_loadout_core.py`（exe 可独立运行，核心由游戏 runtime Python 执行）。
-- `library/`：武器挂载与挂载方案（用户数据；发布包带示例）。
-- `cache/`：SQLite 缓存（预热）。
-- `dist/NuclearLoadoutTool/`：可分发目录；`dist/NuclearLoadoutTool-1.2.0.zip` 便携包。
-- 输出：`..\tool-output\`；备份：`nuclear-escalation-mode\backups\nuke-tool-*`。
+- `nuclear_loadout_gui.py` / `nuclear_loadout_core.py`：GUI 与核心。
+- `payload/`：后端/任务包装/Mod + 基础补丁 + manifest；随工具发布。
+- `library/`：武器挂载和挂载方案。
+- `cache/`：SQLite 缓存。
+- `output/`：生成物（相对路径清单；可随工具移动）。
+- 运行状态：`<PatchLoader 父目录>/nuclear-loadout-tool/`（base、patches、backups、queue-state.json）。
+- `dist/`：打包产物（本地构建/发布用）。
 
 ## 验证状态
 
-- **武器挂载库**：保存 O27 35kt（KB1 30kt → 35kt）并绑定 Q-5A 槽1 + P-47D 槽4；`weapon-deploy` 生成/安装到两架飞机，entitlement 只写自定义 slots、不写标准 presets；回滚恢复全部哈希。
-- **F-15EX**：新格式解析成功（16 槽）；GBU-53 x4 绑定槽8 的自定义挂载生成/安装/回滚成功；GBU-53 标准装载生成/WOP verify 通过。
-- **本地武器挂载**：在“挂载方案→添加挂点”中选 O27，正确带入变体与绑定 donor，生成计划成功。
-- **挂载方案库**：保存/加载方案成功；Q-5A O27 示例方案可加载并生成计划。
-- **回滚修复**：安装后 `data/client-build.json`、base-aces、registry 与归档一起恢复；再次安装不再出现 `Installed client hash differs` / base-aces 不一致。
-- **缓存**：全量预建 1665/1669 模型、1789 模板，约 60~115s；缓存后机型/武器查询 0.4~0.5s。
-- **待实机验证**：重启游戏后，O27 是否出现在 Q-5A/P-47D 的“编辑挂载”；F-15EX 的 GBU-53 自定义/标准挂载是否正常显示与装备；极端跨类别挂载能否发射/投放。异常请保留最新日志与 `tool-output`。
+- 路径：已用测试 WOP 目录（与游戏目录分离）验证 base 捕获、队列生成、`state set`；输出 manifest 与补丁包内无盘符绝对路径。
+- 队列：测试生成“只挂载”“只方案”“挂载+方案”三种组合，目标哈希随组成变化且均成功；WOP verify 通过。
+- 后端：在拼装测试环境中验证 missing 检测、覆盖/修复、`Mod/config.json` 合并保留额外 mod、回滚恢复缺失文件；真实游戏后端当前均为 ok。
+- GUI：无头模式验证 5 个标签、两个目录配置、环境刷新、队列加入/移除/保存、输出目录相对路径。
+- 真实游戏 `queue-apply` 已尝试一次：WOP 在 ACES 同步前因“游戏日志刚刚还在写入”拒绝（当时游戏正在启动），工具按设计自动恢复了备份；`queue-apply` 的完整安装重建、`patch-restore-base`、`backend-apply` 的真实游戏路径仍需在游戏完全退出、日志不再写入后复测。
+- 真实环境曾成功捕获基线并生成 O27 合并补丁（不安装）；随后游戏启动导致 ACES 被游戏侧资源重建、Mod 哈希变化，工具会标记基线失效，需要游戏退出后恢复一致状态并重新捕获。
+- 实机仍需验证：O27/F-15EX 在“编辑挂载”中的显示与装备、极端跨类别挂载发射、F-15EX 新格式补丁兼容性。
+
+## 已知限制
+
+- WOP 一个 `.woppatch` 只能对应一个归档，所以“一个部署批次”仍是 GUI 一个补丁 + ACES 一个补丁；后端是独立文件 payload，不是 WOP 补丁。
+- 队列基线必须是干净的工具-free 状态；捕获后若改了非工具补丁/Mod，需重新建立基线。
+- 恢复基础补丁集会移除工具队列；空队列应用也会移除工具内容并重建 ACES。
+- 后端更新不会自动同步 ACES；修改 Mod 后需重新应用队列/重新同步。
+- 不新建飞机或武器模型；F-15EX 通过旧文本格式写回，游戏兼容性仍需实机验证。
+- `Mod/config.json` 之外的后端/包装文件采用期望哈希覆盖；不覆盖 entitlement。

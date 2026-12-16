@@ -45,4 +45,4 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\release\install.ps1 -G
 
 `release/payload/tools/NuclearLoadoutTool/NuclearLoadoutTool.exe`
 
-首次使用请先看工具内“开始 / 使用说明”标签。当前 v1.2.0 仍有部分硬编码路径与绝对路径清单问题，见根目录 README 的已知限制。
+首次使用请先选择游戏根目录和 PatchLoader 目录，并先看工具内“开始 / 使用说明”标签。v1.3.0 已去除硬编码路径并使用相对路径清单；真实游戏的队列应用/后端更新仍需实机验证。

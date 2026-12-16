@@ -109,3 +109,19 @@
 - 回滚修复：发现 v1.1.x 回滚未恢复 client-build.json/base-aces，导致后续安装 WOP 官方重建报错；已补齐备份/恢复（client-build.json、client-base/2.61.0.11/aces.vromfs.bin、mod-runtime registry/rebuild-state），并修复当前 manifest/底座；重测安装/回滚成功。当前 GUI/ACES/entitlement 恢复 `6a219089...`/`1e9c17c0...`/`03949bbe...`，base-aces `62058ae9...`，client-build 一致。
 - 缓存：schema 4 全量预建（1789 模板）；KB1 模板刷新为 j_10a_killstreak/kb1_30kt；GBU-53 模板 F-15E/us_gbu_53_slot5。
 - 待实机：O27 在 Q-5A/P-47D 的“编辑挂载”显示；F-15EX 新格式补丁在游戏内显示/装备；极端挂载发射/投放。
+
+
+## 22:45 工具 v1.3.0：路径/后端/队列（非安装验证）
+
+- 目录：以与游戏根分离的测试 WOP 目录验证核心 init / base 捕获 / 队列生成 / WOP state set；GUI 顶部双目录配置与 5 标签无头测试通过。
+- 队列：只挂载 O27、只方案 Q-5A O27、挂载+方案三种组成均生成合并补丁（不同目标哈希）；WOP verify 通过；manifest、补丁包内无盘符绝对路径。
+- 后端：拼装测试环境验证 12 文件状态检测、缺失恢复、Mod/config 合并保留额外项、回滚恢复缺失文件。
+- 构建：v1.3.0 exe/zip 已构建，`--check` 通过（tool-check 无绝对路径）；缓存 1789 模板已预热。
+- 当前游戏/WOP 未在本次中修改；真实游戏队列应用、恢复基础补丁、后端更新和游戏内显示待实机验证。
+
+
+### v1.3.0 实机队列应用尝试记录（2026-12-16 07:55）
+
+- 真实环境已成功捕获基线（GUI 699efbaf... / ACES 1e9c17c0...）并生成 O27 合并补丁（不安装）。
+- `queue-apply` 尝试安装时，WOP 因“游戏日志刚刚还在写入（0.9 秒前）”拒绝（游戏刚启动）；工具按设计恢复备份，没有留下队列补丁（GUI/ACES/WOP 状态/entitlement 恢复到 07:55 备份）。
+- 之后游戏运行期间游戏侧资源重建使当前 ACES 变为 deed18b1...，并修改了 Mod 哈希，WOP lastOutput 仍是 1e9c17c0...；新工具会检测为 ACES 不一致/基线失效。需游戏退出后恢复一致状态再复测 `queue-apply`、`patch-restore-base`、`backend-apply`。

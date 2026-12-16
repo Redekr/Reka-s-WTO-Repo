@@ -26,7 +26,6 @@ TOOL_DIR = Path(sys.executable).resolve().parent if getattr(sys, "frozen", False
 DATA_DIR = TOOL_DIR / "data"
 CORE_PATH = TOOL_DIR / "nuclear_loadout_core.py"
 CONFIG_PATH = TOOL_DIR / "tool-config.json"
-DEFAULT_GAME = Path(r"E:\WarThunderOffline\0.9.6\WarThunderOffline")
 CREATE_NO_WINDOW = 0x08000000 if os.name == "nt" else 0
 
 CATEGORIES = [
@@ -48,7 +47,7 @@ TRIGGER_VALUES = [
 def load_config():
     try:
         if CONFIG_PATH.exists():
-            return json.loads(CONFIG_PATH.read_text("utf-8"))
+            return json.loads(CONFIG_PATH.read_text("utf-8-sig"))
     except Exception:
         pass
     return {}
@@ -61,21 +60,16 @@ def save_config(cfg):
         pass
 
 
-def detect_game_root():
-    try:
-        for cand in [TOOL_DIR] + list(TOOL_DIR.parents):
-            if (cand / "client" / "gui.vromfs.bin").exists():
-                return str(cand)
-    except Exception:
-        pass
-    return str(DEFAULT_GAME)
-
-
 class App:
     def __init__(self, root: tk.Tk, game_root: str | None = None, check_only: bool = False):
         self.root = root
         self.cfg = load_config()
-        self.game_root = Path(game_root or self.cfg.get("gameRoot") or detect_game_root())
+        configured_game = game_root or self.cfg.get("gameRoot") or ""
+        self.game_root = Path(configured_game) if configured_game else Path("")
+        configured_wop = self.cfg.get("patchloaderDir") or ""
+        self.patchloader_root = Path(configured_wop) if configured_wop else Path("")
+        self._configured_game = configured_game
+        self._configured_wop = configured_wop
         self.targets = []
         self.targets_filtered = []
         self.target = None
@@ -108,7 +102,7 @@ class App:
 
     # ---------------- UI ----------------
     def _build_ui(self):
-        self.root.title("核弹/武器挂载工具 v1.2.0 — WOP 0.9.6")
+        self.root.title("核弹/武器挂载工具 v1.3.0 — WOP 0.9.6")
         self.root.geometry("1280x860")
         self.root.minsize(1080, 720)
         style = ttk.Style()
@@ -119,25 +113,39 @@ class App:
 
         top = ttk.Frame(self.root, padding=(8, 6))
         top.pack(fill="x")
-        ttk.Label(top, text="游戏根目录:").pack(side="left")
-        self.game_var = tk.StringVar(value=str(self.game_root))
-        ttk.Entry(top, textvariable=self.game_var, width=58).pack(side="left", padx=(4, 4))
-        ttk.Button(top, text="浏览...", command=self.browse_game).pack(side="left")
-        ttk.Button(top, text="加载/刷新", command=self.initial_load).pack(side="left", padx=4)
+        row1 = ttk.Frame(top)
+        row1.pack(fill="x")
+        ttk.Label(row1, text="游戏根目录:").pack(side="left")
+        self.game_var = tk.StringVar(value=self._configured_game)
+        ttk.Entry(row1, textvariable=self.game_var, width=64).pack(side="left", padx=(4, 4), fill="x", expand=True)
+        ttk.Button(row1, text="浏览...", command=self.browse_game).pack(side="left")
         self.status_var = tk.StringVar(value="未加载")
-        ttk.Label(top, textvariable=self.status_var, foreground="#555").pack(side="left", padx=10)
+        ttk.Label(row1, textvariable=self.status_var, foreground="#555").pack(side="left", padx=10)
+        row2 = ttk.Frame(top)
+        row2.pack(fill="x", pady=(4, 0))
+        ttk.Label(row2, text="PatchLoader 目录:").pack(side="left")
+        self.patchloader_var = tk.StringVar(value=self._configured_wop)
+        ttk.Entry(row2, textvariable=self.patchloader_var, width=64).pack(side="left", padx=(4, 4), fill="x", expand=True)
+        ttk.Button(row2, text="浏览...", command=self.browse_patchloader).pack(side="left")
+        ttk.Button(row2, text="加载/刷新", command=self.initial_load).pack(side="left", padx=4)
 
         self.tabs = ttk.Notebook(self.root)
         self.tabs.pack(fill="both", expand=True, padx=8, pady=(0, 4))
         self.guide_tab = ttk.Frame(self.tabs)
         self.mount_tab = ttk.Frame(self.tabs)
         self.loadout_tab = ttk.Frame(self.tabs)
+        self.env_tab = ttk.Frame(self.tabs)
+        self.queue_tab = ttk.Frame(self.tabs)
         self.tabs.add(self.guide_tab, text="  开始 / 使用说明  ")
         self.tabs.add(self.mount_tab, text="  ① 武器挂载库  ")
         self.tabs.add(self.loadout_tab, text="  ② 挂载方案  ")
+        self.tabs.add(self.env_tab, text="  ③ 补丁 / 后端  ")
+        self.tabs.add(self.queue_tab, text="  ④ 待部署队列  ")
         self._build_guide_tab()
         self._build_mount_tab()
         self._build_loadout_tab()
+        self._build_env_tab()
+        self._build_queue_tab()
 
         bottom = ttk.Frame(self.root, padding=(8, 0, 8, 6))
         bottom.pack(fill="x")
@@ -153,10 +161,10 @@ class App:
     def _build_guide_tab(self):
         outer = ttk.Frame(self.guide_tab, padding=16)
         outer.pack(fill="both", expand=True)
-        ttk.Label(outer, text="先看这里：这个工具分两步用", font=("Segoe UI", 16, "bold")).pack(anchor="w")
-        ttk.Label(outer, text="① 武器挂载库：创建/修改一个武器（例如把 KB1 30kt 改成 O27 35kt），并把它绑定到多个机型的多个槽位。\n"
-                              "② 挂载方案：给某架飞机配一套多挂点装载（可以选用①里保存的本地武器），保存后生成/安装。\n"
-                              "两块是独立的：你可以只创建武器挂载并“仅部署到自定义挂载”，不必创建挂载方案。",
+        ttk.Label(outer, text="先看这里：选好两个目录，再按需要放进待部署队列", font=("Segoe UI", 16, "bold")).pack(anchor="w")
+        ttk.Label(outer, text="顶部先选：游戏根目录（含 client/、data/）和 PatchLoader 目录（含 wop_patch.py / baselines）。工具不再假设它们的位置。\n"
+                              "① 武器挂载库：创建/修改武器（如 KB1 30kt → O27 35kt）并绑定多机型/多槽位；② 挂载方案：给一架飞机配多挂点。\n"
+                              "③ 补丁 / 后端：检测 WOP 补丁顺序与后端文件状态，维护基础补丁集和后端 payload；④ 待部署队列：选择最终生效的挂载/方案，一次生成一套合并补丁。",
                   wraplength=1180, justify="left", foreground="#333").pack(anchor="w", pady=(6, 8))
         txt_frame = ttk.Frame(outer)
         txt_frame.pack(fill="both", expand=True)
@@ -195,20 +203,36 @@ class App:
 7. 退出游戏后，点“生成并安装”；工具会创建标准装载行 + 自定义挂载 + entitlement，并自动备份。
 
 【路径 C：F-15EX / 新格式机型】
-- F-15EX 是游戏里的新文本格式机型；本工具 v1.2.0 已支持分析、生成自定义挂载和标准装载补丁。
+- F-15EX 是游戏里的新文本格式机型；本工具已支持分析、生成自定义挂载和标准装载补丁。
 - F-15EX 原生已有 GBU-53（us_gbu_53 / bru_61_bomb_pylon_gbu_53_x4 等）；要做新变体或新组合时，在武器挂载库选 GBU-53 容器，绑定到 F-15EX 槽 6/8/10 等。
 - 跨类别极端组合（例如二战机挂 AIM-9）：trigger 取武器模板，节点/发射器借用目标槽位 donor；可能在预览里看到警告，必要时在“高级配置”手动改 emitter/ShowNodes。游戏内发射/投放需要实机验证。
 
+【③ 补丁 / 后端】
+1. 顶部选择游戏根目录和 PatchLoader 目录（两者可以不在同一位置，位置由你手动指定；工具不会写死路径）。
+2. “刷新状态”会显示：WOP GUI/ACES/game 一致性、基础补丁顺序、工具补丁、基线、后端文件（backend、任务包装、Mod）正常/缺失/修改。
+3. “捕获队列基线”要求当前没有工具补丁，且 GUI/ACES 与 WOP lastOutput 一致；在干净状态（基础补丁）捕获后，队列补丁都从这份基线生成。
+4. “恢复基础补丁集”会用工具内 payload 的 8 GUI + 2 ACES + 1 game 基础补丁恢复启用列表并重建；会移除工具队列补丁，entitlement 恢复为基线（如已捕获）。
+5. “安装/修复后端”会把工具 payload 的 backend、data/missions 包装、Mod 文件复制到游戏；Mod/config.json 会合并保留其他 mod 项；entitlement 由队列管理，后端更新不会覆盖它。修改 Mod 后通常需要重新应用队列。
+
+【④ 待部署队列（推荐的新方式）】
+1. 先在①保存武器挂载、在②保存挂载方案。
+2. 打开“④ 待部署队列”：左边选中要生效的挂载/方案（可多选）→“加入队列”；右边调整顺序/移除。队列保存的是“最终生效集合”，不是叠加层。
+3. 点“生成合并补丁（不安装）”可先验证；生成一套 GUI+ACES 合并补丁到工具目录 output\\，不写游戏。
+4. 退出游戏后点“应用队列（重建 ACES）”：工具从基线重新生成单一 GUI 补丁 + 单一 ACES 补丁 + entitlement，移除旧工具补丁，再同步一次（ACES 官方重建约 1~2 分钟）。
+5. 以后想只保留 B、去掉 A：在队列里移除 A，再点“应用队列”即可；B 会重新生成。不要用 WOP 单独禁用 A 而保留 B（B 可能依赖 A 的 preimage）。
+6. 在 WOP 里不要手动混用工具合并补丁和旧工具单补丁；工具会管理自己的固定补丁 ID。
+
 【安装 / 回滚 / 缓存】
-- 生成补丁只读游戏；真正写入必须点“生成并安装”或“生成并安装（仅自定义挂载）”。
-- 安装前必须完全退出游戏（aces.exe 关闭）；工具会自动备份到 nuclear-escalation-mode\\backups\\nuke-tool-*，失败会自动恢复，也可点“回滚最近备份”。
+- 生成补丁只读游戏；真正写入必须点“生成并安装”、队列“应用队列”、或环境页的后端/基础补丁操作。
+- 安装前必须完全退出游戏（aces.exe 关闭）；工具会自动备份到 PatchLoader 父目录\\nuclear-loadout-tool\\backups\\nuke-tool-*，失败会自动恢复，也可点“回滚最近备份”。
 - 安装后必须重启游戏；新武器出现在“编辑挂载”/标准挂载里。
 - 缓存位于工具目录 cache\\loadout-cache.sqlite；发布包已预热；安装/回滚后会自动失效并重建。底部“缓存信息/清理缓存/预建模板缓存”可查看或重建。
 
 【最短对照表】
 - 改一个武器的数据（当量等）并让多架飞机都能挂 → ① 武器挂载库 → 保存 → 生成并安装（仅自定义挂载）。
 - 给一架飞机配 AIM-9 + B28 + 副油箱等多挂点 → ② 挂载方案 → 添加挂点 → 保存 → 生成并安装。
-- 只是看/试，不确定 → 先点“生成补丁”不安装，输出在 nuke-thunder-planes\\tool-output\\。
+- 只是看/试，不确定 → 先在队列点“生成合并补丁（不安装）”，输出在工具目录 output\\。
+- 要检测/维护补丁或后端 → ③ 补丁 / 后端。
 """
         guide.insert("1.0", text)
         guide.config(state="disabled")
@@ -216,6 +240,8 @@ class App:
         btns.pack(fill="x", pady=(10, 0))
         ttk.Button(btns, text="① 去武器挂载库", command=lambda: self.tabs.select(self.mount_tab)).pack(side="left")
         ttk.Button(btns, text="② 去挂载方案", command=lambda: self.tabs.select(self.loadout_tab)).pack(side="left", padx=6)
+        ttk.Button(btns, text="③ 补丁 / 后端", command=lambda: self.tabs.select(self.env_tab)).pack(side="left", padx=6)
+        ttk.Button(btns, text="④ 待部署队列", command=lambda: self.tabs.select(self.queue_tab)).pack(side="left", padx=6)
         ttk.Button(btns, text="打开工具说明", command=self.open_readme).pack(side="left", padx=6)
         ttk.Button(btns, text="回滚最近备份", command=self.do_rollback).pack(side="left", padx=6)
         ttk.Label(btns, text="安装/回滚前请先退出游戏", foreground="#a33").pack(side="right")
@@ -414,6 +440,347 @@ class App:
         self.preview.pack(fill="both", expand=True)
         self.log_text = tk.Text(logf, wrap="word", height=16, state="disabled", font=("Consolas", 9))
         self.log_text.pack(fill="both", expand=True)
+
+    # ---------------- environment / patch / backend tab ----------------
+    def _build_env_tab(self):
+        outer = ttk.Frame(self.env_tab, padding=8)
+        outer.pack(fill="both", expand=True)
+        ttk.Label(
+            outer,
+            text="环境状态：检测 WOP 补丁顺序/哈希一致性、工具基线与后端文件；可在这里恢复基础补丁集或安装/修复后端。",
+            foreground="#1a4a7a", wraplength=1220, justify="left",
+        ).pack(anchor="w")
+        btns = ttk.Frame(outer)
+        btns.pack(fill="x", pady=(6, 4))
+        ttk.Button(btns, text="刷新状态", command=self.refresh_env).pack(side="left")
+        ttk.Button(btns, text="捕获队列基线", command=self.env_capture_base).pack(side="left", padx=4)
+        ttk.Button(btns, text="恢复基础补丁集", command=self.env_restore_base_patches).pack(side="left", padx=4)
+        ttk.Button(btns, text="安装/修复后端", command=self.env_apply_backend).pack(side="left", padx=4)
+        ttk.Button(btns, text="回滚最近备份", command=self.do_rollback).pack(side="left", padx=4)
+        ttk.Label(btns, text="注意：恢复基础补丁集和空队列应用会移除工具队列内容", foreground="#a33").pack(side="right")
+
+        self.env_text = tk.Text(outer, wrap="word", height=9, font=("Consolas", 9), background="#f7f9fc", relief="flat")
+        self.env_text.pack(fill="x", pady=(0, 6))
+
+        pf = ttk.LabelFrame(outer, text="WOP 补丁状态", padding=4)
+        pf.pack(fill="both", expand=True, pady=(0, 6))
+        cols = ("archive", "id", "version", "kind", "status")
+        self.env_patch_tree = ttk.Treeview(pf, columns=cols, show="headings", height=7)
+        for c, t, w in (("archive", "归档", 60), ("id", "ID", 330), ("version", "版本", 80),
+                        ("kind", "类型", 110), ("status", "状态", 300)):
+            self.env_patch_tree.heading(c, text=t)
+            self.env_patch_tree.column(c, width=w, anchor="w")
+        pscroll = ttk.Scrollbar(pf, orient="vertical", command=self.env_patch_tree.yview)
+        self.env_patch_tree.configure(yscrollcommand=pscroll.set)
+        self.env_patch_tree.pack(side="left", fill="both", expand=True)
+        pscroll.pack(side="right", fill="y")
+
+        bf = ttk.LabelFrame(outer, text="后端 / 任务包装 / Mod 状态", padding=4)
+        bf.pack(fill="both", expand=True)
+        bcols = ("group", "target", "status", "detail")
+        self.env_backend_tree = ttk.Treeview(bf, columns=bcols, show="headings", height=7)
+        for c, t, w in (("group", "组", 90), ("target", "目标文件", 360),
+                        ("status", "状态", 100), ("detail", "说明", 400)):
+            self.env_backend_tree.heading(c, text=t)
+            self.env_backend_tree.column(c, width=w, anchor="w")
+        bscroll = ttk.Scrollbar(bf, orient="vertical", command=self.env_backend_tree.yview)
+        self.env_backend_tree.configure(yscrollcommand=bscroll.set)
+        self.env_backend_tree.pack(side="left", fill="both", expand=True)
+        bscroll.pack(side="right", fill="y")
+        ttk.Label(
+            outer,
+            text="后端/任务包装/Mod 来自工具 payload；entitlement 由队列生成，不由后端更新覆盖。修改 Mod/config 后通常需要重新应用队列（ACES 重建）。",
+            foreground="#555", wraplength=1220, justify="left",
+        ).pack(anchor="w", pady=(4, 0))
+        self.env_data = None
+
+    def refresh_env(self, show_errors=True):
+        r = self.core("env-status")
+        if not r.get("ok"):
+            if show_errors:
+                messagebox.showerror("环境状态", r.get("error", "未知错误"))
+            self.log("环境状态失败: " + str(r.get("error")))
+            return
+        self.env_data = r
+        q = r.get("queue") or {}
+        b = r.get("backend") or {}
+        p = r.get("patches") or {}
+        lines = [
+            f"客户端: {r.get('clientVersion')}    payload: {r.get('payloadVersion')}   游戏运行中: {r.get('gameRunning')}",
+            f"游戏根目录: {r.get('gameRoot')}",
+            f"PatchLoader: {r.get('patchLoaderDir')}",
+            f"基线: 已捕获={q.get('baseCaptured')} 有效={q.get('baseValid')}  {q.get('baseError') or ''}",
+            f"队列: {len(q.get('items') or [])} 项  已启用工具内容={q.get('active')}  待应用={q.get('dirty')}",
+            f"后端: 正常={b.get('counts', {}).get('ok', 0)} 缺失={b.get('counts', {}).get('missing', 0)} 已修改={b.get('counts', {}).get('modified', 0)}；entitlement 归队列管理",
+            "WOP 一致性: " + " ".join(
+                f"{a}={'OK' if v.get('consistent') else '不一致'}" for a, v in (r.get("wopConsistency") or {}).items()
+            ),
+            "补丁问题: " + ("；".join(p.get("issues") or []) or "无"),
+        ]
+        self.env_text.config(state="normal")
+        self.env_text.delete("1.0", "end")
+        self.env_text.insert("1.0", "\n".join(lines))
+        self.env_text.config(state="disabled")
+        for item in self.env_patch_tree.get_children():
+            self.env_patch_tree.delete(item)
+        expected = p.get("rows") or []
+        expected_ids = {(x.get("archive"), x.get("id")) for x in expected}
+        for x in expected:
+            status = []
+            status.append("已启用" if x.get("enabled") else "未启用")
+            status.append("文件OK" if x.get("fileOK") else "文件缺失/哈希不符")
+            self.env_patch_tree.insert("", "end", values=(
+                x.get("archive"), x.get("id"), x.get("version"), "基础补丁", " / ".join(status)))
+        for archive, rows in (p.get("enabled") or {}).items():
+            for i, x in enumerate(rows):
+                if (archive, x.get("id")) in expected_ids:
+                    continue
+                kind = "工具补丁" if x.get("tool") else "额外补丁"
+                status = "已启用" + (" / 文件OK" if x.get("fileExists") else " / 文件缺失")
+                self.env_patch_tree.insert("", "end", values=(
+                    archive, x.get("id"), x.get("version"), kind, status))
+        for item in self.env_backend_tree.get_children():
+            self.env_backend_tree.delete(item)
+        for x in b.get("files") or []:
+            self.env_backend_tree.insert("", "end", values=(
+                x.get("group"), x.get("target"), x.get("status"), x.get("detail") or ""))
+        self.log(
+            f"环境: 队列 {len(q.get('items') or [])} 项；补丁问题 {len(p.get('issues') or [])} 条；"
+            f"后端 正常 {b.get('counts', {}).get('ok', 0)} / 缺失 {b.get('counts', {}).get('missing', 0)} / "
+            f"修改 {b.get('counts', {}).get('modified', 0)}"
+        )
+
+    def env_capture_base(self):
+        if not messagebox.askyesno(
+            "捕获队列基线",
+            "基线必须在不含工具补丁、且当前 GUI/ACES 与 WOP lastOutput 一致时捕获。\n"
+            "当前已安装的基础补丁会成为队列的底稿。继续？",
+        ):
+            return
+        r = self.core("queue-capture-base")
+        if not r.get("ok"):
+            messagebox.showerror("捕获失败", str(r.get("error")))
+            return
+        self.log("已捕获队列基线: " + str(r.get("baseDir")))
+        self.refresh_env()
+        self.refresh_queue_tab()
+        messagebox.showinfo("完成", "已捕获队列基线。")
+
+    def env_restore_base_patches(self):
+        if not messagebox.askyesno(
+            "恢复基础补丁集",
+            "将使用工具 payload 中的基础补丁替换当前 WOP GUI/ACES/game 启用列表，"
+            "并重建归档；这会移除工具队列补丁，entitlement 恢复为捕获基线（如存在）。\n\n"
+            "安装前必须完全退出游戏。继续？",
+        ):
+            return
+        r = self.core("patch-restore-base", payload={})
+        if not r.get("ok"):
+            messagebox.showerror("恢复失败", str(r.get("error")))
+            return
+        self.log("基础补丁集已恢复，备份: " + str(r.get("backup")))
+        self.refresh_env()
+        self.refresh_queue_tab()
+        messagebox.showinfo("完成", "基础补丁集已恢复。\n备份: " + str(r.get("backup")))
+
+    def env_apply_backend(self):
+        if not messagebox.askyesno(
+            "安装/修复后端",
+            "将用工具内置 payload 覆盖/修复 backend、data/missions 任务包装和 Mod 文件；"
+            "Mod/config.json 会合并（保留其他 mod 项）。entitlement 不会被覆盖。\n"
+            "修改 Mod 文件后通常需要重新应用队列以重建 ACES。\n\n继续？",
+        ):
+            return
+        r = self.core("backend-apply", payload={})
+        if not r.get("ok"):
+            messagebox.showerror("后端安装失败", str(r.get("error")))
+            return
+        self.log("后端已更新: " + ", ".join(r.get("changed") or []))
+        self.refresh_env()
+        msg = "后端文件已写入/修复。"
+        if r.get("needsAcesSync"):
+            msg += "\n\n检测到 Mod 文件变更；如果队列已启用，请重新应用队列/重建 ACES。"
+        messagebox.showinfo("完成", msg + "\n备份: " + str(r.get("backup")))
+
+    # ---------------- deployment queue tab ----------------
+    def _build_queue_tab(self):
+        outer = ttk.Frame(self.queue_tab, padding=8)
+        outer.pack(fill="both", expand=True)
+        ttk.Label(
+            outer,
+            text="待部署队列：勾选/加入最终要生效的武器挂载和挂载方案；每次修改组成，应用时会从基线重新生成一套 GUI+ACES 合并补丁。",
+            foreground="#1a4a7a", wraplength=1220, justify="left",
+        ).pack(anchor="w")
+        self.queue_status_var = tk.StringVar(value="未加载")
+        ttk.Label(outer, textvariable=self.queue_status_var, foreground="#333").pack(anchor="w", pady=(4, 4))
+        body = ttk.Panedwindow(outer, orient="horizontal")
+        body.pack(fill="both", expand=True)
+        left = ttk.LabelFrame(body, text="可加入的武器挂载 / 挂载方案", padding=4)
+        body.add(left, weight=1)
+        self.queue_avail_tree = ttk.Treeview(left, columns=("kind", "id", "name"), show="headings",
+                                             selectmode="extended", height=16)
+        for c, t, w in (("kind", "类型", 70), ("id", "ID", 200), ("name", "名称", 320)):
+            self.queue_avail_tree.heading(c, text=t)
+            self.queue_avail_tree.column(c, width=w, anchor="w")
+        self.queue_avail_tree.pack(fill="both", expand=True)
+        ttk.Button(left, text="加入队列 →", command=self.queue_add_selected).pack(pady=4)
+
+        right = ttk.LabelFrame(body, text="待部署队列（最终生效集合）", padding=4)
+        body.add(right, weight=1)
+        self.queue_tree = ttk.Treeview(right, columns=("order", "kind", "id", "name"), show="headings",
+                                       selectmode="extended", height=16)
+        for c, t, w in (("order", "#", 35), ("kind", "类型", 70), ("id", "ID", 200), ("name", "名称", 320)):
+            self.queue_tree.heading(c, text=t)
+            self.queue_tree.column(c, width=w, anchor="w")
+        self.queue_tree.pack(fill="both", expand=True)
+        qbtns = ttk.Frame(right)
+        qbtns.pack(fill="x", pady=(4, 0))
+        ttk.Button(qbtns, text="上移", command=lambda: self.queue_move(-1)).pack(side="left")
+        ttk.Button(qbtns, text="下移", command=lambda: self.queue_move(1)).pack(side="left", padx=4)
+        ttk.Button(qbtns, text="移除", command=self.queue_remove_selected).pack(side="left")
+        ttk.Button(qbtns, text="清空", command=self.queue_clear).pack(side="left", padx=4)
+
+        actions = ttk.Frame(outer)
+        actions.pack(fill="x", pady=(6, 0))
+        ttk.Button(actions, text="捕获基线", command=self.env_capture_base).pack(side="left")
+        ttk.Button(actions, text="生成合并补丁（不安装）", command=self.queue_build_click).pack(side="left", padx=4)
+        ttk.Button(actions, text="应用队列（重建 ACES，约 1~2 分钟）", command=self.queue_apply_click).pack(side="left", padx=4)
+        ttk.Button(actions, text="回滚最近备份", command=self.do_rollback).pack(side="left", padx=4)
+        ttk.Label(actions, text="修改组成后只保存选择，不会自动重建；点“应用队列”才重新生成并安装。",
+                  foreground="#a33").pack(side="right")
+        self.queue_items = []
+        self.queue_available = []
+
+    def refresh_queue_tab(self):
+        r = self.core("queue-get")
+        if not r.get("ok"):
+            self.queue_status_var.set("队列读取失败: " + str(r.get("error")))
+            return
+        self.queue_items = r.get("items") or []
+        st = r.get("status") or {}
+        status = (
+            f"基线: {'有效' if st.get('baseValid') else ('未捕获' if not st.get('baseCaptured') else '失效')}   "
+            f"已启用工具内容: {'是' if st.get('active') else '否'}   "
+            f"待应用: {'是' if st.get('dirty') else '否'}   队列 {len(self.queue_items)} 项"
+        )
+        if st.get("baseError"):
+            status += "   " + str(st["baseError"])
+        self.queue_status_var.set(status)
+        mounts = (self.core("weapon-mount-list") or {}).get("mounts") or []
+        loadouts = (self.core("loadout-list") or {}).get("loadouts") or []
+        self.queue_available = (
+            [{"kind": "mount", "id": m.get("id"), "name": m.get("name", "")} for m in mounts]
+            + [{"kind": "loadout", "id": l.get("id"), "name": f"{l.get('name','')} [{l.get('unit','')}]" } for l in loadouts]
+        )
+        for i in self.queue_avail_tree.get_children():
+            self.queue_avail_tree.delete(i)
+        for idx, x in enumerate(self.queue_available):
+            self.queue_avail_tree.insert("", "end", iid=f"avail-{idx}",
+                                         values=("挂载" if x["kind"] == "mount" else "方案", x["id"], x["name"]))
+        mount_names = {m.get("id"): m.get("name", "") for m in mounts}
+        loadout_names = {l.get("id"): l.get("name", "") for l in loadouts}
+        for i in self.queue_tree.get_children():
+            self.queue_tree.delete(i)
+        for idx, x in enumerate(self.queue_items):
+            name = (mount_names if x.get("kind") == "mount" else loadout_names).get(x.get("id"), "")
+            self.queue_tree.insert("", "end", iid=f"queue-{idx}", values=(
+                idx + 1, "挂载" if x.get("kind") == "mount" else "方案", x.get("id"), name))
+
+    def _queue_commit(self):
+        r = self.core("queue-save", payload={"items": self.queue_items})
+        if not r.get("ok"):
+            messagebox.showerror("队列保存失败", str(r.get("error")))
+            return False
+        self.queue_items = r.get("items") or []
+        self.refresh_queue_tab()
+        return True
+
+    def queue_add_selected(self):
+        for iid in self.queue_avail_tree.selection():
+            try:
+                idx = int(str(iid).split("-")[-1])
+            except Exception:
+                continue
+            if idx < 0 or idx >= len(self.queue_available):
+                continue
+            x = self.queue_available[idx]
+            if not any(it.get("kind") == x["kind"] and it.get("id") == x["id"] for it in self.queue_items):
+                self.queue_items.append({"kind": x["kind"], "id": x["id"]})
+        self._queue_commit()
+
+    def queue_remove_selected(self):
+        sel = sorted([int(str(i).split("-")[-1]) for i in self.queue_tree.selection()], reverse=True)
+        for idx in sel:
+            if 0 <= idx < len(self.queue_items):
+                del self.queue_items[idx]
+        self._queue_commit()
+
+    def queue_move(self, delta):
+        sel = [int(str(i).split("-")[-1]) for i in self.queue_tree.selection()]
+        if len(sel) != 1:
+            return
+        idx = sel[0]
+        new = idx + delta
+        if new < 0 or new >= len(self.queue_items):
+            return
+        self.queue_items[idx], self.queue_items[new] = self.queue_items[new], self.queue_items[idx]
+        self._queue_commit()
+        self.queue_tree.selection_set(f"queue-{new}")
+
+    def queue_clear(self):
+        if not self.queue_items:
+            return
+        if not messagebox.askyesno("清空队列", "清空待部署队列？（只改队列选择，不会立即卸载已生效内容）"):
+            return
+        self.queue_items = []
+        self._queue_commit()
+
+    def queue_build_click(self):
+        if not self._queue_commit():
+            return
+        self.busy("正在从基线生成合并补丁（不安装）...")
+        try:
+            r = self.core("queue-build", payload={})
+            if not r.get("ok"):
+                messagebox.showerror("生成失败", str(r.get("error")))
+                self.log("队列生成失败: " + str(r.get("error")))
+                return
+            self.last_out = r.get("outDir", "")
+            self.log(f"队列合并补丁已生成（未安装）: {self.last_out}")
+            for w in r.get("warnings") or []:
+                self.log("警告: " + str(w))
+            if r.get("empty"):
+                messagebox.showinfo("完成", "队列为空；已生成空的基线清单/entitlement，不会安装。\n\n" + str(self.last_out))
+            else:
+                messagebox.showinfo("完成", "已生成 GUI/ACES 合并补丁（未安装）。\n\n" + str(self.last_out))
+        finally:
+            self.idle()
+
+    def queue_apply_click(self):
+        if not self._queue_commit():
+            return
+        if not messagebox.askyesno(
+            "应用队列",
+            "将从基线重新生成 GUI/ACES 合并补丁，并重建 ACES（约 1~2 分钟）。\n"
+            "会移除旧工具补丁（旧层），只保留当前队列。\n\n安装前必须完全退出游戏。继续？",
+        ):
+            return
+        self.busy("正在应用待部署队列（ACES 官方重建约需 1~2 分钟）...")
+        try:
+            r = self.core("queue-apply", payload={})
+            if not r.get("ok"):
+                messagebox.showerror("应用失败", str(r.get("error")))
+                self.log("队列应用失败: " + str(r.get("error")))
+                return
+            self.last_out = r.get("outDir", "")
+            ins = r.get("install") or {}
+            self.log(f"队列已应用，备份: {ins.get('backup')}")
+            self.log(f"目标哈希: {r.get('targetHashes')}")
+            self.refresh_env()
+            self.refresh_queue_tab()
+            messagebox.showinfo("安装完成", "当前队列已应用并重建归档。\n请完全重启游戏后测试。\n\n备份: " + str(ins.get("backup")))
+        finally:
+            self.idle()
 
     # ---------------- library / weapon mounts ----------------
     def refresh_library_mounts(self):
@@ -845,17 +1212,23 @@ class App:
 
     def _core_game(self, game, command, payload=None, extra=None):
         game = Path(game)
+        patchloader = self.patchloader_var.get().strip()
         core = CORE_PATH
         if not core.exists():
             return {"ok": False, "error": f"缺少核心脚本: {core}"}
+        if not str(game) or str(game) in (".", ""):
+            return {"ok": False, "error": "尚未选择游戏根目录"}
+        if not patchloader:
+            return {"ok": False, "error": "尚未选择 PatchLoader 目录"}
         py = game / "runtime" / "python" / "python.exe"
         if not py.exists():
             return {"ok": False, "error": f"缺少游戏运行时 Python: {py}"}
-        args = [str(py), "-X", "utf8", str(core), "--game-root", str(game), command] + (extra or [])
+        args = [str(py), "-X", "utf8", str(core), "--game-root", str(game),
+                "--patchloader-dir", patchloader, command] + (extra or [])
         try:
             p = subprocess.run(args, input=json.dumps(payload, ensure_ascii=False) if payload is not None else None,
                                capture_output=True, text=True, encoding="utf-8", errors="replace",
-                               timeout=300, creationflags=CREATE_NO_WINDOW)
+                               timeout=900, creationflags=CREATE_NO_WINDOW)
         except Exception as e:
             return {"ok": False, "error": f"调用核心失败: {e}"}
         out = (p.stdout or "").strip()
@@ -909,10 +1282,23 @@ class App:
     # ---------------- lifecycle ----------------
     def initial_load(self):
         game = self.game_var.get().strip()
+        patchloader = self.patchloader_var.get().strip()
         if not game:
+            messagebox.showwarning("需要目录", "请先选择游戏根目录（包含 client/ 和 data/）。")
+            return
+        if not Path(game).is_dir():
+            messagebox.showwarning("目录无效", "游戏根目录不存在：" + game)
+            return
+        if not patchloader or not Path(patchloader).is_dir():
+            messagebox.showwarning("需要目录", "请先选择 PatchLoader 目录（包含 wop_patch.py）。")
+            return
+        if not (Path(patchloader) / "wop_patch.py").is_file():
+            messagebox.showwarning("目录无效", "该目录不是 WOP-PatchLoader（缺少 wop_patch.py）：\n" + patchloader)
             return
         self.game_root = Path(game)
+        self.patchloader_root = Path(patchloader)
         self.cfg["gameRoot"] = game
+        self.cfg["patchloaderDir"] = patchloader
         save_config(self.cfg)
         self.busy("正在读取机型列表...")
         try:
@@ -922,7 +1308,7 @@ class App:
                 messagebox.showerror("加载失败", r.get("error", "未知错误"))
                 return
             self.targets = r["targets"]
-            self.log(f"机型 {len(self.targets)} 个，游戏根: {game}")
+            self.log(f"机型 {len(self.targets)} 个，游戏根: {game}；PatchLoader: {patchloader}")
             self.refresh_target_list()
             try:
                 self.mount_tab_refresh()
@@ -935,27 +1321,57 @@ class App:
                 self.log(f"缓存: {c.get('path')}  模板 {c.get('templates', 0)}  模型 {c.get('models', 0)}  扫描游标 {c.get('scanCursor', 0)}{' (完成)' if c.get('templatesComplete') else ''}")
             else:
                 self.set_status("已加载")
+            try:
+                self.refresh_env(show_errors=False)
+            except Exception as e:
+                self.log("环境状态刷新失败: " + str(e))
+            try:
+                self.refresh_queue_tab()
+            except Exception as e:
+                self.log("队列刷新失败: " + str(e))
         finally:
             self.idle()
 
     def do_check(self):
         r = self.core("status")
+        cache = r.get("cache") or {}
+        safe = {
+            "ok": r.get("ok"),
+            "gameRunning": r.get("gameRunning"),
+            "guiSHA256": r.get("guiSHA256"),
+            "acesSHA256": r.get("acesSHA256"),
+            "baseAcesSHA256": r.get("baseAcesSHA256"),
+            "entitlementSHA256": r.get("entitlementSHA256"),
+            "wopStateExists": r.get("wopStateExists"),
+            "cache": {k: cache.get(k) for k in ("templates", "models", "templatesComplete", "schema")},
+        }
         p = TOOL_DIR / "tool-check.txt"
-        p.write_text(json.dumps({"toolDir": str(TOOL_DIR), "gameRoot": str(self.game_root), "status": r,
-                                 "core": str(CORE_PATH), "coreExists": CORE_PATH.exists()}, ensure_ascii=False, indent=2),
+        p.write_text(json.dumps({
+            "toolDirRelative": ".",
+            "gameRootSelected": bool(self.game_var.get().strip()),
+            "patchloaderSelected": bool(self.patchloader_var.get().strip()),
+            "status": safe, "coreExists": CORE_PATH.exists(),
+        }, ensure_ascii=False, indent=2),
                      encoding="utf-8")
         self.root.destroy()
 
     def on_close(self):
         self.cfg["gameRoot"] = self.game_var.get().strip()
+        self.cfg["patchloaderDir"] = self.patchloader_var.get().strip()
         save_config(self.cfg)
         self.root.destroy()
 
     def browse_game(self):
-        p = filedialog.askdirectory(initialdir=self.game_var.get() or str(self.game_root),
+        p = filedialog.askdirectory(initialdir=self.game_var.get() or str(Path.home()),
                                     title="选择 WarThunderOffline 根目录（含 client/data）")
         if p:
             self.game_var.set(p)
+
+    def browse_patchloader(self):
+        p = filedialog.askdirectory(initialdir=self.patchloader_var.get() or str(Path.home()),
+                                    title="选择 PatchLoader 目录（含 wop_patch.py / baselines）")
+        if p:
+            self.patchloader_var.set(p)
 
     def open_readme(self):
         for p in (TOOL_DIR / "README.md", TOOL_DIR.parent / "FIX-20261215-nuclear-loadouts-f16cm-pobit-f105d-f111f.md"):
@@ -1235,10 +1651,13 @@ class App:
             self.idle()
 
     def open_out(self):
-        if not self.last_out or not Path(self.last_out).exists():
+        p = Path(self.last_out) if self.last_out else None
+        if p is not None and not p.is_absolute():
+            p = TOOL_DIR / p
+        if p is None or not p.exists():
             messagebox.showinfo("提示", "还没有生成过补丁")
             return
-        os.startfile(self.last_out)
+        os.startfile(str(p))
 
     # ---------------- cache ----------------
     def show_cache_info(self):
