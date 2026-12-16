@@ -77,7 +77,7 @@ namespace WopPatchGui
 
         private void BuildUi()
         {
-            Text = "WOP-PatchLoader 2.0 — 补丁校验与合并";
+            Text = "WOP-PatchLoader 2.1 — 补丁校验与合并";
             StartPosition = FormStartPosition.CenterScreen;
             ClientSize = new Size(940, 720);
             MinimumSize = new Size(820, 620);
@@ -98,7 +98,7 @@ namespace WopPatchGui
             Label title = new Label();
             title.AutoSize = true;
             title.Font = new Font("Microsoft YaHei UI", 13F, FontStyle.Bold);
-            title.Text = "WOP-PatchLoader 2.0 — 补丁校验与合并";
+            title.Text = "WOP-PatchLoader 2.1 — 补丁校验与合并";
             title.Margin = new Padding(0, 0, 0, 8);
             root.Controls.Add(title, 0, 0);
 
@@ -130,7 +130,7 @@ namespace WopPatchGui
             body.Controls.Add(paths, 0, 0);
 
             GroupBox patchGroup = new GroupBox();
-            patchGroup.Text = "补丁文件（.woppatch，可多选）";
+            patchGroup.Text = "补丁文件（.woppatch，可多选；同归档内上方先应用）";
             patchGroup.Dock = DockStyle.Fill;
             patchGroup.Padding = new Padding(8);
             body.Controls.Add(patchGroup, 0, 1);
@@ -186,6 +186,13 @@ namespace WopPatchGui
             _checkButton.Click += delegate { RunOperation("检查兼容性", CheckCompatibility); };
             actions.Controls.Add(_checkButton);
 
+            Button moveUpButton = MakeButton("上移", 70);
+            moveUpButton.Click += delegate { MoveSelectedPatch(-1); };
+            actions.Controls.Add(moveUpButton);
+            Button moveDownButton = MakeButton("下移", 70);
+            moveDownButton.Click += delegate { MoveSelectedPatch(1); };
+            actions.Controls.Add(moveDownButton);
+
             _mergeButton = MakeButton("仅生成文件（不安装）...", 180);
             _mergeButton.Click += delegate { RunOperation("仅生成文件", delegate { SyncSelected(false); }); };
             actions.Controls.Add(_mergeButton);
@@ -233,7 +240,7 @@ namespace WopPatchGui
             hint.AutoSize = true;
             hint.ForeColor = Color.DimGray;
             hint.Margin = new Padding(0, 0, 0, 6);
-            hint.Text = "勾选 = 启用补丁；“仅生成文件”不会改游戏；“生成并安装”会替换 client 归档并更新 client-build.json（需要管理员、游戏关闭）。";
+            hint.Text = "勾选 = 启用补丁；“上移/下移”调整同归档内的应用顺序（上方先应用）；“仅生成文件”不会改游戏；“生成并安装”会替换 client 归档并更新 client-build.json（需要管理员、游戏关闭）。";
             root.Controls.Add(hint, 0, 3);
 
             _logBox = new TextBox();
@@ -249,6 +256,8 @@ namespace WopPatchGui
 
             _toolTip.SetToolTip(_verifyButton, "只校验补丁包结构、manifest 与 payload 哈希；不读取游戏归档，不写入。");
             _toolTip.SetToolTip(_checkButton, "从各归档基线做 dry-run，检查 preimage/成员冲突/依赖；不生成文件、不安装。");
+            _toolTip.SetToolTip(moveUpButton, "把选中的补丁在列表中上移一位；同一归档内越靠上越先应用。");
+            _toolTip.SetToolTip(moveDownButton, "把选中的补丁在列表中下移一位；同一归档内越靠上越先应用。");
             _toolTip.SetToolTip(_mergeButton, "从基线重建勾选的补丁，只写到“输出归档”；不会替换 client 文件，不需要管理员。");
             _toolTip.SetToolTip(_installButton, "从基线重建并替换 client/<archive>.vromfs.bin，更新 client-build.json；需要管理员，游戏必须关闭。");
             _toolTip.SetToolTip(_setBaselineButton, "把当前“基准归档”捕获为不可变基线；已有不同基线时会提示强制替换。");
@@ -665,8 +674,8 @@ namespace WopPatchGui
             }
         }
 
-        private void RemoveSelectedPatch()
-        {
+    private void RemoveSelectedPatch()
+    {
             List<object> selected = new List<object>();
             foreach (object item in _patchList.SelectedItems)
                 selected.Add(item);
@@ -683,10 +692,39 @@ namespace WopPatchGui
                     continue;
                 }
                 _patchList.Items.Remove(item);
-            }
         }
+    }
 
-        private void ClearPatches()
+    private void MoveSelectedPatch(int delta)
+    {
+        int index = _patchList.SelectedIndex;
+        if (index < 0)
+        {
+            AppendLog("请先在补丁列表中选择一个补丁，再使用“上移/下移”。");
+            return;
+        }
+        int target = index + delta;
+        if (target < 0 || target >= _patchList.Items.Count)
+            return;
+        bool isChecked = _patchList.GetItemChecked(index);
+        object item = _patchList.Items[index];
+        bool oldLoading = _loadingPatchState;
+        _loadingPatchState = true;
+        try
+        {
+            _patchList.Items.RemoveAt(index);
+            _patchList.Items.Insert(target, item);
+            _patchList.SetItemChecked(target, isChecked);
+            _patchList.SelectedIndex = target;
+        }
+        finally
+        {
+            _loadingPatchState = oldLoading;
+        }
+        AppendLog("已调整补丁顺序: " + Path.GetFileName(Convert.ToString(item)) + " -> 第 " + (target + 1) + " 位");
+    }
+
+    private void ClearPatches()
         {
             for (int i = _patchList.Items.Count - 1; i >= 0; i--)
             {
@@ -803,9 +841,11 @@ namespace WopPatchGui
                 + "3. 检查兼容性（从基线 dry-run，不写入）\n"
                 + "4. 仅生成文件，或生成并安装\n\n"
                 + "按钮含义：\n"
-                + "• 校验补丁包：只检查 .woppatch 的结构和 payload 哈希，不读取游戏归档。\n"
-                + "• 检查兼容性：从每个归档自己的基线检查 preimage/冲突/依赖，不生成文件。\n"
-                + "• 仅生成文件（不安装）：从基线重建勾选的补丁，只写到“输出归档”；client 文件完全不变，不需要管理员。\n"
+            + "• 校验补丁包：只检查 .woppatch 的结构和 payload 哈希，不读取游戏归档。\n"
+            + "• 检查兼容性：从每个归档自己的基线检查 preimage/冲突/依赖，不生成文件。\n"
+            + "• 上移 / 下移：调整补丁在列表中的顺序；同一归档内越靠上越先应用。\n"
+            + "  例如步兵 GUI 补丁必须排在依赖它的核战 GUI 合集前面。顺序会在生成/安装时保存。\n"
+            + "• 仅生成文件（不安装）：从基线重建勾选的补丁，只写到“输出归档”；client 文件完全不变，不需要管理员。\n"
                 + "• 生成并安装到游戏：先重建，再备份并替换 client/<archive>.vromfs.bin，同时更新 client-build.json；需要管理员，游戏必须关闭。\n"
                 + "• 设为基线：把“基准归档”当前文件保存为不可变基线；已有不同基线会询问是否强制替换。\n"
                 + "• 使用基线：把“基准归档”输入框切换到已保存的基线文件。\n"

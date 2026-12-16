@@ -30,6 +30,7 @@ try {
     Copy-Item -LiteralPath $output -Destination $target -Force
     $info = [ordered]@{
         project = 'WOP-PatchLoader'
+        version = '2.1.0'
         builtUTC = (Get-Date).ToUniversalTime().ToString('o')
         exe = 'WOP-PatchLoader.exe'
         exeBytes = (Get-Item -LiteralPath $target).Length

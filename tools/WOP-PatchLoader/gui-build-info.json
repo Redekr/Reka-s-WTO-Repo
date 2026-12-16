@@ -1,0 +1,9 @@
+﻿{
+    "project":  "WOP-PatchLoader",
+    "version":  "2.1.0",
+    "builtUTC":  "2026-12-16T04:59:15.8976605Z",
+    "exe":  "WOP-PatchLoader.exe",
+    "exeBytes":  40960,
+    "exeSHA256":  "8c29c1c0961b054f524d91e6ca1a1c64fabf6aff59a45c6bdb3ac9cb6650560e",
+    "notes":  "Requires administrator (UAC); WinForms front-end for wop_patch.py; requires project runtime and wop_patch.py"
+}
