@@ -1,0 +1,62 @@
+{
+  "patchFile": "nuclear-escalation-mode-gui-1.1.0.woppatch",
+  "patchSHA256": "f1fb0fffe09c115c52439c1c778ff6ae158d5dc5bbd192ea836f8e4de18e78df",
+  "baseArchiveSHA256": "7f15c1aa6110962b133de9fe4c28b7ef7ec6bcce5099f81c0bea413a9e8696d8",
+  "targetArchiveSHA256": "6b0cbbcdfb9ab553c7e8214c28d08fe1a5d46afd5a70b74db800af7db5f5991e",
+  "baseRequires": [
+    "wop-infantry-fix-gui-1.5.18-B"
+  ],
+  "kept": [
+    "nuclear-mod-card-images",
+    "nuclear-escalation-offline",
+    "nuclear-escalation-respawn-gui",
+    "nuclear-ai-respawn-gui"
+  ],
+  "removed": [
+    "a6e-b61-standard-loadout",
+    "f16a-b61-loadouts-gui",
+    "nuclear-loadouts-f16cm-f105d-f111f-gui"
+  ],
+  "changed": [
+    "scripts/mainmenu/instantactionhandler.nut",
+    "scripts/mainmenu/secondgamemodespanel.nut",
+    "scripts/offline/aidirector.nut",
+    "scripts/offline/battle.nut",
+    "scripts/offline/combat.nut",
+    "scripts/offline/modifications.nut",
+    "scripts/offline/modregistry.nut",
+    "scripts/offline/profile.nut",
+    "scripts/offline/worldbuilder.nut"
+  ],
+  "package": "nuclear-mode-only-20261217",
+  "modeGuiPatch": "nuclear-escalation-mode-gui-1.1.0.woppatch",
+  "modeMapDragPatch": "wop-offline-map-drag-1.4.0.woppatch",
+  "acesReplacement": null,
+  "acesNote": "nuclear-escalation-loadouts-aces is entirely vehicle nuclear loadouts (F-16A/C, F-105D, F-111F, B61 400kt); no mode-only ACES content exists. Remove/disable it; do not create an empty ACES patch.",
+  "requiresExisting": [
+    "wop-infantry-fix-gui-1.5.18-B"
+  ],
+  "retainedModeGui": [
+    "nuclear-mod-card-images",
+    "nuclear-escalation-offline",
+    "nuclear-escalation-respawn-gui",
+    "nuclear-ai-respawn-gui"
+  ],
+  "removedVehicleGui": [
+    "a6e-b61-standard-loadout",
+    "f16a-b61-loadouts-gui",
+    "nuclear-loadouts-f16cm-f105d-f111f-gui"
+  ],
+  "removedVehicleAces": [
+    "f16a-b61-loadouts-aces",
+    "nuclear-loadouts-f16cm-f105d-f111f-aces"
+  ],
+  "infantryPatchSHA256": "f9f780ab2eba05e234e652a48554831540e5a3597bfb056c315ac0fe0033f349",
+  "modeMapDragPatchSHA256": "5bb43d6c481b64b748604afe2511dea4c7da7b96b68bb2a0683a184131b2c75c",
+  "modeGuiPatchSHA256": "f1fb0fffe09c115c52439c1c778ff6ae158d5dc5bbd192ea836f8e4de18e78df",
+  "files": {
+    "nuclear-escalation-mode-gui-1.1.0.woppatch": "f1fb0fffe09c115c52439c1c778ff6ae158d5dc5bbd192ea836f8e4de18e78df",
+    "README.md": "6b37a6a1107bad657e46c2e0e5b14cd144a0fab1259163d01761d99fa0df27d9",
+    "wop-offline-map-drag-1.4.0.woppatch": "5bb43d6c481b64b748604afe2511dea4c7da7b96b68bb2a0683a184131b2c75c"
+  }
+}
