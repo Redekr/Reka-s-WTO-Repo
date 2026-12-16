@@ -43,6 +43,28 @@ TRIGGER_VALUES = [
     "targetingPod", "torpedoes", "mines", "payload", "boosters", "additional gun", "gunner0",
 ]
 
+NUCLEAR_CONVERT_FOLDERS = ("bombguns", "rocketguns")
+
+
+def auto_nuclear_damage(yield_kt) -> int:
+    y = float(yield_kt)
+    if y <= 10:
+        return 200000
+    if y <= 100:
+        return 1200000
+    if y <= 500:
+        return 16000000
+    return 58000000
+
+
+def auto_nuclear_icon(yield_kt) -> str:
+    y = float(yield_kt)
+    if y <= 10:
+        return "bombs_large_nuke"
+    if y <= 100:
+        return "bombs_heavy_middle_nuke"
+    return "bombs_heavy_nuke"
+
 
 def load_config():
     try:
@@ -106,7 +128,7 @@ class App:
 
     # ---------------- UI ----------------
     def _build_ui(self):
-        self.root.title("核弹/武器挂载工具 v1.3.10 — WOP 0.9.6")
+        self.root.title("核弹/武器挂载工具 v1.3.11 — WOP 0.9.6")
         self.root.geometry("1280x860")
         self.root.minsize(1080, 720)
         style = ttk.Style()
@@ -271,6 +293,7 @@ class App:
         mb = ttk.Frame(left)
         mb.pack(fill="x")
         ttk.Button(mb, text="新建", command=self.mount_tab_new).pack(side="left")
+        ttk.Button(mb, text="修改 ID", command=self.rename_current_mount).pack(side="left", padx=(4, 0))
         ttk.Button(mb, text="删除", command=self.mount_tab_delete).pack(side="left", padx=4)
         ttk.Button(mb, text="刷新", command=self.mount_tab_refresh).pack(side="left")
         self.mount_list_info = ttk.Label(left, text="", foreground="#555", wraplength=250, justify="left")
@@ -315,7 +338,13 @@ class App:
         vf.pack(fill="x", pady=(0, 6))
         self.lib_variant_var = tk.BooleanVar(value=True)
         ttk.Checkbutton(vf, text="克隆并生成新变体（取消则直接使用原武器）", variable=self.lib_variant_var,
-                        command=self.lib_variant_toggle).grid(row=0, column=0, columnspan=4, sticky="w")
+                        command=self.lib_variant_toggle).grid(row=0, column=0, columnspan=2, sticky="w")
+        self.lib_nuke_var = tk.BooleanVar(value=False)
+        self.lib_nuke_chk = ttk.Checkbutton(
+            vf, text="转换为核战斗部（无 yield 时添加；仅炸弹/导弹）",
+            variable=self.lib_nuke_var, command=self._lib_nuke_toggle,
+        )
+        self.lib_nuke_chk.grid(row=0, column=2, columnspan=2, sticky="w")
         self.lib_vname_var = tk.StringVar()
         self.lib_vyield_var = tk.StringVar()
         self.lib_vmass_var = tk.StringVar()
@@ -325,6 +354,7 @@ class App:
         self.lib_vicon_var = tk.StringVar()
         self.lib_vimage_var = tk.StringVar()
         self.lib_vdisplay_var = tk.StringVar()
+        self.lib_vyield_var.trace_add("write", lambda *_: self._lib_yield_changed())
         rows = [
             ("变体文件名（无 .blk）", self.lib_vname_var), ("新当量 (kt)", self.lib_vyield_var),
             ("质量 (kg)", self.lib_vmass_var), ("近炸半径", self.lib_vradius_var),
@@ -394,7 +424,10 @@ class App:
         self.target_info = ttk.Label(left, text="", wraplength=300, justify="left", foreground="#333")
         self.target_info.pack(anchor="w", pady=(4, 0))
         ttk.Separator(left, orient="horizontal").pack(fill="x", pady=(8, 4))
-        ttk.Label(left, text="挂载方案库（点击加载）").pack(anchor="w")
+        sched_head = ttk.Frame(left)
+        sched_head.pack(fill="x")
+        ttk.Label(sched_head, text="挂载方案库（点击加载）").pack(side="left")
+        ttk.Button(sched_head, text="修改当前 ID", command=self.rename_current_scheme).pack(side="right")
         sl_frame = ttk.Frame(left)
         sl_frame.pack(fill="both", expand=True, pady=(2, 0))
         self.scheme_list = tk.Listbox(sl_frame, width=34, height=8, exportselection=False)
@@ -976,6 +1009,7 @@ class App:
         self.lib_vicon_var.set(var.get("iconType", ""))
         self.lib_vimage_var.set(var.get("image", ""))
         self.lib_vdisplay_var.set(var.get("displayName", "") or var.get("label", ""))
+        self.lib_nuke_var.set(bool(var.get("nuclearConversion")))
         self.lib_bindings = [dict(b) for b in (mount.get("bindings") or [])]
         self._lib_refresh_bindings()
         self._lib_refresh_variant_states()
@@ -999,6 +1033,7 @@ class App:
         self.lib_bindings = []
         self._lib_refresh_bindings()
         self.lib_variant_var.set(True)
+        self.lib_nuke_var.set(False)
         self.lib_vname_var.set(""); self.lib_vyield_var.set(""); self.lib_vmass_var.set("")
         self.lib_vradius_var.set(""); self.lib_vtimeout_var.set(""); self.lib_vdamage_var.set("")
         self.lib_vicon_var.set(""); self.lib_vimage_var.set("")
@@ -1086,6 +1121,7 @@ class App:
         else:
             bits.append(f"无现成模板，trigger 暂用 {tpl.get('trigger')}；可在挂载方案高级配置覆盖")
         self.lib_info_var.set(" · ".join(str(x) for x in bits))
+        self.lib_nuke_var.set(False)
         if self.lib_variant_var.get():
             self._lib_fill_defaults(force=True)
         self._lib_refresh_variant_states()
@@ -1095,14 +1131,44 @@ class App:
         i = self.lib_info or {}
         has_yield = i.get("yield") is not None
         has_radius = i.get("radius") is not None
-        states = [True, has_yield, True, has_radius, has_radius, True, True, True, True]
+        can_convert = on and not has_yield and i.get("folder") in NUCLEAR_CONVERT_FOLDERS
+        self.lib_nuke_chk.config(state="normal" if can_convert else "disabled")
+        if not can_convert:
+            self.lib_nuke_var.set(False)
+        converting = bool(self.lib_nuke_var.get()) and can_convert
+        states = [True, has_yield or converting, True, has_radius, has_radius, True, True, True, True]
         for e, st in zip(self.lib_variant_entries, states):
             e.config(state="normal" if (on and st) else "disabled")
-        if not has_yield:
+        if not has_yield and not converting:
             self.lib_vyield_var.set("")
         if not has_radius:
             self.lib_vradius_var.set("")
             self.lib_vtimeout_var.set("")
+
+    def _lib_nuke_toggle(self):
+        i = self.lib_info or {}
+        if self.lib_nuke_var.get():
+            self._lib_refresh_variant_states()
+            return
+        self.lib_vyield_var.set("")
+        if i:
+            self.lib_vdamage_var.set(str(i.get("weaponDamage", "")))
+            self.lib_vicon_var.set(i.get("iconType") or "")
+            self.lib_vimage_var.set(i.get("image") or "")
+        self._lib_refresh_variant_states()
+
+    def _lib_yield_changed(self):
+        try:
+            y = float(self.lib_vyield_var.get().strip())
+        except Exception:
+            return
+        if y <= 0:
+            return
+        i = self.lib_info or {}
+        if i.get("yield") is None and not self.lib_nuke_var.get():
+            return
+        self.lib_vdamage_var.set(str(auto_nuclear_damage(y)))
+        self.lib_vicon_var.set(auto_nuclear_icon(y))
 
     def _lib_fill_defaults(self, force=False):
         i = self.lib_info or {}
@@ -1225,6 +1291,12 @@ class App:
             if not vname:
                 raise ValueError("请填写变体文件名")
             variant["name"] = vname
+            has_yield = bool(self.lib_info and self.lib_info.get("yield") is not None)
+            converting = bool(self.lib_nuke_var.get()) and not has_yield
+            if converting:
+                if not self.lib_vyield_var.get().strip():
+                    raise ValueError("转换为核战斗部时必须填写当量")
+                variant["nuclearConversion"] = True
             try:
                 if self.lib_vyield_var.get().strip():
                     variant["yield"] = float(self.lib_vyield_var.get())
@@ -1243,6 +1315,12 @@ class App:
             if self.lib_vimage_var.get().strip():
                 variant["image"] = self.lib_vimage_var.get().strip()
             variant["label"] = self.lib_vdisplay_var.get().strip() or name
+            if converting:
+                yv = float(variant["yield"])
+                if yv <= 0:
+                    raise ValueError("核当量必须大于 0")
+                variant["weaponDamage"] = auto_nuclear_damage(yv)
+                variant["iconType"] = auto_nuclear_icon(yv)
         return {"id": self.lib_current_id or "", "name": name, "baseWeapon": w["member"],
                 "variant": variant, "bindings": self.lib_bindings}
 
@@ -1344,6 +1422,41 @@ class App:
             self.refresh_queue_tab()
         except Exception:
             pass
+
+    def rename_current_mount(self):
+        if self._block_if_background():
+            return
+        old = self.lib_current_id
+        if not old:
+            messagebox.showinfo("提示", "请先在左侧选择一个已保存/草稿的武器挂载")
+            return
+        raw = simpledialog.askstring(
+            "修改武器挂载 ID",
+            "当前 ID: {}\n\n新 ID（小写字母/数字/下划线；无需手动加 wm_，工具会自动补，且不会重复加）：".format(old),
+            initialvalue=old, parent=self.root,
+        )
+        if raw is None:
+            return
+        new = raw.strip()
+        if not new or new.lower() == old.lower():
+            return
+        r = self.core("weapon-mount-rename", payload={"id": old, "newId": new})
+        if not r.get("ok"):
+            messagebox.showerror("修改 ID 失败", str(r.get("error", "未知错误")))
+            return
+        new_id = r["newId"]
+        for m in self.mounts:
+            if isinstance(m, dict) and m.get("libraryId") == old:
+                m["libraryId"] = new_id
+        self.lib_current_id = new_id
+        self.mount_tab_refresh(select_id=new_id)
+        self.lib_current_label.config(text=f"正在编辑: {new_id}")
+        try:
+            self.refresh_queue_tab()
+        except Exception:
+            pass
+        self.log(f"武器挂载 ID 已修改: {old} -> {new_id}")
+        messagebox.showinfo("已修改", f"武器挂载 ID 已改为：\n{new_id}\n\n方案引用与队列已同步更新。")
 
     def open_library_dir(self):
         r = self.core("library-info")
@@ -1462,6 +1575,37 @@ class App:
         except Exception:
             pass
         messagebox.showinfo("已保存", f"挂载方案已保存：\n{self.current_scheme_id}\n\n以后点“加载方案”继续编辑。")
+
+    def rename_current_scheme(self):
+        if self._block_if_background():
+            return
+        old = self.current_scheme_id
+        if not old:
+            messagebox.showinfo("提示", "请先加载或新建一个挂载方案")
+            return
+        raw = simpledialog.askstring(
+            "修改挂载方案 ID",
+            "当前 ID: {}\n\n新 ID（小写字母/数字/下划线；无需手动加 lo_，工具会自动补，且不会重复加）：".format(old),
+            initialvalue=old, parent=self.root,
+        )
+        if raw is None:
+            return
+        new = raw.strip()
+        if not new or new.lower() == old.lower():
+            return
+        r = self.core("loadout-rename", payload={"id": old, "newId": new})
+        if not r.get("ok"):
+            messagebox.showerror("修改 ID 失败", str(r.get("error", "未知错误")))
+            return
+        new_id = r["newId"]
+        self.current_scheme_id = new_id
+        self.refresh_scheme_list(select_id=new_id)
+        try:
+            self.refresh_queue_tab()
+        except Exception:
+            pass
+        self.log(f"挂载方案 ID 已修改: {old} -> {new_id}")
+        messagebox.showinfo("已修改", f"挂载方案 ID 已改为：\n{new_id}\n\n方案库与队列已同步更新。")
 
     def load_scheme_dialog(self):
         dlg = SchemeDialog(self)
@@ -2182,7 +2326,13 @@ class MountDialog:
         lf.grid(row=6, column=0, columnspan=2, sticky="ew", pady=8)
         self.variant_var = tk.BooleanVar(value=False)
         ttk.Checkbutton(lf, text="生成新变体（不覆盖原武器）", variable=self.variant_var,
-                        command=self.on_variant_toggle).grid(row=0, column=0, columnspan=4, sticky="w")
+                        command=self.on_variant_toggle).grid(row=0, column=0, columnspan=2, sticky="w")
+        self.nuke_var = tk.BooleanVar(value=False)
+        self.nuke_chk = ttk.Checkbutton(
+            lf, text="转换为核战斗部（无 yield 时添加；仅炸弹/导弹）",
+            variable=self.nuke_var, command=self.on_nuke_toggle,
+        )
+        self.nuke_chk.grid(row=0, column=2, columnspan=2, sticky="w")
         self.vname_var = tk.StringVar()
         self.vyield_var = tk.StringVar()
         self.vmass_var = tk.StringVar()
@@ -2192,6 +2342,7 @@ class MountDialog:
         self.vicon_var = tk.StringVar()
         self.vimage_var = tk.StringVar()
         self.vlabel_var = tk.StringVar()
+        self.vyield_var.trace_add("write", lambda *_: self._yield_changed())
         rows = [
             ("变体文件名（无 .blk）", self.vname_var), ("新当量 (kt)", self.vyield_var),
             ("质量 (kg)", self.vmass_var), ("近炸半径", self.vradius_var), ("引信时间", self.vtimeout_var),
@@ -2292,7 +2443,8 @@ class MountDialog:
                 self.vicon_var.set(var.get("iconType", ""))
                 self.vimage_var.set(var.get("image", ""))
                 self.vlabel_var.set(var.get("label", ""))
-            self._set_donor(raw.get("donor", ""))
+                self.nuke_var.set(bool(var.get("nuclearConversion")))
+            self._set_donor(self.raw.get("donor", ""))
             self.adv_trigger_var.set(str(self.raw.get("trigger") or ""))
             self.adv_emitter_var.set(str(self.raw.get("emitter") or ""))
             nd = self.raw.get("nodes") or []
@@ -2437,6 +2589,7 @@ class MountDialog:
             self.vicon_var.set(var.get("iconType", ""))
             self.vimage_var.set(var.get("image", ""))
             self.vlabel_var.set(var.get("label", "") or mount.get("name", ""))
+            self.nuke_var.set(bool(var.get("nuclearConversion")))
             self._refresh_variant_states()
             self._sync_save_wm()
             # Apply binding overrides if this mount is bound to the selected unit/slot.
@@ -2551,6 +2704,7 @@ class MountDialog:
             self._library_id = ""
             self.lib_mount_var.set("(不使用)")
             self._sync_save_wm()
+            self.nuke_var.set(False)
         self.app.busy("正在读取武器信息...")
         try:
             r = self.app.core("weapon-info", extra=["--weapon", w["member"]])
@@ -2593,15 +2747,45 @@ class MountDialog:
         i = self.info or {}
         has_yield = i.get("yield") is not None
         has_radius = i.get("radius") is not None
+        can_convert = on and not has_yield and i.get("folder") in NUCLEAR_CONVERT_FOLDERS
+        self.nuke_chk.config(state="normal" if can_convert else "disabled")
+        if not can_convert:
+            self.nuke_var.set(False)
+        converting = bool(self.nuke_var.get()) and can_convert
         # order: vname, vyield, vmass, vradius, vtimeout, vdamage, vicon, vimage, vlabel
-        states = [True, has_yield, True, has_radius, has_radius, True, True, True, True]
+        states = [True, has_yield or converting, True, has_radius, has_radius, True, True, True, True]
         for e, st in zip(self.variant_entries, states):
             e.config(state="normal" if (on and st) else "disabled")
-        if not has_yield:
+        if not has_yield and not converting:
             self.vyield_var.set("")
         if not has_radius:
             self.vradius_var.set("")
             self.vtimeout_var.set("")
+
+    def on_nuke_toggle(self):
+        i = self.info or {}
+        if self.nuke_var.get():
+            self._refresh_variant_states()
+            return
+        self.vyield_var.set("")
+        if i:
+            self.vdamage_var.set(str(i.get("weaponDamage", "")))
+            self.vicon_var.set(i.get("iconType") or "")
+            self.vimage_var.set(i.get("image") or "")
+        self._refresh_variant_states()
+
+    def _yield_changed(self):
+        try:
+            y = float(self.vyield_var.get().strip())
+        except Exception:
+            return
+        if y <= 0:
+            return
+        i = self.info or {}
+        if i.get("yield") is None and not self.nuke_var.get():
+            return
+        self.vdamage_var.set(str(auto_nuclear_damage(y)))
+        self.vicon_var.set(auto_nuclear_icon(y))
 
     def _fill_variant_defaults(self, force=False):
         i = self.info or {}
@@ -2650,6 +2834,13 @@ class MountDialog:
                 messagebox.showwarning("提示", "请填写变体文件名")
                 return
             variant["name"] = vname
+            has_yield = bool(self.info and self.info.get("yield") is not None)
+            converting = bool(self.nuke_var.get()) and not has_yield
+            if converting:
+                if not self.vyield_var.get().strip():
+                    messagebox.showwarning("提示", "转换为核战斗部时必须填写当量")
+                    return
+                variant["nuclearConversion"] = True
             try:
                 if self.vyield_var.get().strip():
                     variant["yield"] = float(self.vyield_var.get())
@@ -2667,6 +2858,13 @@ class MountDialog:
             for key, var in (("iconType", self.vicon_var), ("image", self.vimage_var), ("label", self.vlabel_var)):
                 if var.get().strip():
                     variant[key] = var.get().strip()
+            if converting:
+                yv = float(variant["yield"])
+                if yv <= 0:
+                    messagebox.showwarning("提示", "核当量必须大于 0")
+                    return
+                variant["weaponDamage"] = auto_nuclear_damage(yv)
+                variant["iconType"] = auto_nuclear_icon(yv)
         try:
             cnt = int(self.count_var.get())
         except Exception:

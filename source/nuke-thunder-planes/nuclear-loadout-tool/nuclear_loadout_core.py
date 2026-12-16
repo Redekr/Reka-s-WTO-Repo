@@ -174,7 +174,7 @@ def weapon_key(stem: str) -> str:
 
 
 def default_damage(yield_kt, category: str) -> int:
-    if category == "bombguns" and yield_kt:
+    if category in ("bombguns", "rocketguns") and yield_kt:
         if yield_kt <= 10:
             return 200000
         if yield_kt <= 100:
@@ -1359,10 +1359,133 @@ def replace_first_regex(text: str, pattern: str, value: str) -> str:
     return text[:m.start(1)] + value + text[m.end(1):]
 
 
+NUCLEAR_CONVERSION_FOLDERS = ("bombguns", "rocketguns")
+
+
+def nuclear_icon_for(yield_kt: float) -> str:
+    if yield_kt <= 10:
+        return "bombs_large_nuke"
+    if yield_kt <= 100:
+        return "bombs_heavy_middle_nuke"
+    return "bombs_heavy_nuke"
+
+
+def nuclear_radius_for(yield_kt: float) -> float:
+    if yield_kt <= 10:
+        return 20.0
+    if yield_kt <= 100:
+        return 45.0
+    if yield_kt <= 500:
+        return 80.0
+    return 125.0
+
+
+def _set_block_scalar_field(block: str, key: str, line: str) -> str:
+    pat = re.compile(r'(?m)^([ \t]*)"' + re.escape(key) + r'"[ \t]*:[^\n]*$')
+    if pat.search(block):
+        return pat.sub(lambda m: m.group(1) + line, block, count=1)
+    m = re.search(r'(?m)^([ \t]*)"', block)
+    indent = m.group(1) if m else "  "
+    idx = block.rfind("}")
+    if idx < 0:
+        raise ValueError("弹体块缺少结束括号")
+    head = block[:idx].rstrip()
+    return head + "\n" + indent + line + "\n" + block[idx:]
+
+
+def _remove_block_fields(block: str, keys) -> str:
+    for key in keys:
+        block = re.sub(
+            r'(?m)^[ \t]*"' + re.escape(key) + r'"[ \t]*:[^\n]*\n?', "", block
+        )
+    return block
+
+
+_NUCLEAR_HIT_FIELDS = (
+    ("hitPowerMult", '"hitPowerMult":r = 1'),
+    ("nearHitPower", '"nearHitPower":p2 = 1, 50'),
+    ("midHitPower", '"midHitPower":p2 = 0.9, 400'),
+    ("farHitPower", '"farHitPower":p2 = 0.1, 1000'),
+    ("endHitPower", '"endHitPower":p2 = 0.01, 1500'),
+    ("relativeVelHitShift", '"relativeVelHitShift":p2 = 300, 1000'),
+    ("nearArmorPower", '"nearArmorPower":p2 = 50, 50'),
+    ("midArmorPower", '"midArmorPower":p2 = 50, 400'),
+    ("farArmorPower", '"farArmorPower":p2 = 50, 700'),
+    ("relativeVelArmorShift", '"relativeVelArmorShift":p2 = 200, 1000'),
+)
+
+
+def _convert_to_nuclear_warhead(text: str, folder: str, variant: dict, yield_kt: float) -> tuple[str, str]:
+    """Add nuclear warhead fields to a conventional bomb/rocket BLK.
+
+    Nuclear bombs in the game carry ``yield`` (no explosiveType/explosiveMass),
+    nuclear icon, pressureDamage and nuclear hitPower fields.  We mirror that
+    structure in the existing ``bomb``/``rocket`` block while keeping flight,
+    guidance and mass untouched.
+    """
+    if folder not in NUCLEAR_CONVERSION_FOLDERS:
+        raise ValueError("仅支持炸弹/制导炸弹（bombguns）与火箭弹/空空/空地导弹（rocketguns）转换为核战斗部")
+    parent_key = "bomb" if folder == "bombguns" else "rocket"
+    old_parent = find_block(text, parent_key)
+    if not old_parent:
+        raise ValueError(f"武器缺少 {parent_key} 弹体块，不能转换核战斗部")
+    parent = _set_block_scalar_field(old_parent, "yield", f'"yield":r = {yield_kt:g}')
+    parent = _remove_block_fields(parent, ["explosiveType", "explosiveMass", "explosionEffect"])
+    # Official nuclear bombs all use the he_bomb projectile type.  Use the
+    # same type for converted missiles/rockets so the engine enters the
+    # nuclear blast path; flight/guidance stays in the rocket block.
+    parent = _set_block_scalar_field(parent, "bulletType", '"bulletType":t = "he_bomb"')
+    for key, line in _NUCLEAR_HIT_FIELDS:
+        parent = _set_block_scalar_field(parent, key, line)
+    icon = nuclear_icon_for(yield_kt)
+    parent = _set_block_scalar_field(parent, "iconType", f'"iconType":t = "{icon}"')
+    if not find_block(parent, "pressureDamage"):
+        parent = insert_children(
+            parent,
+            ['"pressureDamage" {\n  "damageType":t = "pressure"\n}'],
+            "mass",
+        )
+    if folder == "bombguns":
+        parent = _set_block_scalar_field(parent, "hasProximityFuse", '"hasProximityFuse":b = true')
+        if not find_block(parent, "proximityFuse"):
+            radius = variant.get("radius")
+            radius = float(radius) if radius not in (None, "") else nuclear_radius_for(yield_kt)
+            timeout = variant.get("timeOut")
+            timeout = float(timeout) if timeout not in (None, "") else (20.0 if yield_kt > 500 else 10.0)
+            parent = insert_children(
+                parent,
+                [
+                    '"proximityFuse" {\n'
+                    f'  "timeOut":r = {timeout:g}\n'
+                    f'  "radius":r = {radius:g}\n'
+                    '  "detectAirUnits":b = false\n'
+                    '  "detectGroundUnits":b = false\n'
+                    '  "detectGround":b = true\n'
+                    '}'
+                ],
+                "mass",
+            )
+    text = replace_once(text, old_parent, parent)
+    return text, icon
+
+
 def apply_variant(base_text: str, folder: str, variant: dict):
     """Clone a weapon BLK and apply data edits. Returns (new_text, applied)."""
     text = base_text
     applied = {}
+    conversion = bool(variant.get("nuclearConversion"))
+    conversion_icon = ""
+    if conversion:
+        if variant.get("yield") in (None, ""):
+            raise ValueError("转换为核战斗部时必须填写当量")
+        yv = float(variant["yield"])
+        if yv <= 0:
+            raise ValueError("核当量必须大于 0")
+        text, conversion_icon = _convert_to_nuclear_warhead(text, folder, variant, yv)
+        applied["nuclearConversion"] = True
+        applied["yield"] = yv
+        variant = dict(variant)
+        variant["iconType"] = conversion_icon
     if variant.get("yield") not in (None, ""):
         val = float(variant["yield"])
         if not re.search(r'"yield":r\s*=\s*[-+0-9.eE]+', text):
@@ -1496,7 +1619,10 @@ def normalize_plan(spec: dict):
                 variant = dict(variant)
                 yv = float(variant["yield"])
                 if not variant.get("iconType"):
-                    variant["iconType"] = "bombs_heavy_nuke" if yv > 100 else "bombs_heavy_middle_nuke"
+                    variant["iconType"] = (
+                        nuclear_icon_for(yv) if variant.get("nuclearConversion")
+                        else ("bombs_heavy_nuke" if yv > 100 else "bombs_heavy_middle_nuke")
+                    )
             base_text = _aces_member_text(weapon.lower())
             if base_text is None:
                 raise ValueError("无法读取基础武器数据")
@@ -1522,10 +1648,12 @@ def normalize_plan(spec: dict):
                 if not use_info.get("iconType") or "nuke" not in (use_info.get("iconType") or "").lower():
                     use_info["iconType"] = "bombs_heavy_nuke" if y > 100 else "bombs_heavy_middle_nuke"
                 use_info["nuclear"] = True
-                use_info["weaponDamage"] = int(variant.get("weaponDamage") or default_damage(y, folder))
+                use_info["weaponDamage"] = default_damage(y, folder)
                 use_info["image"] = variant.get("image") or default_image(y, folder)
             for k in ("weaponDamage", "image", "iconType"):
                 if variant.get(k) not in (None, ""):
+                    if k == "weaponDamage" and variant.get("nuclearConversion"):
+                        continue
                     use_info[k] = int(variant[k]) if k == "weaponDamage" else str(variant[k])
             if variant.get("mass") not in (None, ""):
                 use_info["mass"] = float(variant["mass"])
@@ -2616,7 +2744,10 @@ def resolve_mount_weapon(mount: dict):
         if variant.get("yield") not in (None, "") and "nuke" not in (info.get("iconType") or "").lower():
             yv = float(variant["yield"])
             if not variant.get("iconType"):
-                variant["iconType"] = "bombs_heavy_nuke" if yv > 100 else "bombs_heavy_middle_nuke"
+                variant["iconType"] = (
+                    nuclear_icon_for(yv) if variant.get("nuclearConversion")
+                    else ("bombs_heavy_nuke" if yv > 100 else "bombs_heavy_middle_nuke")
+                )
         base_text = _aces_member_text(base.lower())
         if base_text is None:
             raise ValueError(f"无法读取基础武器: {base}")
@@ -2629,10 +2760,12 @@ def resolve_mount_weapon(mount: dict):
             if not use_info.get("iconType") or "nuke" not in (use_info.get("iconType") or "").lower():
                 use_info["iconType"] = "bombs_heavy_nuke" if y > 100 else "bombs_heavy_middle_nuke"
             use_info["nuclear"] = True
-            use_info["weaponDamage"] = int(variant.get("weaponDamage") or default_damage(y, folder))
+            use_info["weaponDamage"] = default_damage(y, folder)
             use_info["image"] = variant.get("image") or default_image(y, folder)
         for k in ("weaponDamage", "image", "iconType"):
             if variant.get(k) not in (None, ""):
+                if k == "weaponDamage" and variant.get("nuclearConversion"):
+                    continue
                 use_info[k] = int(variant[k]) if k == "weaponDamage" else str(variant[k])
         if variant.get("mass") not in (None, ""):
             use_info["mass"] = float(variant["mass"])
@@ -2693,7 +2826,7 @@ def weapon_mount_new(data: dict | None = None):
     requested = str(data.get("name") or "").strip()
     if requested:
         name = requested
-        base_id = "wm_" + sanitize(name, "mount")
+        base_id = _id_from_custom_name(name, "wm_")
         vid = base_id
         n = 2
         while (LIB_WEAPONS_DIR / f"{vid}.json").exists():
@@ -2747,7 +2880,7 @@ def weapon_mount_save(data: dict):
     if vid and (LIB_WEAPONS_DIR / f"{vid}.json").exists():
         existing = json.loads((LIB_WEAPONS_DIR / f"{vid}.json").read_text("utf-8"))
     if not vid:
-        base_id = "wm_" + sanitize(name, "mount")
+        base_id = _id_from_custom_name(name, "wm_")
         vid = base_id
         n = 2
         while (LIB_WEAPONS_DIR / f"{vid}.json").exists():
@@ -2888,7 +3021,7 @@ def loadout_new(data: dict | None = None):
     requested = str(data.get("name") or "").strip()
     if requested:
         name = requested
-        base_id = "lo_" + sanitize(name, "loadout")
+        base_id = _id_from_custom_name(name, "lo_")
         vid = base_id
         n = 2
         while (LIB_LOADOUTS_DIR / f"{vid}.json").exists():
@@ -2949,7 +3082,7 @@ def loadout_save(data: dict):
     if lid and (LIB_LOADOUTS_DIR / f"{lid}.json").exists():
         existing = json.loads((LIB_LOADOUTS_DIR / f"{lid}.json").read_text("utf-8"))
     if not lid:
-        base_id = "lo_" + sanitize(name, "loadout")
+        base_id = _id_from_custom_name(name, "lo_")
         lid = base_id
         n = 2
         while (LIB_LOADOUTS_DIR / f"{lid}.json").exists():
@@ -4106,6 +4239,174 @@ def _queue_content_hash(items: list) -> str:
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()
 
 
+_LIBRARY_ID_RE = re.compile(r"^[a-z0-9][a-z0-9_]{0,63}$")
+
+
+def _normalize_library_id(kind: str, raw) -> str:
+    prefix = "wm_" if kind == "mount" else "lo_"
+    value = str(raw or "").strip().lower()
+    if not value:
+        raise ValueError("资料库 ID 不能为空")
+    if not value.startswith(prefix):
+        value = prefix + value
+    if value == prefix or not _LIBRARY_ID_RE.match(value):
+        raise ValueError(
+            f"资料库 ID 必须以 {prefix} 开头，后面只能使用小写字母、数字、下划线（长度 1-64）"
+        )
+    return value
+
+
+def _id_from_custom_name(name: str, prefix: str) -> str:
+    fallback = "mount" if prefix == "wm_" else "loadout"
+    base = sanitize(name or "", fallback)
+    if base.startswith(prefix):
+        base = base[len(prefix):].strip("_")
+    return prefix + (base or fallback)
+
+
+def _atomic_write_bytes(path: Path, data: bytes) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(path.name + f".tmp-{os.getpid()}")
+    tmp.write_bytes(data)
+    os.replace(tmp, path)
+
+
+def _atomic_write_json(path: Path, data) -> None:
+    _atomic_write_bytes(
+        path,
+        (json.dumps(data, ensure_ascii=False, indent=2) + "\n").encode("utf-8"),
+    )
+
+
+def library_rename(kind: str, item_id: str, new_id: str) -> dict:
+    """Rename a wm/lo library id and keep loadout/queue references in sync."""
+    _lib_dirs()
+    kind = str(kind or "")
+    if kind not in ("mount", "loadout"):
+        raise ValueError("未知资料库类型")
+    old = str(item_id or "").strip()
+    new = str(new_id or "").strip()
+    if not old:
+        raise ValueError("缺少原资料库 ID")
+    new = _normalize_library_id(kind, new)
+    if new == old:
+        return {"ok": True, "unchanged": True, "kind": kind, "oldId": old, "newId": new}
+    if kind == "mount":
+        folder = LIB_WEAPONS_DIR
+        src = folder / f"{old}.json"
+        dst = folder / f"{new}.json"
+        loadout_files = sorted(LIB_LOADOUTS_DIR.glob("*.json"))
+    else:
+        folder = LIB_LOADOUTS_DIR
+        src = folder / f"{old}.json"
+        dst = folder / f"{new}.json"
+        loadout_files = []
+    if not src.is_file():
+        raise ValueError(("武器挂载" if kind == "mount" else "挂载方案") + f"不存在: {old}")
+    if dst.exists():
+        raise ValueError(f"资料库 ID 已存在: {new}")
+    try:
+        item = json.loads(src.read_text("utf-8"))
+    except Exception as e:
+        raise ValueError(f"资料库文件无法读取: {e}")
+    # Remember the clean/dirty state before changing ids.
+    old_items = _queue_items_from_file()
+    try:
+        old_current_hash = _queue_content_hash(old_items)
+    except Exception:
+        old_current_hash = ""
+    dep_path = DEPLOYMENT_FILE
+    applied_path = _queue_applied_path()
+    dep_data = None
+    if dep_path.is_file():
+        try:
+            dep_data = json.loads(dep_path.read_text("utf-8"))
+        except Exception:
+            dep_data = None
+    applied_data = _queue_applied()
+    watch = [src, dst, dep_path, applied_path] + loadout_files
+    backups = {p: p.read_bytes() for p in watch if p.is_file()}
+    updated_loadouts = []
+    try:
+        item["id"] = new
+        item["updatedAt"] = _now_iso()
+        _atomic_write_json(dst, item)
+        if src.exists():
+            src.unlink()
+        if kind == "mount":
+            for lp in loadout_files:
+                try:
+                    lo = json.loads(lp.read_text("utf-8"))
+                except Exception:
+                    continue
+                changed = False
+                for m in lo.get("mounts") or []:
+                    if isinstance(m, dict) and str(m.get("libraryId") or "") == old:
+                        m["libraryId"] = new
+                        changed = True
+                if changed:
+                    lo["updatedAt"] = _now_iso()
+                    _atomic_write_json(lp, lo)
+                    updated_loadouts.append(lp.name)
+        new_items = [
+            (dict(it, id=new) if str(it.get("kind")) == kind and str(it.get("id")) == old else it)
+            for it in old_items
+        ]
+        if isinstance(dep_data, dict):
+            dep_items = dep_data.get("items") or []
+            dep_changed = False
+            for it in dep_items:
+                if str(it.get("kind")) == kind and str(it.get("id")) == old:
+                    it["id"] = new
+                    dep_changed = True
+            if dep_changed:
+                dep_data["schema"] = QUEUE_SCHEMA
+                dep_data["items"] = dep_items
+                dep_data["updatedAt"] = _now_iso()
+                _atomic_write_json(dep_path, dep_data)
+                new_items = dep_items
+        applied_changed = False
+        hash_updated = False
+        if isinstance(applied_data, dict) and applied_data:
+            a_items = applied_data.get("items") or []
+            for it in a_items:
+                if str(it.get("kind")) == kind and str(it.get("id")) == old:
+                    it["id"] = new
+                    applied_changed = True
+            a_info = applied_data.get("info")
+            if isinstance(a_info, dict):
+                for it in a_info.get("items") or []:
+                    if isinstance(it, dict) and str(it.get("kind")) == kind and str(it.get("id")) == old:
+                        it["id"] = new
+                        applied_changed = True
+            applied_hash = str(applied_data.get("contentHash") or "")
+            if applied_hash and applied_hash == old_current_hash:
+                try:
+                    new_hash = _queue_content_hash(new_items)
+                except Exception:
+                    new_hash = ""
+                if new_hash and new_hash != applied_hash:
+                    applied_data["contentHash"] = new_hash
+                    hash_updated = True
+            if applied_changed or hash_updated:
+                _atomic_write_json(applied_path, applied_data)
+        return {
+            "ok": True, "kind": kind, "oldId": old, "newId": new,
+            "updatedLoadouts": updated_loadouts,
+            "appliedHashUpdated": hash_updated,
+        }
+    except Exception:
+        for p in watch:
+            if p in backups:
+                _atomic_write_bytes(p, backups[p])
+            elif p.exists():
+                try:
+                    p.unlink()
+                except OSError:
+                    pass
+        raise
+
+
 def queue_status() -> dict:
     items = _queue_items_from_file()
     state = _load_wop_state()
@@ -4942,8 +5243,8 @@ def main():
                                         "weapon-template", "plan", "build", "install", "rollback",
                                         "status", "cache-info", "cache-clear", "cache-build-templates",
                                         "library-info", "weapon-mount-list", "weapon-mount-get",
-    "weapon-mount-new", "weapon-mount-save", "weapon-mount-delete", "weapon-deploy",
-    "loadout-list", "loadout-get", "loadout-new", "loadout-save", "loadout-delete",
+    "weapon-mount-new", "weapon-mount-save", "weapon-mount-delete", "weapon-mount-rename", "weapon-deploy",
+    "loadout-list", "loadout-get", "loadout-new", "loadout-save", "loadout-delete", "loadout-rename",
                                         "env-status", "backend-status", "backend-apply", "patch-status",
                                         "queue-get", "queue-save", "queue-capture-base",
                                         "queue-build", "queue-apply", "queue-status", "patch-restore-base"])
@@ -4988,6 +5289,9 @@ def main():
             emit(weapon_mount_save(read_stdin_json()))
         elif args.command == "weapon-mount-delete":
             emit(weapon_mount_delete(args.id))
+        elif args.command == "weapon-mount-rename":
+            payload = read_stdin_json()
+            emit(library_rename("mount", payload.get("id"), payload.get("newId")))
         elif args.command == "weapon-deploy":
             payload = read_stdin_json()
             if args.install:
@@ -5003,6 +5307,9 @@ def main():
             emit(loadout_save(read_stdin_json()))
         elif args.command == "loadout-delete":
             emit(loadout_delete(args.id))
+        elif args.command == "loadout-rename":
+            payload = read_stdin_json()
+            emit(library_rename("loadout", payload.get("id"), payload.get("newId")))
         elif args.command == "env-status":
             emit(env_status())
         elif args.command == "backend-status":

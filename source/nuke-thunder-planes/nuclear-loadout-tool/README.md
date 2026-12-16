@@ -1,8 +1,42 @@
-# 核弹/武器挂载工具 v1.3.10
+# 核弹/武器挂载工具 v1.3.11
 
 适用于 War Thunder Offline 0.9.6（客户端 2.61.0.11）的挂载编辑器：手动指定游戏根目录与 WOP-PatchLoader 目录，编辑/部署武器挂载与挂载方案，并在同一界面检测和维护 WOP 补丁与后端文件。
 
 > 首次使用先看界面第一个标签“**开始 / 使用说明**”。
+
+## v1.3.11：资料库 ID 改名 + 非核武器核战斗部转换
+
+### 1) 修改 wm / lo 资料库 ID
+
+- “① 武器挂载库”左栏新增“修改 ID”；“② 挂载方案”方案库标题旁新增“修改当前 ID”。
+- 新 ID 只允许小写字母、数字、下划线；`wm_` / `lo_` 前缀由工具自动补齐，**已经带前缀时不会重复添加**（例如填 `kh59_nuke` → `wm_kh59_nuke`，填 `wm_kh59_nuke` 保持 `wm_kh59_nuke`）。
+- 改名会同步更新：`library/weapons|loadouts/<id>.json` 文件名与 `id`；所有 LO 挂点的 `libraryId`；`deployment.json`；`runtime/queue-state.json` 的 applied `items` 和 `info.items`。
+- 保持队列 clean/dirty 语义：原本 clean 且内容未变时改名后保持 clean（`contentHash` 随之更新）；原本 dirty 时保持 dirty，不会误清。
+- 非法 ID、重复 ID、路径字符会被拒绝；失败时回滚库文件、方案引用、队列与 applied 状态。
+- 变体 `.blk` 文件名不受 wm ID 改名影响；草稿 `wm_new_N` / `lo_new_N` 也可改名。新建/保存时从名称自动生成 ID 同样避免双重前缀。
+
+### 2) 非核武器 → 核战斗部变体
+
+- 支持类别：`bombguns`（炸弹、制导炸弹）与 `rocketguns`（空空导弹、空地导弹、火箭弹）。
+- 在 wm 编辑器或挂点编辑器的“武器变体”区勾选“**转换为核战斗部**”，再填写当量（kt）；无需手动改 BLK。
+- 工具按游戏官方核弹结构生成变体：
+  - 在 `bomb` / `rocket` 弹体块写入 `"yield"`；
+  - 移除常规 `explosiveType` / `explosiveMass` 与旧 `explosionEffect`；
+  - `bulletType` 统一改为官方核弹使用的 `he_bomb`（飞行/制导仍由 `rocket` 块控制）；
+  - 写入核 `iconType`（≤10kt `bombs_large_nuke`、≤100kt `bombs_heavy_middle_nuke`、>100kt `bombs_heavy_nuke`）；
+  - 写入 `pressureDamage`、`hitPowerMult`、near/mid/far/endHitPower、near/mid/farArmorPower 等核爆/破片场字段；
+  - 炸弹自动补 `hasProximityFuse` + `proximityFuse`（默认半径 20/45/80/125，引信时间 10/20 秒）；已有近炸块的导弹保留原引信并可继续调半径/时间；
+  - **不自动改质量**；保留原飞行/制导/挂点字段。
+- **伤害自动换算**（写入 `weaponDamage`，按当量档位）：≤10kt 200,000；≤100kt 1,200,000；≤500kt 16,000,000；>500kt 58,000,000。核战斗部变体的伤害由当量自动决定。
+- 变体保存 `nuclearConversion: true`；`weapon_info` / `plan` / `totalNuclearYield` / 显示名 / 语言补丁按核武器处理，`totalNuclearYield` 计入方案总当量。
+- 原有核武器（本身有 `yield`）仍按原方式编辑当量；没有 `yield` 且未勾选转换时仍会明确报“没有 yield 字段”。
+- 导弹/火箭类没有官方核弹可对照，已按同一核弹字段结构写入 `yield`/压力/破片场；**是否被引擎按核爆触发需游戏内实机确认**（建议先用常规炸弹转换验证，再测试 Kh-59M 等导弹）。
+
+### 3) 其他
+
+- 修复挂点编辑器读取旧挂点 `donor` 时 `raw` 未定义导致的 `NameError`。
+- 新增 `tests/test_library_rename.py`（6 项）与 `tests/test_nuclear_conversion.py`（5 项）；全部 22 项测试通过。
+- 已生成 Kh-59M 核战斗部自定义挂载补丁并通过 WOP verify（含 `yield`/核图标/核爆字段、无 `explosiveType`、质量仍为 930kg）；WOP 当前状态未改。
 
 ## v1.3.10：修复“entitlement 已存在标准行”
 

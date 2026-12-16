@@ -1,3 +1,10 @@
+## 2026-12-17 07:55 — 工具 v1.3.11
+
+- 新增 wm/lo 资料库 ID 修改：自动补 `wm_`/`lo_` 前缀且不重复；同步方案 `libraryId`、队列与 applied 状态；保持 clean/dirty；失败回滚。
+- 新增非核 → 核战斗部变体：支持炸弹/制导炸弹/火箭弹/空空/空地导弹；写入 yield、核图标、pressureDamage、核 hitPower 字段并移除常规 explosive 字段；炸弹自动补近炸块；当量自动换算 weaponDamage，质量不变。
+- 修复挂点编辑器旧挂载 donor 读取 `raw` 未定义的 NameError。
+- 新增 rename/conversion 测试共 11 项；全部 22 项通过；Kh-59M 转换补丁通过 WOP verify（未安装）。
+
 ## 2026-12-17 06:25 — 工具 v1.3.10
 
 - 修复 `entitlement 已存在标准行: <row>`：当基线与/或当前 entitlement 残留上一次工具队列写入的标准行/槽位时，清掉旧工具行后再合成；允许覆盖 `*_tool_nt` 标准行。
