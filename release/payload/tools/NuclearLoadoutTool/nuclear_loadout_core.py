@@ -1376,14 +1376,23 @@ def apply_variant(base_text: str, folder: str, variant: dict):
         text = replace_first_regex(text, r'"mass":r\s*=\s*([-+0-9.eE]+)', f"{val:g}")
         applied["mass"] = val
     pf = find_block(text, "proximityFuse")
-    if pf and variant.get("radius") not in (None, ""):
+    radius_set = variant.get("radius") not in (None, "")
+    timeout_set = variant.get("timeOut") not in (None, "")
+    if (radius_set or timeout_set) and not pf:
+        raise ValueError("该武器没有 proximityFuse 块，不能修改近炸半径/引信时间")
+    if pf and radius_set:
         val = float(variant["radius"])
         if not re.search(r'"radius":r\s*=\s*[-+0-9.eE]+', pf):
             raise ValueError("proximityFuse 没有 radius 字段")
         new_pf = replace_first_regex(pf, r'"radius":r\s*=\s*([-+0-9.eE]+)', f"{val:g}")
         text = replace_once(text, pf, new_pf)
         applied["radius"] = val
-    if pf and variant.get("timeOut") not in (None, ""):
+    if timeout_set:
+        # Re-read after the radius edit: the first replacement changed the
+        # block, so the old string is no longer present in ``text``.
+        pf = find_block(text, "proximityFuse")
+        if not pf:
+            raise ValueError("该武器没有 proximityFuse 块，不能修改近炸半径/引信时间")
         val = float(variant["timeOut"])
         if not re.search(r'"timeOut":r\s*=\s*[-+0-9.eE]+', pf):
             raise ValueError("proximityFuse 没有 timeOut 字段")

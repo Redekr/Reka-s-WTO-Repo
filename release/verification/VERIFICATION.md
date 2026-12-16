@@ -177,3 +177,10 @@
 - 离线生成：直接生成 q_5a（含变体）6.57 秒；二次计划 0.93–1.01 秒；queue-build 10.74 秒（含语言补丁）；直接部署生成 10.56 秒。生成前后 WOP `patches.json` SHA 未变化。
 - 直接生成输出补丁经 WOP `merge_patches` 对当前 ACES/GUI 与 lang 基线合并成功；lang 补丁含 `weapons/us_b61_400kt`、`weapons/rdk_tsar` 及其 `/short` 行。
 - v1.3.7 的 queue-apply/恢复基础补丁需在恢复四补丁基线后复测；当前未写入真实游戏/WOP。
+
+
+## 22:10 工具 v1.3.8：近炸半径+引信时间保存热修
+
+- 复现：以 `wm_o27_35kt`（radius 45 / timeOut 10）把 radius 改为 400 调用 `resolve_mount_weapon`，修复前报 `replacement target not unique: count=0`；修复后输出 radius 400 / timeOut 10。
+- 回归：`tests/test_apply_variant.py` 5 项全部通过（双改、只改 radius、只改 timeOut、缺 proximityFuse 报错、当量修改）。
+- v1.3.8 exe 重建、`--check` 通过；release manifest/checksums、release zip、portable zip 更新。

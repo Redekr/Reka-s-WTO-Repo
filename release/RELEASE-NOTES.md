@@ -179,3 +179,10 @@
 - 性能：计划预览二次调用约 1 秒（原约 12 秒）；直接生成约 6.6 秒（原约 78 秒）；自定义挂载生成约 10.6 秒；GUI 预览/直接生成/环境操作/回滚/部署全部后台执行。
 - 验证：v1.3.7 exe 构建与 GUI `--check` 通过；直接生成输出补丁经 WOP `merge_patches` 对 ACES/GUI/lang 合并验证通过；语言补丁包含 `us_b61_400kt` 与 `rdk_tsar`；WOP 状态未被生成-only 测试改动。
 - 当前真实 WOP 状态被外部改为仅步兵补丁（base 快照四补丁校验失败），游戏已退出；v1.3.7 真实 queue-apply/恢复基础补丁尚未在真实环境执行，需先恢复四补丁基线和/或重新捕获。
+
+
+## 2026-12-16 22:10 工具 v1.3.8：近炸半径+引信时间保存热修
+
+- 现象：在武器挂载库编辑变体，把近炸半径从 45 改为 400（同时保留引信时间）后保存，弹出 `replacement target not unique: count=0`。
+- 原因：`apply_variant` 先用旧 `proximityFuse` 块替换 radius，再拿同一个旧块去替换 timeOut；radius 改变后旧块已不存在（count=0）。仅当 radius 未变化时第二次替换才碰巧成功。
+- 修复：radius 替换后重新读取 `proximityFuse` 块；无该块时明确报错。新增 5 项回归测试，并重建 exe/zip/release/portable。

@@ -3,7 +3,7 @@
   "version": "2026-12-15",
   "clientVersion": "2.61.0.11",
   "wopVersion": "0.9.6",
-  "generatedUTC": "2026-12-16T21:05:00+08:00",
+  "generatedUTC": "2026-12-16T22:10:00+08:00",
   "patches": [
     {
       "order": 1,
@@ -172,15 +172,15 @@
   "tools": [
     {
       "name": "NuclearLoadoutTool",
-      "version": "1.3.7",
+      "version": "1.3.8",
       "dir": "payload/tools/NuclearLoadoutTool",
       "exe": "payload/tools/NuclearLoadoutTool/NuclearLoadoutTool.exe",
-      "sha256": "4738970e9251e5edad193cba5ac1ced3dc8bb1e4a46cfebb536f567a1a44b382",
-      "coreSHA256": "481492b9c345a7d0405f45db4be2a8789ccff03a6acc9b50bc730bb086527243",
-      "cacheSHA256": "8048ef7e676ce6a4cfc03e6ad48363868f3713cc13d58e697a832d979b989dd9",
-      "payloadManifestSHA256": "6220cf75de1a99f370d48354b54dc7b6967607b52a9555492c483388e15aea79",
-      "note": "v1.3.7: base B61 + queue-scoped weapon language layer; atomic patch staging + full active-patch backups; stricter base validation; GUI new-save/overwrite prompt, ShowNodes fix, async plan/build/deploy/env/rollback; ACES/text cache (plan ~1s, direct build ~7s); WOP tool patch path migration; auto-detected nested WOP in install.ps1."
+      "sha256": "338b76123c1beb263a719f1c41a845b4d440d15102899b1033d1bbcc95de1dae",
+      "coreSHA256": "96a8d2818d95973711662584d24be2ce8637f17126f0e381b4cba73cb02bf2b4",
+      "cacheSHA256": "3dd2d70cf9a8295e1744f6bf19f2f28f27f1c873ddfa5c4ef070f92871207d47",
+      "payloadManifestSHA256": "0f348fea4c924521454496a59e40cf5366eca37c7f97995ea55f5b37dadb0729",
+      "note": "v1.3.8: hotfix for variant editor saving proximity radius + fuse time together (stale proximityFuse block caused replacement target not unique count=0); adds regression tests. Includes v1.3.7 language/backup/validation/async/cache/WOP-path fixes."
     }
   ],
-  "payloadVersion": "1.3.7"
+  "payloadVersion": "1.3.8"
 }
