@@ -8,6 +8,7 @@ deployment.json
 deployment.json.bak
 tool-check.txt
 tool-boot.log
+tool-progress.json
 source/**/backups/
 source/**/cache/
 source/**/dist/

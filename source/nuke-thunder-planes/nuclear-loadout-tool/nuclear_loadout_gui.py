@@ -102,7 +102,7 @@ class App:
 
     # ---------------- UI ----------------
     def _build_ui(self):
-        self.root.title("核弹/武器挂载工具 v1.3.0 — WOP 0.9.6")
+        self.root.title("核弹/武器挂载工具 v1.3.1 — WOP 0.9.6")
         self.root.geometry("1280x860")
         self.root.minsize(1080, 720)
         style = ttk.Style()
@@ -613,6 +613,10 @@ class App:
         ).pack(anchor="w")
         self.queue_status_var = tk.StringVar(value="未加载")
         ttk.Label(outer, textvariable=self.queue_status_var, foreground="#333").pack(anchor="w", pady=(4, 4))
+        self.queue_progress_var = tk.StringVar(value="")
+        ttk.Label(outer, textvariable=self.queue_progress_var, foreground="#1a4a7a").pack(anchor="w")
+        self.queue_progressbar = ttk.Progressbar(outer, mode="indeterminate", length=300)
+        self.queue_progressbar.pack(anchor="w", pady=(2, 4))
         body = ttk.Panedwindow(outer, orient="horizontal")
         body.pack(fill="both", expand=True)
         left = ttk.LabelFrame(body, text="可加入的武器挂载 / 挂载方案", padding=4)
@@ -643,13 +647,16 @@ class App:
         actions = ttk.Frame(outer)
         actions.pack(fill="x", pady=(6, 0))
         ttk.Button(actions, text="捕获基线", command=self.env_capture_base).pack(side="left")
-        ttk.Button(actions, text="生成合并补丁（不安装）", command=self.queue_build_click).pack(side="left", padx=4)
-        ttk.Button(actions, text="应用队列（重建 ACES，约 1~2 分钟）", command=self.queue_apply_click).pack(side="left", padx=4)
+        self.queue_build_btn = ttk.Button(actions, text="生成合并补丁（不安装）", command=self.queue_build_click)
+        self.queue_build_btn.pack(side="left", padx=4)
+        self.queue_apply_btn = ttk.Button(actions, text="应用队列（重建 ACES，约 1~2 分钟）", command=self.queue_apply_click)
+        self.queue_apply_btn.pack(side="left", padx=4)
         ttk.Button(actions, text="回滚最近备份", command=self.do_rollback).pack(side="left", padx=4)
         ttk.Label(actions, text="修改组成后只保存选择，不会自动重建；点“应用队列”才重新生成并安装。",
                   foreground="#a33").pack(side="right")
         self.queue_items = []
         self.queue_available = []
+        self._queue_running = False
 
     def refresh_queue_tab(self):
         r = self.core("queue-get")
@@ -738,23 +745,24 @@ class App:
     def queue_build_click(self):
         if not self._queue_commit():
             return
+        if self._queue_running:
+            return
         self.busy("正在从基线生成合并补丁（不安装）...")
-        try:
-            r = self.core("queue-build", payload={})
-            if not r.get("ok"):
-                messagebox.showerror("生成失败", str(r.get("error")))
-                self.log("队列生成失败: " + str(r.get("error")))
-                return
-            self.last_out = r.get("outDir", "")
-            self.log(f"队列合并补丁已生成（未安装）: {self.last_out}")
-            for w in r.get("warnings") or []:
-                self.log("警告: " + str(w))
-            if r.get("empty"):
-                messagebox.showinfo("完成", "队列为空；已生成空的基线清单/entitlement，不会安装。\n\n" + str(self.last_out))
-            else:
-                messagebox.showinfo("完成", "已生成 GUI/ACES 合并补丁（未安装）。\n\n" + str(self.last_out))
-        finally:
-            self.idle()
+        self._run_core_progress("queue-build", {}, self._queue_build_done)
+
+    def _queue_build_done(self, r):
+        if not r.get("ok"):
+            messagebox.showerror("生成失败", str(r.get("error")))
+            self.log("队列生成失败: " + str(r.get("error")))
+            return
+        self.last_out = r.get("outDir", "")
+        self.log(f"队列合并补丁已生成（未安装）: {self.last_out}")
+        for w in r.get("warnings") or []:
+            self.log("警告: " + str(w))
+        if r.get("empty"):
+            messagebox.showinfo("完成", "队列为空；已生成空的基线清单/entitlement，不会安装。\n\n" + str(self.last_out))
+        else:
+            messagebox.showinfo("完成", "已生成 GUI/ACES 合并补丁（未安装）。\n\n" + str(self.last_out))
 
     def queue_apply_click(self):
         if not self._queue_commit():
@@ -765,22 +773,90 @@ class App:
             "会移除旧工具补丁（旧层），只保留当前队列。\n\n安装前必须完全退出游戏。继续？",
         ):
             return
+        if self._queue_running:
+            return
         self.busy("正在应用待部署队列（ACES 官方重建约需 1~2 分钟）...")
+        self._run_core_progress("queue-apply", {}, self._queue_apply_done)
+
+    def _queue_apply_done(self, r):
+        if not r.get("ok"):
+            messagebox.showerror("应用失败", str(r.get("error")))
+            self.log("队列应用失败: " + str(r.get("error")))
+            return
+        self.last_out = r.get("outDir", "")
+        ins = r.get("install") or {}
+        self.log(f"队列已应用，备份: {ins.get('backup')}")
+        self.log(f"目标哈希: {r.get('targetHashes')}")
+        self.refresh_env()
+        self.refresh_queue_tab()
+        messagebox.showinfo("安装完成", "当前队列已应用并重建归档。\n请完全重启游戏后测试。\n\n备份: " + str(ins.get("backup")))
+
+    def _run_core_progress(self, command, payload, done_callback):
+        if self._queue_running:
+            return
+        self._queue_running = True
+        for b in (getattr(self, "queue_build_btn", None), getattr(self, "queue_apply_btn", None)):
+            if b is not None:
+                b.config(state="disabled")
+        progress_path = TOOL_DIR / "tool-progress.json"
         try:
-            r = self.core("queue-apply", payload={})
-            if not r.get("ok"):
-                messagebox.showerror("应用失败", str(r.get("error")))
-                self.log("队列应用失败: " + str(r.get("error")))
+            if progress_path.exists():
+                progress_path.unlink()
+        except Exception:
+            pass
+        game = self.game_var.get().strip()
+        patchloader = self.patchloader_var.get().strip()
+        box = {}
+
+        def worker():
+            try:
+                box["result"] = self._core_game(
+                    game, command, payload=payload, progress_file=progress_path,
+                    patchloader=patchloader,
+                )
+            except Exception as e:
+                box["result"] = {"ok": False, "error": str(e)}
+
+        t = threading.Thread(target=worker, daemon=True)
+        t.start()
+        self.queue_progressbar.start(10)
+        self.queue_progress_var.set("正在准备...")
+        last = {"message": ""}
+
+        def poll():
+            try:
+                if progress_path.is_file():
+                    d = json.loads(progress_path.read_text("utf-8"))
+                    msg = str(d.get("message") or "")
+                    if msg and msg != last["message"]:
+                        last["message"] = msg
+                        self.queue_progress_var.set(msg)
+                        self.log("进度: " + msg)
+            except Exception:
+                pass
+            if t.is_alive():
+                self.root.after(120, poll)
                 return
-            self.last_out = r.get("outDir", "")
-            ins = r.get("install") or {}
-            self.log(f"队列已应用，备份: {ins.get('backup')}")
-            self.log(f"目标哈希: {r.get('targetHashes')}")
-            self.refresh_env()
-            self.refresh_queue_tab()
-            messagebox.showinfo("安装完成", "当前队列已应用并重建归档。\n请完全重启游戏后测试。\n\n备份: " + str(ins.get("backup")))
-        finally:
+            try:
+                t.join()
+            except Exception:
+                pass
+            self.queue_progressbar.stop()
+            self._queue_running = False
+            for b in (getattr(self, "queue_build_btn", None), getattr(self, "queue_apply_btn", None)):
+                if b is not None:
+                    b.config(state="normal")
+            try:
+                if progress_path.exists():
+                    progress_path.unlink()
+            except Exception:
+                pass
+            r = box.get("result") or {"ok": False, "error": "核心没有返回结果"}
+            self.queue_progress_var.set("已完成" if r.get("ok") else "失败")
             self.idle()
+            done_callback(r)
+
+        self.root.after(120, poll)
 
     # ---------------- library / weapon mounts ----------------
     def refresh_library_mounts(self):
@@ -1210,9 +1286,10 @@ class App:
         p = Path(self.game_root) / "runtime" / "python" / "python.exe"
         return str(p)
 
-    def _core_game(self, game, command, payload=None, extra=None):
+    def _core_game(self, game, command, payload=None, extra=None,
+                   progress_file=None, patchloader=None):
         game = Path(game)
-        patchloader = self.patchloader_var.get().strip()
+        patchloader = patchloader if patchloader is not None else self.patchloader_var.get().strip()
         core = CORE_PATH
         if not core.exists():
             return {"ok": False, "error": f"缺少核心脚本: {core}"}
@@ -1225,10 +1302,13 @@ class App:
             return {"ok": False, "error": f"缺少游戏运行时 Python: {py}"}
         args = [str(py), "-X", "utf8", str(core), "--game-root", str(game),
                 "--patchloader-dir", patchloader, command] + (extra or [])
+        env = os.environ.copy()
+        if progress_file:
+            env["NUKE_TOOL_PROGRESS_FILE"] = str(progress_file)
         try:
             p = subprocess.run(args, input=json.dumps(payload, ensure_ascii=False) if payload is not None else None,
                                capture_output=True, text=True, encoding="utf-8", errors="replace",
-                               timeout=900, creationflags=CREATE_NO_WINDOW)
+                               timeout=900, creationflags=CREATE_NO_WINDOW, env=env)
         except Exception as e:
             return {"ok": False, "error": f"调用核心失败: {e}"}
         out = (p.stdout or "").strip()

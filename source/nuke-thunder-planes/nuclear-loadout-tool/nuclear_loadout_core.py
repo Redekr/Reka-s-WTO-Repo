@@ -19,6 +19,7 @@ The desktop GUI is nuclear_loadout_gui.py; it talks to this file via stdin/stdou
 from __future__ import annotations
 
 import argparse
+from contextlib import contextmanager
 import hashlib
 import io
 import json
@@ -44,6 +45,9 @@ BASE_DIR = None
 ACTIVE_PATCH_DIR = None
 BACKUP_DIR = None
 OUTPUT_OVERRIDE = None
+PROGRESS_FILE = None
+_CACHE_SIG_OVERRIDE = None
+COMPOSE_MODE = False
 WOP = None
 CA = None
 B = None
@@ -110,6 +114,24 @@ def sha256_bytes(data: bytes) -> str:
 
 def sha256_file(path: Path) -> str:
     return sha256_bytes(path.read_bytes())
+
+
+def _progress(phase: str, message: str, current=None, total=None):
+    """Write a small progress document for the GUI.  Only active when the
+    launcher supplies NUKE_TOOL_PROGRESS_FILE; stdout remains the single JSON
+    result expected by the CLI/GUI."""
+    global PROGRESS_FILE
+    if PROGRESS_FILE is None:
+        return
+    try:
+        p = Path(PROGRESS_FILE)
+        data = {"phase": phase, "message": message, "current": current,
+                "total": total, "ts": time.time()}
+        tmp = p.with_name(p.name + ".tmp")
+        tmp.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+        os.replace(tmp, p)
+    except Exception:
+        pass
 
 
 def sanitize(value: str, fallback: str = "x") -> str:
@@ -632,6 +654,8 @@ _CACHE_SIG = None
 
 
 def _cache_file_sig():
+    if _CACHE_SIG_OVERRIDE is not None:
+        return _CACHE_SIG_OVERRIDE
     parts = []
     for rel in ("client/aces.vromfs.bin", "client/gui.vromfs.bin"):
         p = GAME / rel
@@ -2035,14 +2059,15 @@ Label: {plan['label']}
 Mounts:
 """ + "\n".join(f"- slot {m['slot']}: {m['weapon']} (preset {m['preset']}, donor {m['donor']}, component {m['component']})" for m in plan["mounts"]) + "\n",
         encoding="utf-8", newline="\n")
-    WOP.build_patch(GAME / "client" / "aces.vromfs.bin", aces_target, aces_patch,
-                    patch_id=pid_aces, name="Nuclear Loadout Tool (ACES)",
-                    version="1.0.0", description=f"{unit}: {plan['row']}",
-                    readme_path=readme, archive_name_override="aces")
-    WOP.build_patch(GAME / "client" / "gui.vromfs.bin", gui_target, gui_patch,
-                    patch_id=pid_gui, name="Nuclear Loadout Tool (GUI)",
-                    version="1.0.0", description=f"{unit}: {plan['row']}",
-                    readme_path=readme, archive_name_override="gui")
+    if not COMPOSE_MODE:
+        WOP.build_patch(GAME / "client" / "aces.vromfs.bin", aces_target, aces_patch,
+                        patch_id=pid_aces, name="Nuclear Loadout Tool (ACES)",
+                        version="1.0.0", description=f"{unit}: {plan['row']}",
+                        readme_path=readme, archive_name_override="aces")
+        WOP.build_patch(GAME / "client" / "gui.vromfs.bin", gui_target, gui_patch,
+                        patch_id=pid_gui, name="Nuclear Loadout Tool (GUI)",
+                        version="1.0.0", description=f"{unit}: {plan['row']}",
+                        readme_path=readme, archive_name_override="gui")
     info = {
         "ok": True,
         "manifestSchema": 2,
@@ -2060,17 +2085,21 @@ Mounts:
         "entitlement": "weapon-entitlements.json",
         "acesTargetSHA256": aces_target_img.sha256,
         "guiTargetSHA256": gui_target_img.sha256,
-        "acesPatchSHA256": sha256_file(aces_patch),
-        "guiPatchSHA256": sha256_file(gui_patch),
+        "acesPatchSHA256": sha256_file(aces_patch) if aces_patch and aces_patch.exists() else "",
+        "guiPatchSHA256": sha256_file(gui_patch) if gui_patch and gui_patch.exists() else "",
         "entitlementSHA256": sha256_bytes(ent_text.encode("utf-8")),
         "addedAces": added,
     }
+    if COMPOSE_MODE:
+        info["_composeAcesTarget"] = str(aces_target)
+        info["_composeGuiTarget"] = str(gui_target)
     # clean target archives unless install needs them (build_patch already copied)
-    for f in (aces_target, gui_target):
-        try:
-            f.unlink()
-        except Exception:
-            pass
+    if not COMPOSE_MODE:
+        for f in (aces_target, gui_target):
+            try:
+                f.unlink()
+            except Exception:
+                pass
     # Store metadata for install/rollback.
     (out_dir / "tool-manifest.json").write_text(json.dumps(info, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return info
@@ -3018,21 +3047,23 @@ def deploy_weapon_mount(payload: dict):
         f"Base weapon: {base_weapon}\nVariant: {variant_member or '(none)'}\nBindings:\n" +
         "\n".join(f"- {m['unit']} slot {m['slot']}: preset {m['preset']}, component {m['component']}, trigger {m['trigger']}, donor {m['donor']}" for m in planned) + "\n",
         encoding="utf-8", newline="\n")
-    WOP.build_patch(GAME / "client" / "aces.vromfs.bin", aces_target, aces_patch,
-                    patch_id=pid_aces, name="Nuclear Loadout Tool (ACES / custom mount)",
-                    version="1.0.0", description=f"custom mount: {mount.get('name')}",
-                    readme_path=readme, archive_name_override="aces")
-    WOP.build_patch(GAME / "client" / "gui.vromfs.bin", gui_target, gui_patch,
-                    patch_id=pid_gui, name="Nuclear Loadout Tool (GUI / custom mount)",
-                    version="1.0.0", description=f"custom mount: {mount.get('name')}",
-                    readme_path=readme, archive_name_override="gui")
+    if not COMPOSE_MODE:
+        WOP.build_patch(GAME / "client" / "aces.vromfs.bin", aces_target, aces_patch,
+                        patch_id=pid_aces, name="Nuclear Loadout Tool (ACES / custom mount)",
+                        version="1.0.0", description=f"custom mount: {mount.get('name')}",
+                        readme_path=readme, archive_name_override="aces")
+        WOP.build_patch(GAME / "client" / "gui.vromfs.bin", gui_target, gui_patch,
+                        patch_id=pid_gui, name="Nuclear Loadout Tool (GUI / custom mount)",
+                        version="1.0.0", description=f"custom mount: {mount.get('name')}",
+                        readme_path=readme, archive_name_override="gui")
     aces_t_sha = aces_img.sha256
     gui_t_sha = gui_img.sha256
-    for f in (aces_target, gui_target):
-        try:
-            f.unlink()
-        except Exception:
-            pass
+    if not COMPOSE_MODE:
+        for f in (aces_target, gui_target):
+            try:
+                f.unlink()
+            except Exception:
+                pass
     info = {
         "ok": True, "manifestSchema": 2, "mode": "custom",
         "mount": {"id": mount.get("id"), "name": mount.get("name")},
@@ -3044,9 +3075,13 @@ def deploy_weapon_mount(payload: dict):
         "warnings": warnings_all,
         "addedAces": added,
         "acesTargetSHA256": aces_t_sha, "guiTargetSHA256": gui_t_sha,
-        "acesPatchSHA256": sha256_file(aces_patch), "guiPatchSHA256": sha256_file(gui_patch),
+        "acesPatchSHA256": sha256_file(aces_patch) if aces_patch and aces_patch.exists() else "",
+        "guiPatchSHA256": sha256_file(gui_patch) if gui_patch and gui_patch.exists() else "",
         "entitlementSHA256": sha256_bytes(ent_text.encode("utf-8")),
     }
+    if COMPOSE_MODE:
+        info["_composeAcesTarget"] = str(aces_target)
+        info["_composeGuiTarget"] = str(gui_target)
     (out_dir / "tool-manifest.json").write_text(json.dumps(info, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     if install:
         info["install"] = install_built(info)
@@ -3219,6 +3254,124 @@ def _ensure_base() -> dict:
         meta = _load_base_meta()
     _validate_base(meta)
     return meta
+
+
+class _OverlayArchive:
+    """Read-only archive facade backed by an in-memory member dictionary.
+
+    Used only while composing a deployment queue so that every item does not
+    have to unpack/repack the ~20MB ACES archive on disk.
+    """
+
+    def __init__(self, dctx, nm, version, members):
+        self.dctx = dctx
+        self.nm = nm
+        self.version = version
+        self.members = members
+
+    def unpack_into(self, path):
+        name = Path(path).as_posix()
+        data = self.members.get(name)
+        if data is None:
+            raise KeyError(name)
+        return io.BytesIO(data)
+
+
+class _DigestTable:
+    """Lazy member -> sha1 mapping for CA.read_member()."""
+
+    def __init__(self, members):
+        self.members = members
+
+    def __contains__(self, name):
+        return name in self.members
+
+    def __getitem__(self, name):
+        return hashlib.sha1(self.members[name]).digest()
+
+    def __len__(self):
+        return len(self.members)
+
+    def __iter__(self):
+        return iter(self.members)
+
+    def get(self, name, default=None):
+        return self[name] if name in self.members else default
+
+
+class _DummyArchiveImage:
+    """Placeholder returned by the in-memory pack_archive override."""
+
+    def __init__(self, archive_name):
+        self.archive_name = archive_name
+        self.version = (2, 61, 0, 11)
+        self.compressed = True
+        self.checked = True
+
+    @property
+    def sha256(self):
+        return ""
+
+
+def _compose_install_overlay(state: dict):
+    """Install WOP/CA in-memory overlay functions; return restore callable."""
+    orig_read = WOP.read_archive
+    orig_pack = WOP.pack_archive
+    orig_ca = CA.open_archive
+    orig_aces_img = orig_read(BASE_DIR / "aces.vromfs.bin")
+    orig_gui_img = orig_read(BASE_DIR / "gui.vromfs.bin")
+    state["_base_aces_img"] = orig_aces_img
+    state["_base_gui_img"] = orig_gui_img
+    state["aces"] = dict(orig_aces_img.members)
+    state["gui"] = dict(orig_gui_img.members)
+    with orig_ca(GAME, BASE_DIR / "aces.vromfs.bin", tuple(orig_aces_img.version)) as (base_arc, _t):
+        aces_dctx = getattr(base_arc, "dctx", None)
+        aces_nm = getattr(base_arc, "nm", None)
+    state["_aces_meta"] = (aces_dctx, aces_nm, orig_aces_img.version)
+    state["_gui_meta"] = (None, None, orig_gui_img.version)
+
+    def overlay_read(path):
+        name = Path(path).name.lower()
+        if name == "aces.vromfs.bin":
+            return WOP.ArchiveImage(orig_aces_img.path, orig_aces_img.version,
+                                    orig_aces_img.compressed, orig_aces_img.checked,
+                                    orig_aces_img.trailer, state["aces"])
+        if name == "gui.vromfs.bin":
+            return WOP.ArchiveImage(orig_gui_img.path, orig_gui_img.version,
+                                    orig_gui_img.compressed, orig_gui_img.checked,
+                                    orig_gui_img.trailer, state["gui"])
+        return orig_read(path)
+
+    def overlay_pack(base, members, output, archive_name="gui", work_tree=None):
+        if archive_name in ("aces", "gui"):
+            state[archive_name] = dict(members)
+            return _DummyArchiveImage(archive_name)
+        return orig_pack(base, members, output, archive_name=archive_name, work_tree=work_tree)
+
+    @contextmanager
+    def overlay_ca(source, path, version):
+        name = Path(path).name.lower()
+        if name == "aces.vromfs.bin":
+            dctx, nm, ver = state["_aces_meta"]
+            yield _OverlayArchive(dctx, nm, ver, state["aces"]), _DigestTable(state["aces"])
+        elif name == "gui.vromfs.bin":
+            dctx, nm, ver = state["_gui_meta"]
+            yield _OverlayArchive(dctx, nm, ver, state["gui"]), _DigestTable(state["gui"])
+        else:
+            with orig_ca(source, path, version) as pair:
+                yield pair
+
+    WOP.read_archive = overlay_read
+    WOP.pack_archive = overlay_pack
+    CA.open_archive = overlay_ca
+
+    def restore():
+        WOP.read_archive = orig_read
+        WOP.pack_archive = orig_pack
+        CA.open_archive = orig_ca
+        return orig_pack, orig_aces_img, orig_gui_img
+
+    return restore
 
 
 def _load_payload_manifest() -> dict:
@@ -3400,11 +3553,14 @@ def patch_restore_base(payload: dict | None = None) -> dict:
         dst.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(src, dst)
         by_arch.setdefault(p["archive"], []).append(dst)
+    _progress("restore", "正在备份当前游戏/WOP 状态...")
     backup = create_backup()
     try:
         for archive in ("gui", "aces", "game"):
             _set_wop_state(archive, by_arch.get(archive) or [])
+        _progress("restore", "正在重建 ACES（WOP 官方重建，约 1~2 分钟）...")
         run_wop(["sync", "--archive", "aces", "--install", "--game-root", str(GAME)])
+        _progress("restore", "正在重建 GUI / game...")
         run_wop(["sync", "--archive", "gui", "--install", "--game-root", str(GAME)])
         run_wop(["sync", "--archive", "game", "--install", "--game-root", str(GAME)])
         base_ent = BASE_DIR / "weapon-entitlements.json"
@@ -3419,6 +3575,7 @@ def patch_restore_base(payload: dict | None = None) -> dict:
             applied.unlink()
         except Exception:
             pass
+    _progress("done", "基础补丁集已恢复")
     return {"ok": True, "backup": str(backup), "needsRestart": True,
             "patches": {a: [x.name for x in by_arch.get(a, [])] for a in ("gui", "aces", "game")},
             "entitlementRestored": (BASE_DIR / "weapon-entitlements.json").is_file()}
@@ -3532,9 +3689,22 @@ def _item_spec(item: dict):
 
 def _apply_built_to_sandbox(info: dict) -> None:
     """Apply one item's generated patches to the queue sandbox."""
+    ent = _file_from_info(info, "entitlement")
+    if COMPOSE_MODE:
+        # The overlay's fake pack_archive already updated the in-memory
+        # ACES/GUI member maps.  Only the entitlement file is still per item.
+        shutil.copy2(ent, GAME / "data" / "weapon-entitlements.json")
+        return
+    if info.get("_composeAcesTarget") and info.get("_composeGuiTarget"):
+        # Composition mode: the builder already packed the exact target
+        # archives.  Copying them avoids generating and merging a WOP patch
+        # for every item (the former doubled the full-archive repack cost).
+        shutil.copy2(info["_composeAcesTarget"], _archive_current_path("aces"))
+        shutil.copy2(info["_composeGuiTarget"], _archive_current_path("gui"))
+        shutil.copy2(ent, GAME / "data" / "weapon-entitlements.json")
+        return
     aces_patch = _file_from_info(info, "acesPatch")
     gui_patch = _file_from_info(info, "guiPatch")
-    ent = _file_from_info(info, "entitlement")
     for archive, patch in (("aces", aces_patch), ("gui", gui_patch)):
         target = _archive_current_path(archive)
         tmp = target.with_name(target.name + ".queue.tmp")
@@ -3544,21 +3714,33 @@ def _apply_built_to_sandbox(info: dict) -> None:
 
 
 def _compose_queue(items: list):
-    global GAME, OUTPUT_OVERRIDE
+    global GAME, OUTPUT_OVERRIDE, _CACHE_SIG_OVERRIDE, COMPOSE_MODE
     sandbox = Path(tempfile.mkdtemp(prefix="queue-", dir=str(TOOL_DIR)))
     (sandbox / "client").mkdir(parents=True, exist_ok=True)
     (sandbox / "data").mkdir(parents=True, exist_ok=True)
     base_meta = _ensure_base()
-    shutil.copy2(BASE_DIR / "aces.vromfs.bin", sandbox / "client" / "aces.vromfs.bin")
-    shutil.copy2(BASE_DIR / "gui.vromfs.bin", sandbox / "client" / "gui.vromfs.bin")
     shutil.copy2(BASE_DIR / "weapon-entitlements.json", sandbox / "data" / "weapon-entitlements.json")
     old_game, old_override = GAME, OUTPUT_OVERRIDE
+    # Keep the SQLite template/weapon cache valid while composing against the
+    # temporary sandbox.  Without this the sandbox archive signature clears the
+    # 1789-template cache for every item, making generation extremely slow.
+    real_cache_sig = _cache_file_sig()
+    old_cache_override = _CACHE_SIG_OVERRIDE
+    _CACHE_SIG_OVERRIDE = real_cache_sig
+    old_compose_mode = COMPOSE_MODE
+    COMPOSE_MODE = True
+    overlay_state = {}
+    _progress("compose", "正在读取基线归档...")
+    restore_overlay = _compose_install_overlay(overlay_state)
     results = []
     warnings = []
     try:
         GAME = sandbox
+        _progress("compose", f"正在准备队列（{len(items)} 项）...", 0, len(items))
         for idx, item in enumerate(items):
             kind, iid, spec = _item_spec(item)
+            label = f"{'挂载' if kind == 'mount' else '方案'} {iid}"
+            _progress("compose", f"正在合成 {idx + 1}/{len(items)}：{label}", idx + 1, len(items))
             item_out = sandbox / f"item-{idx}"
             item_out.mkdir(parents=True, exist_ok=True)
             OUTPUT_OVERRIDE = item_out
@@ -3570,25 +3752,103 @@ def _compose_queue(items: list):
             _apply_built_to_sandbox(info)
             warnings.extend(info.get("warnings") or [])
             results.append({"kind": kind, "id": iid, "warnings": info.get("warnings") or []})
+            _progress("compose", f"已合成 {idx + 1}/{len(items)}：{label}", idx + 1, len(items))
+        restore_overlay()
+        restore_overlay = None
     except Exception:
+        if restore_overlay is not None:
+            try:
+                restore_overlay()
+            except Exception:
+                pass
         shutil.rmtree(sandbox, ignore_errors=True)
         raise
     finally:
+        if restore_overlay is not None:
+            try:
+                restore_overlay()
+            except Exception:
+                pass
         GAME = old_game
         OUTPUT_OVERRIDE = old_override
-    return sandbox, base_meta, results, warnings
+        _CACHE_SIG_OVERRIDE = old_cache_override
+        COMPOSE_MODE = old_compose_mode
+    return sandbox, base_meta, results, warnings, overlay_state
 
 
-def _build_queue(items: list) -> dict:
-    sandbox, base_meta, results, warnings = _compose_queue(items)
+def _build_patch_from_state(base_path: Path, base_img, final_members: dict, out_path: Path, *,
+                            patch_id: str, name: str, version: str, description: str,
+                            readme_path: Path, archive_name: str):
+    """Build a WOP patch from in-memory final members without packing the whole
+    target archive.  The patch's result.archiveSHA256 is a deterministic member
+    state digest; WOP installs by applying operations and verifies result
+    member hashes (not that reference archive hash)."""
+    class _VirtualTarget(WOP.ArchiveImage):
+        def __init__(self):
+            super().__init__(base_img.path, base_img.version, base_img.compressed,
+                             base_img.checked, base_img.trailer, final_members)
+            h = hashlib.sha256()
+            for member in sorted(final_members):
+                h.update(member.encode("utf-8"))
+                h.update(hashlib.sha1(final_members[member]).digest())
+            self._virtual_sha = h.hexdigest()
+
+        @property
+        def sha256(self):
+            return self._virtual_sha
+
+    target_path = out_path.with_name(out_path.name + ".virtual-target.vromfs.bin")
+    target = _VirtualTarget()
+    orig_read = WOP.read_archive
+
+    def overlay_read(path):
+        p = Path(path).resolve()
+        if p == Path(base_path).resolve():
+            return base_img
+        if p == target_path.resolve():
+            return target
+        return orig_read(path)
+
+    WOP.read_archive = overlay_read
     try:
+        return WOP.build_patch(base_path, target_path, out_path,
+                               patch_id=patch_id, name=name, version=version,
+                               description=description, readme_path=readme_path,
+                               archive_name_override=archive_name)
+    finally:
+        WOP.read_archive = orig_read
+
+
+def _build_queue(items: list, pack_final: bool = False) -> dict:
+    sandbox, base_meta, results, warnings, overlay_state = _compose_queue(items)
+    try:
+        if pack_final and items:
+            _progress("build", "正在打包最终归档（应用队列需要，约数十秒）...")
+        else:
+            _progress("build", "正在构建合并补丁（无需重新打包完整归档）...")
         stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
         out_dir = new_output_dir(f"{stamp}-queue")
-        final_aces = sandbox / "client" / "aces.vromfs.bin"
-        final_gui = sandbox / "client" / "gui.vromfs.bin"
         final_ent = sandbox / "data" / "weapon-entitlements.json"
         shutil.copy2(final_ent, out_dir / "weapon-entitlements.json")
         aces_patch = gui_patch = None
+        target_hashes = {}
+        target_hashes_packed = False
+        if items:
+            if pack_final:
+                final_aces = sandbox / "client" / "aces.vromfs.bin"
+                final_gui = sandbox / "client" / "gui.vromfs.bin"
+                WOP.pack_archive(overlay_state["_base_aces_img"], overlay_state["aces"],
+                                 final_aces, archive_name="aces")
+                WOP.pack_archive(overlay_state["_base_gui_img"], overlay_state["gui"],
+                                 final_gui, archive_name="gui")
+                target_hashes = {"gui": sha256_file(final_gui), "aces": sha256_file(final_aces)}
+                target_hashes_packed = True
+        else:
+            target_hashes = {
+                "gui": sha256_file(BASE_DIR / "gui.vromfs.bin"),
+                "aces": sha256_file(BASE_DIR / "aces.vromfs.bin"),
+            }
+            target_hashes_packed = True
         if items:
             aces_patch = out_dir / f"{QUEUE_ACES_ID}-1.0.0.woppatch"
             gui_patch = out_dir / f"{QUEUE_GUI_ID}-1.0.0.woppatch"
@@ -3599,14 +3859,28 @@ def _build_queue(items: list) -> dict:
                 "\n".join(f"- {r['kind']}: {r['id']}" for r in results) + "\n",
                 encoding="utf-8", newline="\n",
             )
-            WOP.build_patch(BASE_DIR / "aces.vromfs.bin", final_aces, aces_patch,
-                            patch_id=QUEUE_ACES_ID, name="Nuclear Loadout Tool (queue / ACES)",
-                            version="1.0.0", description="Deployment queue composite ACES patch",
-                            readme_path=readme, archive_name_override="aces")
-            WOP.build_patch(BASE_DIR / "gui.vromfs.bin", final_gui, gui_patch,
-                            patch_id=QUEUE_GUI_ID, name="Nuclear Loadout Tool (queue / GUI)",
-                            version="1.0.0", description="Deployment queue composite GUI patch",
-                            readme_path=readme, archive_name_override="gui")
+            if pack_final:
+                WOP.build_patch(BASE_DIR / "aces.vromfs.bin", final_aces, aces_patch,
+                                patch_id=QUEUE_ACES_ID, name="Nuclear Loadout Tool (queue / ACES)",
+                                version="1.0.0", description="Deployment queue composite ACES patch",
+                                readme_path=readme, archive_name_override="aces")
+                WOP.build_patch(BASE_DIR / "gui.vromfs.bin", final_gui, gui_patch,
+                                patch_id=QUEUE_GUI_ID, name="Nuclear Loadout Tool (queue / GUI)",
+                                version="1.0.0", description="Deployment queue composite GUI patch",
+                                readme_path=readme, archive_name_override="gui")
+            else:
+                _build_patch_from_state(
+                    BASE_DIR / "aces.vromfs.bin", overlay_state["_base_aces_img"],
+                    overlay_state["aces"], aces_patch,
+                    patch_id=QUEUE_ACES_ID, name="Nuclear Loadout Tool (queue / ACES)",
+                    version="1.0.0", description="Deployment queue composite ACES patch",
+                    readme_path=readme, archive_name="aces")
+                _build_patch_from_state(
+                    BASE_DIR / "gui.vromfs.bin", overlay_state["_base_gui_img"],
+                    overlay_state["gui"], gui_patch,
+                    patch_id=QUEUE_GUI_ID, name="Nuclear Loadout Tool (queue / GUI)",
+                    version="1.0.0", description="Deployment queue composite GUI patch",
+                    readme_path=readme, archive_name="gui")
             _stage_patch_for_wop(aces_patch)
             _stage_patch_for_wop(gui_patch)
         info = {
@@ -3618,7 +3892,8 @@ def _build_queue(items: list) -> dict:
             "acesPatchSHA256": sha256_file(aces_patch) if aces_patch else "",
             "guiPatchSHA256": sha256_file(gui_patch) if gui_patch else "",
             "entitlementSHA256": sha256_file(out_dir / "weapon-entitlements.json"),
-            "targetHashes": {"gui": sha256_file(final_gui), "aces": sha256_file(final_aces)},
+            "targetHashes": target_hashes,
+            "targetHashesPacked": target_hashes_packed,
             "baseHashes": base_meta.get("gameHashes") or {},
             "items": results, "warnings": warnings,
             "active": {
@@ -3630,6 +3905,7 @@ def _build_queue(items: list) -> dict:
         (out_dir / "tool-manifest.json").write_text(
             json.dumps({k: v for k, v in info.items() if k != "active"}, ensure_ascii=False, indent=2) + "\n",
             encoding="utf-8")
+        _progress("done", "合并补丁生成完成")
         return info
     finally:
         shutil.rmtree(sandbox, ignore_errors=True)
@@ -3641,7 +3917,7 @@ def queue_build(payload: dict | None = None) -> dict:
         items = payload["items"]
     else:
         items = queue_get()["items"]
-    return _build_queue(items)
+    return _build_queue(items, pack_final=False)
 
 
 def _set_wop_state(archive: str, patch_paths: list) -> None:
@@ -3657,7 +3933,8 @@ def queue_apply(payload: dict | None = None) -> dict:
         raise RuntimeError("游戏正在运行，请先完全退出游戏再应用队列。")
     items = payload.get("items") if payload.get("items") is not None else queue_get()["items"]
     # Build first (read-only) so a bad queue never touches the game.
-    info = _build_queue(items)
+    info = _build_queue(items, pack_final=True)
+    _progress("apply", "正在备份当前游戏/WOP 状态...")
     backup = create_backup()
     state = _load_wop_state()
     try:
@@ -3676,7 +3953,9 @@ def queue_apply(payload: dict | None = None) -> dict:
             if items:
                 non_tool.append(patch_file)
             _set_wop_state(archive, non_tool)
+        _progress("apply", "正在重建 ACES（WOP 官方重建，约 1~2 分钟）...")
         run_wop(["sync", "--archive", "aces", "--install", "--game-root", str(GAME)])
+        _progress("apply", "正在重建 GUI 并写入 entitlement...")
         run_wop(["sync", "--archive", "gui", "--install", "--game-root", str(GAME)])
         ent = TOOL_DIR / info["outDir"] / "weapon-entitlements.json"
         shutil.copy2(ent, GAME / "data" / "weapon-entitlements.json")
@@ -3686,6 +3965,7 @@ def queue_apply(payload: dict | None = None) -> dict:
             got = sha256_file(_archive_current_path(archive))
             if got != want:
                 raise RuntimeError(f"{archive} 应用后哈希不一致: {got[:12]} != {want[:12]}")
+        _progress("done", "队列应用完成")
     except Exception:
         restore_backup(backup)
         raise
@@ -3777,6 +4057,7 @@ def read_stdin_json_optional():
 
 
 def main():
+    global PROGRESS_FILE
     ap = argparse.ArgumentParser()
     ap.add_argument("--game-root", required=True)
     ap.add_argument("--patchloader-dir", default="")
@@ -3796,6 +4077,9 @@ def main():
     ap.add_argument("--install", action="store_true")
     ap.add_argument("--max-models", type=int, default=None)
     args = ap.parse_args()
+    progress_path = os.environ.get("NUKE_TOOL_PROGRESS_FILE")
+    if progress_path:
+        PROGRESS_FILE = Path(progress_path)
     try:
         init(Path(args.game_root), args.patchloader_dir or None)
         if args.command == "list-targets":
