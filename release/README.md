@@ -90,7 +90,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\restore.ps1 -Backup "E
 - 64 人以上空战可能触发原版崩溃；建议 ≤31 bots。
 - F-111F B28 使用 slot 3 内侧翼下；如需改挂其他挂点可在后续调整。
 - 自定义空战玩家自己的重生总次数仍按房间 `maxRespawns`；AI 补位不受该限制。
-- NuclearLoadoutTool v1.3.1 已去除硬编码游戏/WOP 路径、使用相对路径清单，并加入补丁/后端状态与待部署队列；v1.3.1 还修复了队列生成的性能/无进度问题（内存成员合成、跳过每项整包打包、异步进度）。真实游戏的队列应用、恢复基础补丁、后端更新和游戏内显示仍待实机验证。发布包 `install.ps1` 仍按默认 `redekr's fix\WOP-PatchLoader` 查找 WOP。
+- NuclearLoadoutTool v1.3.2 已去除硬编码游戏/WOP 路径、使用相对路径清单，并加入补丁/后端状态与待部署队列；v1.3.1 还修复了队列生成的性能/无进度问题（内存成员合成、跳过每项整包打包、异步进度）。真实游戏的队列应用、恢复基础补丁、后端更新和游戏内显示仍待实机验证。发布包 `install.ps1` 仍按默认 `redekr's fix\WOP-PatchLoader` 查找 WOP。
 
 ## 目录
 
@@ -106,9 +106,9 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\restore.ps1 -Backup "E
 
 
 
-## 附加工具：核弹/武器挂载工具（NuclearLoadoutTool 1.3.1）
+## 附加工具：核弹/武器挂载工具（NuclearLoadoutTool 1.3.2）
 
-- 位置：`payload/tools/NuclearLoadoutTool/NuclearLoadoutTool.exe`；独立包在 `nuke-thunder-planes/nuclear-loadout-tool/dist/NuclearLoadoutTool-1.3.1.zip`。
+- 位置：`payload/tools/NuclearLoadoutTool/NuclearLoadoutTool.exe`；独立包在 `nuke-thunder-planes/nuclear-loadout-tool/dist/NuclearLoadoutTool-1.3.2.zip`。
 - **手动目录**：顶部选择游戏根目录和 PatchLoader 目录；不再写死路径。输出 manifest/README 使用相对路径（工具 `output/`），备份在 `<PatchLoader 父目录>/nuclear-loadout-tool/backups/`。
 - **5 个标签**：`开始 / 使用说明`（默认）、`① 武器挂载库`、`② 挂载方案`、`③ 补丁 / 后端`、`④ 待部署队列`。
 - **③ 补丁 / 后端**：检测 WOP GUI/ACES/game 一致性、基础补丁顺序/文件哈希、后端/任务包装/Mod 状态；可捕获队列基线、恢复基础补丁集、安装/修复后端、回滚。内置 payload 含 8 GUI + 2 ACES + 1 game 基础补丁、4 个后端、3 个包装、4 个 Mod + config；Mod/config 合并保留额外 mod；entitlement 由队列管理。

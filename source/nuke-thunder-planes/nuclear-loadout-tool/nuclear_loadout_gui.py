@@ -102,7 +102,7 @@ class App:
 
     # ---------------- UI ----------------
     def _build_ui(self):
-        self.root.title("核弹/武器挂载工具 v1.3.1 — WOP 0.9.6")
+        self.root.title("核弹/武器挂载工具 v1.3.2 — WOP 0.9.6")
         self.root.geometry("1280x860")
         self.root.minsize(1080, 720)
         style = ttk.Style()
@@ -462,7 +462,11 @@ class App:
         self.env_text = tk.Text(outer, wrap="word", height=9, font=("Consolas", 9), background="#f7f9fc", relief="flat")
         self.env_text.pack(fill="x", pady=(0, 6))
 
-        pf = ttk.LabelFrame(outer, text="WOP 补丁状态", padding=4)
+        pf = ttk.LabelFrame(
+            outer,
+            text="WOP 补丁状态（工具自带基础补丁只作恢复参考；队列按当前捕获基线工作，不要求启用它们）",
+            padding=4,
+        )
         pf.pack(fill="both", expand=True, pady=(0, 6))
         cols = ("archive", "id", "version", "kind", "status")
         self.env_patch_tree = ttk.Treeview(pf, columns=cols, show="headings", height=7)
@@ -475,7 +479,7 @@ class App:
         self.env_patch_tree.pack(side="left", fill="both", expand=True)
         pscroll.pack(side="right", fill="y")
 
-        bf = ttk.LabelFrame(outer, text="后端 / 任务包装 / Mod 状态", padding=4)
+        bf = ttk.LabelFrame(outer, text="后端 / 任务包装 / Mod 状态（相对工具自带 payload 比较）", padding=4)
         bf.pack(fill="both", expand=True)
         bcols = ("group", "target", "status", "detail")
         self.env_backend_tree = ttk.Treeview(bf, columns=bcols, show="headings", height=7)
@@ -489,7 +493,7 @@ class App:
         bscroll.pack(side="right", fill="y")
         ttk.Label(
             outer,
-            text="后端/任务包装/Mod 来自工具 payload；entitlement 由队列生成，不由后端更新覆盖。修改 Mod/config 后通常需要重新应用队列（ACES 重建）。",
+            text="工具自带的基础补丁/后端/Mod 仅用于恢复/修复；队列不要求固定搭配。missing 只表示当前目录没有 payload 中的文件，若你主动卸载可忽略。修改 Mod/config 后通常需要重新应用队列（ACES 重建）。",
             foreground="#555", wraplength=1220, justify="left",
         ).pack(anchor="w", pady=(4, 0))
         self.env_data = None
@@ -515,7 +519,7 @@ class App:
             "WOP 一致性: " + " ".join(
                 f"{a}={'OK' if v.get('consistent') else '不一致'}" for a, v in (r.get("wopConsistency") or {}).items()
             ),
-            "补丁问题: " + ("；".join(p.get("issues") or []) or "无"),
+            "工具自带基础补丁对比: " + ("；".join(p.get("issues") or []) or "一致") + "（仅恢复参考，不影响队列）",
         ]
         self.env_text.config(state="normal")
         self.env_text.delete("1.0", "end")
@@ -526,11 +530,12 @@ class App:
         expected = p.get("rows") or []
         expected_ids = {(x.get("archive"), x.get("id")) for x in expected}
         for x in expected:
-            status = []
-            status.append("已启用" if x.get("enabled") else "未启用")
-            status.append("文件OK" if x.get("fileOK") else "文件缺失/哈希不符")
+            if x.get("enabled"):
+                status = "已启用 / 文件OK" if x.get("fileOK") else "已启用 / 文件缺失或哈希不符"
+            else:
+                status = "未启用（工具自带备用，可忽略）"
             self.env_patch_tree.insert("", "end", values=(
-                x.get("archive"), x.get("id"), x.get("version"), "基础补丁", " / ".join(status)))
+                x.get("archive"), x.get("id"), x.get("version"), "基础补丁(备用)", status))
         for archive, rows in (p.get("enabled") or {}).items():
             for i, x in enumerate(rows):
                 if (archive, x.get("id")) in expected_ids:
@@ -542,8 +547,11 @@ class App:
         for item in self.env_backend_tree.get_children():
             self.env_backend_tree.delete(item)
         for x in b.get("files") or []:
+            status = x.get("status")
+            if status == "missing":
+                status = "missing（payload有，当前未安装）"
             self.env_backend_tree.insert("", "end", values=(
-                x.get("group"), x.get("target"), x.get("status"), x.get("detail") or ""))
+                x.get("group"), x.get("target"), status, x.get("detail") or ""))
         self.log(
             f"环境: 队列 {len(q.get('items') or [])} 项；补丁问题 {len(p.get('issues') or [])} 条；"
             f"后端 正常 {b.get('counts', {}).get('ok', 0)} / 缺失 {b.get('counts', {}).get('missing', 0)} / "

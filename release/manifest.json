@@ -3,7 +3,7 @@
   "version": "2026-12-15",
   "clientVersion": "2.61.0.11",
   "wopVersion": "0.9.6",
-  "generatedUTC": "2026-12-16T13:10:00+08:00",
+  "generatedUTC": "2026-12-16T14:40:00+08:00",
   "patches": [
     {
       "order": 1,
@@ -172,15 +172,15 @@
   "tools": [
     {
       "name": "NuclearLoadoutTool",
-      "version": "1.3.1",
+      "version": "1.3.2",
       "dir": "payload/tools/NuclearLoadoutTool",
       "exe": "payload/tools/NuclearLoadoutTool/NuclearLoadoutTool.exe",
-      "sha256": "92f75725275d2e20f16dac92ca7b5b8d9c8e827eb6c1962b2ecfe58d56b52075",
-      "coreSHA256": "f5a0df31cc5cec25505fe7faad6a407b85784e62ca275efcae3694085173edb4",
-      "cacheSHA256": "30978df34f7a4986d9148b53f671568abfc3a4f363b7f66749b478fab3bfae03",
+      "sha256": "cdf41f0f24b07acea01c8fe36331c8261a8afa53f1e299bbff2ec2e937195725",
+      "coreSHA256": "17cd423385c47669a46d6f56729d7bbdf178bd69d3dbe1aebaf1b89b4adb7c33",
+      "cacheSHA256": "30a2e8aa4b3ee7e0ed785e83fa177af2c6f39c0d3fe79e56410c1216a77d2a50",
       "payloadManifestSHA256": "ee09237fce7560e6e6e42eaa35cf628699a6d5f1ebdb52642d8d8afe7685ae11",
-      "note": "v1.3.1: portable user-selected dirs; relative-path manifests; patch/backend status & maintenance; deployment queue (single composite ACES+GUI patch, old layers removed); v1.3.1 in-memory queue composition + async progress (2-item build ~6s vs 178s), cache preserved; apply still does one final pack + WOP ACES rebuild."
+      "note": "v1.3.2: clarified optional bundled base-patch/Mod status; template-preserving cache across ACES/GUI changes; v1.3.1 fast in-memory queue build + async progress; portable dirs/relative manifests; patch/backend maintenance and deployment queue."
     }
   ],
-  "payloadVersion": "1.3.1"
+  "payloadVersion": "1.3.2"
 }

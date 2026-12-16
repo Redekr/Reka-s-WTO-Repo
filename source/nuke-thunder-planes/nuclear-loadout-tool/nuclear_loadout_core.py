@@ -691,13 +691,24 @@ def _cache_connect():
     def meta(k):
         r = db.execute("SELECT value FROM meta WHERE key=?", (k,)).fetchone()
         return r[0] if r else None
-    if meta("schema") != str(CACHE_SCHEMA) or meta("signature") != sig:
+    schema_ok = meta("schema") == str(CACHE_SCHEMA)
+    sig_ok = meta("signature") == sig
+    if not schema_ok:
         for tbl in ("kv", "models", "weapons", "templates"):
             db.execute(f"DELETE FROM {tbl}")
         db.execute("INSERT OR REPLACE INTO meta(key,value) VALUES('schema',?)", (str(CACHE_SCHEMA),))
         db.execute("INSERT OR REPLACE INTO meta(key,value) VALUES('signature',?)", (sig,))
         db.execute("INSERT OR REPLACE INTO meta(key,value) VALUES('scan_cursor','0')")
         db.execute("INSERT OR REPLACE INTO meta(key,value) VALUES('templates_complete','0')")
+        db.commit()
+    elif not sig_ok:
+        # ACES/GUI can change frequently (WOP patches / queue apply).  Keep the
+        # expensive weapon-template table; only archive-specific per-member
+        # caches need invalidation.  The user can still force a full rebuild
+        # with "清理缓存".
+        for tbl in ("kv", "models", "weapons"):
+            db.execute(f"DELETE FROM {tbl}")
+        db.execute("INSERT OR REPLACE INTO meta(key,value) VALUES('signature',?)", (sig,))
         db.commit()
     _CACHE_CONN = db
     _CACHE_SIG = sig
