@@ -146,3 +146,11 @@
   - game：wop-infantry-fix-game 1.11.1-B
 - 状态检测和“恢复基础补丁集”按这四个处理；工具不再依赖 nuclear-combined-* 原目录。
 - 队列不要求固定补丁搭配；当前 WOP 启用为四件套时，捕获基线后可直接用；若为空集/其他组合，也可捕获但之后变化需重新捕获。
+
+
+## 15:35 工具 v1.3.4：核战目录整理
+
+- 核战相关文件统一到 `redekr's fix/Reka's Nuke Thunder/`：nuclear-escalation-mode、nuke-thunder-planes、nuclear-combined-20261215-2012、nuclear-loadout-tool（工具运行数据）以及 experiments/_archive。
+- 过时内容（修复副本、旧预览、旧补丁包、旧安装备份、旧工具发版包、旧 tool-output）移入 `_archive/`，可整体删除。
+- 工具运行数据目录改为 `<PatchLoader 父目录>/Reka's Nuke Thunder/nuclear-loadout-tool`；WOP-PatchLoader 与 ai-loadout-control 等通用目录保持在根位置。
+- 当前 WOP 启用列表为空、基线因此失效；先恢复四个合并基础补丁或重新捕获，再测试队列。

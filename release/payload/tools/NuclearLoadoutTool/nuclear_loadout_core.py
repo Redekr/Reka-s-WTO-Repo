@@ -434,7 +434,7 @@ def init(game_root: Path, patchloader_dir: Path | str | None = None):
             "请显式指定 --patchloader-dir 或在 GUI 中选择 PatchLoader 目录。"
         )
     WOP_DIR = wop_dir.resolve()
-    WORK_DIR = WOP_DIR.parent / "nuclear-loadout-tool"
+    WORK_DIR = WOP_DIR.parent / "Reka's Nuke Thunder" / "nuclear-loadout-tool"
     BASE_DIR = WORK_DIR / "base"
     ACTIVE_PATCH_DIR = WORK_DIR / "patches"
     BACKUP_DIR = WORK_DIR / "backups"
@@ -2361,7 +2361,11 @@ def rollback(backup_dir: str = ""):
         raise RuntimeError("游戏正在运行，请先完全退出游戏再回滚。")
     if not backup_dir:
         cands = []
-        for base in (BACKUP_DIR, GAME / "redekr's fix" / "nuclear-escalation-mode" / "backups"):
+        for base in (
+            BACKUP_DIR,
+            WOP_DIR.parent / "Reka's Nuke Thunder" / "nuclear-escalation-mode" / "backups",
+            GAME / "redekr's fix" / "nuclear-escalation-mode" / "backups",
+        ):
             try:
                 cands.extend([p for p in base.glob("nuke-tool-*") if p.is_dir()])
             except Exception:

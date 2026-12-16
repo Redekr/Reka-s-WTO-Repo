@@ -102,7 +102,7 @@ class App:
 
     # ---------------- UI ----------------
     def _build_ui(self):
-        self.root.title("核弹/武器挂载工具 v1.3.3 — WOP 0.9.6")
+        self.root.title("核弹/武器挂载工具 v1.3.4 — WOP 0.9.6")
         self.root.geometry("1280x860")
         self.root.minsize(1080, 720)
         style = ttk.Style()

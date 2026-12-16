@@ -1,8 +1,18 @@
-# 核弹/武器挂载工具 v1.3.3
+# 核弹/武器挂载工具 v1.3.4
 
 适用于 War Thunder Offline 0.9.6（客户端 2.61.0.11）的挂载编辑器：手动指定游戏根目录与 WOP-PatchLoader 目录，编辑/部署武器挂载与挂载方案，并在同一界面检测和维护 WOP 补丁与后端文件。
 
 > 首次使用先看界面第一个标签“**开始 / 使用说明**”。
+
+## v1.3.4 目录整理
+
+- 核战相关目录已统一到 `redekr's fix/Reka's Nuke Thunder/`：
+  - `nuclear-escalation-mode/`（核战模式源码与发布包）
+  - `nuke-thunder-planes/`（核挂载构建源码、Base fixes、工具）
+  - `nuclear-combined-20261215-2012/`（四个合并基础补丁）
+  - `nuclear-loadout-tool/`（工具运行数据：base、patches、backups）
+  - `_archive/`（过时的修复副本、预览、旧包和旧备份）
+- 工具的运行数据从 `<PatchLoader 父目录>/nuclear-loadout-tool` 迁到 `<PatchLoader 父目录>/Reka's Nuke Thunder/nuclear-loadout-tool`；捕获的基线和备份随之移动。
 
 ## v1.3.3 基础补丁集更新
 
@@ -32,7 +42,7 @@
 
 - **目录必须由用户指定**：顶部可分别选择“游戏根目录”和“PatchLoader 目录”；不再使用写死的游戏路径，也不假设 WOP 位于 `redekr's fix` 下。
 - **成品不再写入绝对路径**：`tool-manifest.json`、patch README、队列输出等只使用相对路径；输出目录改为工具自身的 `output/`。
-- **工具备份改到选中环境内**：`<PatchLoader 父目录>/nuclear-loadout-tool/backups/nuke-tool-*`；回滚时也兼容旧版 `nuclear-escalation-mode/backups` 备份。
+- **工具备份改到选中环境内**：`<PatchLoader 父目录>/Reka's Nuke Thunder/nuclear-loadout-tool/backups/nuke-tool-*`；回滚时也兼容旧版备份。
 - **新增“③ 补丁 / 后端”页**：显示 WOP GUI/ACES/game 一致性、基础补丁顺序、工具补丁、队列基线、后端/任务包装/Mod 文件状态；可捕获队列基线、恢复基础补丁集、安装/修复后端、回滚。
 - **新增“④ 待部署队列”页**：选择最终要生效的武器挂载和挂载方案；每次改组成后，工具从基线重新生成 **一套 GUI 补丁 + 一套 ACES 补丁 + entitlement**。应用时会移除旧工具层，只保留当前队列，实现“取消 A、保留 B”；ACES 官方重建仍约需 1~2 分钟，但无论队列里有多少项都只重建一次。
 - **内置 payload**：`payload/` 含后端 Python（4 个）、任务包装（3 个）、Mod（4 个 zip + config.json）以及基础补丁（当前为 2 GUI + 1 ACES + 1 game 合并集）。后端由工具安装/修复，Mod/config.json 合并保留其它 mod 项；entitlement 由队列管理，后端更新不会覆盖它。
@@ -49,7 +59,7 @@
 ## ③ 补丁 / 后端
 
 - **状态**：显示当前 GUI/ACES/game 与 WOP `lastOutputSHA256` 是否一致；基础补丁是否按当前 2 GUI → 1 ACES → game 的顺序启用、文件是否缺失；后端/任务包装/Mod 文件是 `ok`、`missing` 还是 `modified`。
-- **捕获队列基线**：只在没有工具补丁、且当前 GUI/ACES 与 WOP lastOutput 一致时成功。它保存 `aces.vromfs.bin`、`gui.vromfs.bin`、`weapon-entitlements.json`、基础补丁顺序、Mod 哈希到 `<PatchLoader 父目录>/nuclear-loadout-tool/base/`。
+- **捕获队列基线**：只在没有工具补丁、且当前 GUI/ACES 与 WOP lastOutput 一致时成功。它保存 `aces.vromfs.bin`、`gui.vromfs.bin`、`weapon-entitlements.json`、基础补丁顺序、Mod 哈希到 `<PatchLoader 父目录>/Reka's Nuke Thunder/nuclear-loadout-tool/base/`。
 - **恢复基础补丁集**：用 payload 的四个当前合并补丁重建 WOP 启用列表与归档；**会移除工具队列内容**，entitlement 恢复为捕获的基线（如果存在）。
 - **安装/修复后端**：用 payload 覆盖/修复 backend、任务包装、Mod；`Mod/config.json` 按 enabled 项合并，保留其他 mod。后端更新不会改 entitlement；修改 Mod 后通常需要重新应用队列以重建 ACES。
 - 后端与基础补丁来源为工具内 `payload/`；如果要更新它们，需要更新工具 payload 版本并重新发布。
@@ -71,8 +81,8 @@
 ## 安装 / 回滚 / 缓存
 
 - 生成补丁只读游戏；写入必须通过“应用队列”、环境页的后端/基础补丁操作，或旧的单部署按钮。
-- 安装/回滚前必须完全退出游戏；备份位置：`<PatchLoader 父目录>/nuclear-loadout-tool/backups/nuke-tool-*`。
-- 旧版备份在 `<游戏根目录>/redekr's fix/nuclear-escalation-mode/backups/nuke-tool-*`，回滚时会作为后备搜索。
+- 安装/回滚前必须完全退出游戏；备份位置：`<PatchLoader 父目录>/Reka's Nuke Thunder/nuclear-loadout-tool/backups/nuke-tool-*`。
+- 旧版备份在 `<游戏根目录>/redekr's fix/Reka's Nuke Thunder/nuclear-escalation-mode/backups/nuke-tool-*`，回滚时会作为后备搜索。
 - WOP 的官方 ACES 重建约 1~2 分钟，耗时主要来自解包/打包 26,028 个 ACES 成员并全量校验，与启用补丁数量关系不大。
 - 缓存：`cache/loadout-cache.sqlite`；ACES/GUI 变化或队列应用后自动失效；底部可查看/清理/预建模板缓存。
 
@@ -83,7 +93,7 @@
 - `library/`：武器挂载和挂载方案。
 - `cache/`：SQLite 缓存。
 - `output/`：生成物（相对路径清单；可随工具移动）。
-- 运行状态：`<PatchLoader 父目录>/nuclear-loadout-tool/`（base、patches、backups、queue-state.json）。
+- 运行状态：`<PatchLoader 父目录>/Reka's Nuke Thunder/nuclear-loadout-tool/`（base、patches、backups、queue-state.json）。
 - `dist/`：打包产物（本地构建/发布用）。
 
 ## 验证状态

@@ -147,3 +147,10 @@
 
 - payload manifest 已改为四个合并补丁（GUI 2、ACES 1、game 1）；sha256 与综合包一致，工具内已内置文件。
 - 当前 WOP 启用为空集，patch-status 将四个显示为“未启用（备用）”，不再报文件缺失；队列基线因 WOP 集合变化而失效，需重新捕获或先恢复四件套。
+
+
+## 15:35 工具 v1.3.4：目录整理
+
+- 当前 nuclear-escalation-mode、nuke-thunder-planes、nuclear-combined-20261215-2012、nuclear-loadout-tool 已迁到 `redekr's fix/Reka's Nuke Thunder/`；旧修复/预览/备份/发版包移入 `_archive/`。
+- 工具 v1.3.4 的 workDir 已改为 `Reka's Nuke Thunder/nuclear-loadout-tool`；env-status 验证路径正确。
+- WOP-PatchLoader 2.1 与 ai-loadout-control 等通用目录保持在根位置。当前 WOP 启用列表为空，基线失效；需恢复四补丁或重新捕获。
