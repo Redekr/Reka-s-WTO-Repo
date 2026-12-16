@@ -1,3 +1,9 @@
+## 2026-12-17 06:25 — 工具 v1.3.10
+
+- 修复 `entitlement 已存在标准行: <row>`：当基线与/或当前 entitlement 残留上一次工具队列写入的标准行/槽位时，清掉旧工具行后再合成；允许覆盖 `*_tool_nt` 标准行。
+- 捕获基线、队列合成、恢复基础补丁集均会清理工具写入的 entitlement 条目；当前污染基线已恢复为干净快照（移除 `su_24m_tool_nt` 与 slot 4 `rdk_tsar_nt`）。
+- 新增 `tests/test_entitlement_cleanup.py`（3 项）；全部 11 项测试通过。修复版队列生成 `[wm_new_1, lo_24m]` 实测通过且未改 WOP 状态。
+
 ## 2026-12-16 22:20 — 工具 v1.3.9
 
 - 新建 wm 立即写入 library/weapons 并显示在左栏（wm_new_N 草稿），选择基础武器并保存后转正；草稿不进入队列/方案。

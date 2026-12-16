@@ -1,8 +1,15 @@
-# 核弹/武器挂载工具 v1.3.9
+# 核弹/武器挂载工具 v1.3.10
 
 适用于 War Thunder Offline 0.9.6（客户端 2.61.0.11）的挂载编辑器：手动指定游戏根目录与 WOP-PatchLoader 目录，编辑/部署武器挂载与挂载方案，并在同一界面检测和维护 WOP 补丁与后端文件。
 
 > 首次使用先看界面第一个标签“**开始 / 使用说明**”。
+
+## v1.3.10：修复“entitlement 已存在标准行”
+
+- 原因：有人在 WOP 里手动移除了工具补丁但 entitlement 还留着旧工具行时捕获了基线，`runtime/base/weapon-entitlements.json` 会带着旧的 `*_tool_nt` 标准行和旧槽位。只应用自定义 wm 不检查标准行，所以能成功；再加入 lo 方案时就会报 `entitlement 已存在标准行: <row>`。
+- 修复：捕获基线和队列合成前都会剥离工具写入的 entitlement 行/槽位（按上次应用记录 + `*_tool_nt` 兜底）；`_tool_nt` 行允许被新队列覆盖；恢复基础补丁集时也会清理 base entitlement。
+- 已修复用户基线（移除旧 `su_24m_tool_nt` 与 slot 4 `rdk_tsar_nt`，备份 `runtime/base/weapon-entitlements.json.pre-tool-strip-20261217-0622`，hash 恢复为 18:54 干净值）。
+- 新增 `tests/test_entitlement_cleanup.py`（3 项）；全部 11 项测试通过。
 
 ## v1.3.9：新建即落库 + LO 编辑时保存 wm
 

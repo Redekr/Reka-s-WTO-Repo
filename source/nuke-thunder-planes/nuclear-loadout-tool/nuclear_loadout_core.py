@@ -1734,7 +1734,7 @@ def normalize_plan(spec: dict):
     ur = units.setdefault(unit, {"moveType": "air", "presets": {}, "slots": {}})
     ur.setdefault("presets", {})
     ur.setdefault("slots", {})
-    if row in ur["presets"]:
+    if row in ur["presets"] and not str(row).endswith("_tool_nt"):
         raise ValueError(f"entitlement 已存在标准行: {row}")
     ur["presets"][row] = []
     for p in planned:
@@ -3501,6 +3501,57 @@ def _state_signature(entries: list) -> list:
             for i, e in enumerate(entries)]
 
 
+def _strip_tool_entitlement(ent: dict, applied: dict | None = None) -> list:
+    """Remove entitlement rows/slots written by earlier tool queue layers.
+
+    A base captured after tool patches were manually removed can still carry
+    the old queue's standard row and custom slot entries.  Left in place they
+    make a later ``queue-apply`` fail with "entitlement 已存在标准行".
+    """
+    units = ent.get("units") or {}
+    removed = []
+    infos = []
+    if isinstance(applied, dict):
+        info = applied.get("info")
+        if isinstance(info, dict):
+            infos.append(info)
+            for it in info.get("items") or []:
+                if isinstance(it, dict):
+                    infos.append(it)
+    for info in infos:
+        for m in info.get("mounts") or []:
+            unit = str(m.get("unit") or "")
+            row = str(m.get("row") or "")
+            preset = str(m.get("preset") or "")
+            slot = m.get("slot")
+            ur = units.get(unit) or {}
+            presets = ur.get("presets") or {}
+            if row and row in presets:
+                presets.pop(row, None)
+                removed.append(f"{unit}:{row}")
+            if preset and slot is not None:
+                sl = (ur.get("slots") or {}).get(str(slot)) or {}
+                if preset in sl:
+                    sl.pop(preset, None)
+                    removed.append(f"{unit}:{slot}:{preset}")
+        for b in info.get("bindings") or []:
+            unit = str(b.get("unit") or "")
+            preset = str(b.get("preset") or "")
+            slot = b.get("slot")
+            ur = units.get(unit) or {}
+            if preset and slot is not None:
+                sl = (ur.get("slots") or {}).get(str(slot)) or {}
+                if preset in sl:
+                    sl.pop(preset, None)
+                    removed.append(f"{unit}:{slot}:{preset}")
+    for unit, ur in units.items():
+        presets = ur.get("presets") or {}
+        for row in [r for r in list(presets) if str(r).endswith("_tool_nt")]:
+            presets.pop(row, None)
+            removed.append(f"{unit}:{row}")
+    return removed
+
+
 def capture_base() -> dict:
     """Capture the clean, non-tool state used as the deployment queue base."""
     if game_running():
@@ -3530,7 +3581,11 @@ def capture_base() -> dict:
     ent = GAME / "data" / "weapon-entitlements.json"
     if not ent.is_file():
         raise ValueError("缺少 data/weapon-entitlements.json")
-    shutil.copy2(ent, BASE_DIR / "weapon-entitlements.json")
+    ent_data = json.loads(ent.read_text("utf-8"))
+    stripped = _strip_tool_entitlement(ent_data, _queue_applied())
+    (BASE_DIR / "weapon-entitlements.json").write_text(
+        json.dumps(ent_data, ensure_ascii=False, separators=(",", ":")), encoding="utf-8"
+    )
     meta = {
         "schema": BASE_SCHEMA,
         "createdAt": _now_iso(),
@@ -3544,6 +3599,7 @@ def capture_base() -> dict:
         "mods": _current_mod_hashes(),
         "baseAcesSHA256": sha256_file(base_aces_path()) if base_aces_path().exists() else "",
         "clientBuildSHA256": sha256_file(GAME / "data" / "client-build.json") if (GAME / "data" / "client-build.json").exists() else "",
+        "strippedToolEntitlement": stripped,
     }
     _base_meta_path().write_text(json.dumps(meta, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return {"ok": True, "base": meta, "baseDir": str(BASE_DIR)}
@@ -3905,7 +3961,12 @@ def patch_restore_base(payload: dict | None = None) -> dict:
         run_wop(["sync", "--archive", "game", "--install", "--game-root", str(GAME)])
         base_ent = BASE_DIR / "weapon-entitlements.json"
         if base_ent.is_file():
-            shutil.copy2(base_ent, GAME / "data" / "weapon-entitlements.json")
+            base_ent_data = json.loads(base_ent.read_text("utf-8"))
+            _strip_tool_entitlement(base_ent_data, _queue_applied())
+            (GAME / "data" / "weapon-entitlements.json").write_text(
+                json.dumps(base_ent_data, ensure_ascii=False, separators=(",", ":")),
+                encoding="utf-8",
+            )
         lang_names = _base_localization_names()
         if lang_names:
             lang_out = ACTIVE_PATCH_DIR / "base" / "lang"
@@ -4144,6 +4205,18 @@ def _compose_queue(items: list):
     (sandbox / "data").mkdir(parents=True, exist_ok=True)
     base_meta = _ensure_base()
     shutil.copy2(BASE_DIR / "weapon-entitlements.json", sandbox / "data" / "weapon-entitlements.json")
+    try:
+        sandbox_ent_path = sandbox / "data" / "weapon-entitlements.json"
+        sandbox_ent = json.loads(sandbox_ent_path.read_text("utf-8"))
+        if _strip_tool_entitlement(sandbox_ent, _queue_applied()):
+            sandbox_ent_path.write_text(
+                json.dumps(sandbox_ent, ensure_ascii=False, separators=(",", ":")),
+                encoding="utf-8",
+            )
+    except Exception:
+        # Normalize/validate the entitlement later; a damaged base file must
+        # still surface as a clear build error rather than being hidden here.
+        pass
     old_game, old_override = GAME, OUTPUT_OVERRIDE
     # Keep the SQLite template/weapon cache valid while composing against the
     # temporary sandbox.  Without this the sandbox archive signature clears the

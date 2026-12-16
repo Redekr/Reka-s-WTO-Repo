@@ -3,7 +3,7 @@
   "version": "2026-12-15",
   "clientVersion": "2.61.0.11",
   "wopVersion": "0.9.6",
-  "generatedUTC": "2026-12-16T22:20:00+08:00",
+  "generatedUTC": "2026-12-17T06:25:00+08:00",
   "patches": [
     {
       "order": 1,
@@ -172,15 +172,15 @@
   "tools": [
     {
       "name": "NuclearLoadoutTool",
-      "version": "1.3.9",
+      "version": "1.3.10",
       "dir": "payload/tools/NuclearLoadoutTool",
       "exe": "payload/tools/NuclearLoadoutTool/NuclearLoadoutTool.exe",
-      "sha256": "4e0be9b7b5951f417df6b0df61d52eb28af09299d012ef7e9816a49c6f2ba008",
-      "coreSHA256": "1bc1fd2b46147ad235de46887e9ca4cf0d5dffc07bb47a3a7c8e0fd0ebd2b12f",
-      "cacheSHA256": "3dd2d70cf9a8295e1744f6bf19f2f28f27f1c873ddfa5c4ef070f92871207d47",
-      "payloadManifestSHA256": "8fe2c906b42909a0dc57489dbb4e7cda324de85ae58b17de493bbac380821888",
-      "note": "v1.3.9: new wm/lo drafts are created immediately and shown in lists; LO mount editor saves created mounts to wm library by default; fixes new-wm weapon combo refresh and unique variant defaults. Includes v1.3.8 proximity radius+fuse hotfix and v1.3.7 fixes."
+      "sha256": "731f0185bfb38e4e00ee6036db0db6674b9beefba60441d89cabc1aaee793ebd",
+      "coreSHA256": "b312d61fa641a5707aaeb7a675f693d56734722c4917fc10073d9ecaceb8fe63",
+      "cacheSHA256": "72121ad03652460e9f8d4cf281c8de3c37c9b0a0ccfc72af35fd4e43138c86f5",
+      "payloadManifestSHA256": "45ca540ce8d67985089cdce5650a9b8112c03f3c8ae13495829140a983be8614",
+      "note": "v1.3.10: strip stale tool-written entitlement rows/slots when capturing the queue base and composing queues; allow overwriting *_tool_nt rows; repair base restored to clean hash. Includes v1.3.9 wm/lo drafts + LO wm autosave, v1.3.8 proximity hotfix, v1.3.7 fixes."
     }
   ],
-  "payloadVersion": "1.3.9"
+  "payloadVersion": "1.3.10"
 }

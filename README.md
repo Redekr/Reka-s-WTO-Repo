@@ -45,7 +45,7 @@ War Thunder Offline **0.9.6** 的 Nuclear Escalation Offline（核战模式）�
    powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\release\restore.ps1 -Backup "<备份目录>"
    ```
 
-NuclearLoadoutTool v1.3.9 在 `release/payload/tools/NuclearLoadoutTool/NuclearLoadoutTool.exe`。首次使用先选择游戏根目录和 PatchLoader 目录，并先看工具里的“开始 / 使用说明”。
+NuclearLoadoutTool v1.3.10 在 `release/payload/tools/NuclearLoadoutTool/NuclearLoadoutTool.exe`。首次使用先选择游戏根目录和 PatchLoader 目录，并先看工具里的“开始 / 使用说明”。
 
 ## 开发
 
@@ -57,7 +57,7 @@ NuclearLoadoutTool v1.3.9 在 `release/payload/tools/NuclearLoadoutTool/NuclearL
 ## 已知限制（当前版本）
 
 - 发布包的 `install.ps1` 会在 `WOP-PatchLoader` 根目录和版本子目录（如 `2.2.0`）中自动查找 `wop_patch.cmd`，并备份实际选中的 WOP 状态。
-- NuclearLoadoutTool v1.3.9 已改为手动选择游戏根目录和 PatchLoader 目录；生成清单/README 使用相对路径，不再写死 `E:\...` 或 `redekr's fix`。新增“③ 补丁 / 后端”和“④ 待部署队列”：可检测/维护 WOP 基础补丁与后端 payload，并从捕获基线生成单一 GUI+ACES 合并补丁；v1.3.7 修复了语言补丁生命周期、补丁文件原子替换、基线校验、编辑器并发/另存问题，并优化了预览和直接生成性能；v1.3.8 热修了近炸半径与引信时间同时保存报错；v1.3.9 支持新建 wm/lo 立即落库并在左栏显示、在 LO 编辑器创建挂载时同步保存到 wm 库。真实 queue-apply 仍需在稳定基线上复测。
+- NuclearLoadoutTool v1.3.10 已改为手动选择游戏根目录和 PatchLoader 目录；生成清单/README 使用相对路径，不再写死 `E:\...` 或 `redekr's fix`。新增“③ 补丁 / 后端”和“④ 待部署队列”：可检测/维护 WOP 基础补丁与后端 payload，并从捕获基线生成单一 GUI+ACES 合并补丁；v1.3.7 修复了语言补丁生命周期、补丁文件原子替换、基线校验、编辑器并发/另存问题，并优化了预览和直接生成性能；v1.3.8 热修了近炸半径与引信时间同时保存报错；v1.3.9 支持新建 wm/lo 立即落库并在左栏显示、在 LO 编辑器创建挂载时同步保存到 wm 库；v1.3.10 修复旧工具 entitlement 行残留导致的“entitlement 已存在标准行”。真实 queue-apply 仍需在稳定基线上复测。
 - WOP `.woppatch` 只能对应一个归档（GUI/ACES/game 等）；后端、任务包装、Mod zip 和 entitlement 是单独的文件级 payload。
 - 游戏内“编辑挂载”界面显示、F-15EX 新版文本 BLK 的实机表现和极端跨类别挂载发射仍需要实机验证。
 - 本仓库没有附加许可证文件；转载/再分发前请先确认作者许可。

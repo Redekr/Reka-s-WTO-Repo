@@ -90,7 +90,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\restore.ps1 -Backup "E
 - 64 人以上空战可能触发原版崩溃；建议 ≤31 bots。
 - F-111F B28 使用 slot 3 内侧翼下；如需改挂其他挂点可在后续调整。
 - 自定义空战玩家自己的重生总次数仍按房间 `maxRespawns`；AI 补位不受该限制。
-- NuclearLoadoutTool v1.3.9 已去除硬编码游戏/WOP 路径、使用相对路径清单，并加入补丁/后端状态与待部署队列；v1.3.7 修复了语言补丁生命周期、基础 B61 显示名、补丁文件原子替换/备份、基线校验、编辑器另存/ShowNodes/并发、异步预览与直接生成性能，并支持 WOP 版本子目录工具补丁路径自动迁移；v1.3.8 热修了近炸半径与引信时间同时保存报错；v1.3.9 支持新建 wm/lo 立即落库并在左栏显示、在 LO 编辑器创建挂载时同步保存到 wm 库。真实 queue-apply 仍需在稳定基线上复测；历史 v1.3.5 已成功应用 lo_24m。`install.ps1` 会自动查找 WOP 根或版本子目录（如 2.2.0）。
+- NuclearLoadoutTool v1.3.10 已去除硬编码游戏/WOP 路径、使用相对路径清单，并加入补丁/后端状态与待部署队列；v1.3.7 修复了语言补丁生命周期、基础 B61 显示名、补丁文件原子替换/备份、基线校验、编辑器另存/ShowNodes/并发、异步预览与直接生成性能，并支持 WOP 版本子目录工具补丁路径自动迁移；v1.3.8 热修了近炸半径与引信时间同时保存报错；v1.3.9 支持新建 wm/lo 立即落库并在左栏显示、在 LO 编辑器创建挂载时同步保存到 wm 库；v1.3.10 修复旧工具 entitlement 行残留导致的标准行冲突。真实 queue-apply 仍需在稳定基线上复测；历史 v1.3.5 已成功应用 lo_24m。`install.ps1` 会自动查找 WOP 根或版本子目录（如 2.2.0）。
 
 ## 目录
 
@@ -106,7 +106,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\restore.ps1 -Backup "E
 
 
 
-## 附加工具：核弹/武器挂载工具（NuclearLoadoutTool 1.3.9）
+## 附加工具：核弹/武器挂载工具（NuclearLoadoutTool 1.3.10）
 
 - 位置：`payload/tools/NuclearLoadoutTool/NuclearLoadoutTool.exe`。
 - **手动目录**：顶部选择游戏根目录和 PatchLoader 目录；不再写死路径。输出 manifest/README 使用相对路径（工具 `output/`），备份在工具目录 `runtime/backups/`。
@@ -115,4 +115,4 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\restore.ps1 -Backup "E
 - **④ 待部署队列**：选择最终生效的武器挂载和方案；每次改组成后，从基线重新生成 **一套 GUI 补丁 + 一套 ACES 补丁 + 一套 lang 语言补丁 + entitlement**。应用时移除旧工具层（固定 ID），所以可取消 A 只保留 B；无论队列多少项只做一次 ACES 官方重建（约 1~2 分钟）。
 - 保留 v1.2.0 功能：多机型/多槽位武器挂载、本地武器挂载、F-15EX 新文本 BLK、标准/自定义挂载、预热缓存（1789 模板）、完整备份/回滚（含 client-build/base-aces）。
 - 说明：`payload/docs/TOOL-nuclear-loadout-tool.md`。
-- 验证：v1.3.5 已在真实 WOP 2.2.0 环境成功应用 `lo_24m`；v1.3.6 语言补丁通过 WOP verify/merge；v1.3.7 预览缓存/直接生成/直接部署生成和显示名语言补丁已离线验证；v1.3.8 近炸半径+引信时间同时保存已回归测试通过；v1.3.9 新建 wm/lo 草稿、LO 编辑器自动存 wm、方案库加载已通过 GUI 冒烟和单元测试。真实 queue-apply、恢复基础补丁、后端更新和游戏内显示仍需在稳定基线上复测。
+- 验证：v1.3.5 已在真实 WOP 2.2.0 环境成功应用 `lo_24m`；v1.3.6 语言补丁通过 WOP verify/merge；v1.3.7 预览缓存/直接生成/直接部署生成和显示名语言补丁已离线验证；v1.3.8 近炸半径+引信时间同时保存已回归测试通过；v1.3.9 新建 wm/lo 草稿、LO 编辑器自动存 wm、方案库加载已通过 GUI 冒烟和单元测试；v1.3.10 旧 entitlement 清理与污染基线队列生成已通过单元测试和实测。真实 queue-apply、恢复基础补丁、后端更新和游戏内显示仍需在稳定基线上复测。

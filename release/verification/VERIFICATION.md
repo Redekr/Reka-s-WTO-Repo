@@ -191,3 +191,10 @@
 - 单元测试 8 项通过（近炸 5 项 + 草稿 3 项）。
 - GUI 冒烟（系统 Python/Tk，临时工具副本）：新建 wm 后左栏 2→3 且当前为 wm_new_1；新建 lo 生成 lo_new_1；方案库点击加载 lo_24m 成功；LO 编辑器自动存 wm 生成 wm_kb1_lo 并写入变体文件；草稿队列校验拒绝。
 - 未修改真实游戏/WOP。
+
+
+## 06:25 工具 v1.3.10：entitlement 标准行冲突修复
+
+- 复现环境：base 06:14 含旧工具行 `su_24m_tool_nt` 与 slot 4 `rdk_tsar_nt`；队列 `[wm_new_1, lo_24m]` 报错。
+- 修复：移除 base 旧工具行（备份 `runtime/base/weapon-entitlements.json.pre-tool-strip-20261217-0622`，hash 恢复 03949bbebb9f，base valid=true）；新代码对捕获/合成/恢复基础补丁集清理旧工具 entitlement。
+- 验证：11 项测试通过；当前 v1.3.9 旧核心 + 修复后 base 生成 `[wm_new_1, lo_24m]` 成功；新核心对污染 base 生成成功；WOP state 未变化。真实 apply 由用户重试或后续验证。
