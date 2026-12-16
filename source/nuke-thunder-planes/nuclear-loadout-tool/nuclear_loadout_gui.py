@@ -102,7 +102,7 @@ class App:
 
     # ---------------- UI ----------------
     def _build_ui(self):
-        self.root.title("核弹/武器挂载工具 v1.3.5 — WOP 0.9.6")
+        self.root.title("核弹/武器挂载工具 v1.3.6 — WOP 0.9.6")
         self.root.geometry("1280x860")
         self.root.minsize(1080, 720)
         style = ttk.Style()
@@ -180,8 +180,9 @@ class App:
 4. 保持勾选“克隆并生成新变体”，填写：
    - 名称：显示给你自己看的名字，例如 O27 35kt
    - 变体文件名：写进游戏的武器文件名，例如 cn_o27_35kt_variant
-   - 新当量：例如 35；质量/近炸半径/引信时间/damage 按需改
-   - iconType 通常保持 bombs_heavy_middle_nuke / bombs_heavy_nuke
+ - 新当量：例如 35；质量/近炸半径/引信时间/damage 按需改
+  - iconType 通常保持 bombs_heavy_middle_nuke / bombs_heavy_nuke
+  - 游戏内显示名：写进 lang 语言包，游戏里武器列表显示这个名字（不填则用挂载名称）
 5. 在“绑定机型与槽位”里点“添加绑定（多机型/多槽位）”：选一架飞机、按住 Ctrl 选一个或多个槽位，点“添加所选槽位”；再换另一架飞机继续加。这样同一个武器挂载就绑到了多个机型、多个槽位。
 6. 点“保存到武器挂载库”。文件保存在工具目录 library\weapons\ 和 library\weapons\files\。
 7. 退出游戏后，点“生成并安装（仅自定义挂载）”。工具会：
@@ -319,11 +320,13 @@ class App:
         self.lib_vdamage_var = tk.StringVar()
         self.lib_vicon_var = tk.StringVar()
         self.lib_vimage_var = tk.StringVar()
+        self.lib_vdisplay_var = tk.StringVar()
         rows = [
             ("变体文件名（无 .blk）", self.lib_vname_var), ("新当量 (kt)", self.lib_vyield_var),
             ("质量 (kg)", self.lib_vmass_var), ("近炸半径", self.lib_vradius_var),
             ("引信时间", self.lib_vtimeout_var), ("weaponDamage", self.lib_vdamage_var),
             ("iconType", self.lib_vicon_var), ("image", self.lib_vimage_var),
+            ("游戏内显示名", self.lib_vdisplay_var),
         ]
         self.lib_variant_entries = []
         for i, (label, var) in enumerate(rows):
@@ -395,7 +398,7 @@ class App:
         ttk.Label(head, text="装载名:").grid(row=0, column=0, sticky="w")
         self.row_var = tk.StringVar()
         ttk.Entry(head, textvariable=self.row_var, width=42).grid(row=0, column=1, sticky="w", padx=(4, 12))
-        ttk.Label(head, text="显示名:").grid(row=0, column=2, sticky="w")
+        ttk.Label(head, text="方案显示名:").grid(row=0, column=2, sticky="w")
         self.label_var = tk.StringVar()
         ttk.Entry(head, textvariable=self.label_var, width=32).grid(row=0, column=3, sticky="w", padx=(4, 0))
         self.row_var.trace_add("write", lambda *_: self.schedule_plan())
@@ -918,6 +921,7 @@ class App:
         self.lib_vdamage_var.set(str(var.get("weaponDamage", "")) if var.get("weaponDamage") is not None else "")
         self.lib_vicon_var.set(var.get("iconType", ""))
         self.lib_vimage_var.set(var.get("image", ""))
+        self.lib_vdisplay_var.set(var.get("displayName", "") or var.get("label", ""))
         self.lib_bindings = [dict(b) for b in (mount.get("bindings") or [])]
         self._lib_refresh_bindings()
         self._lib_refresh_variant_states()
@@ -932,6 +936,7 @@ class App:
         self.lib_vname_var.set(""); self.lib_vyield_var.set(""); self.lib_vmass_var.set("")
         self.lib_vradius_var.set(""); self.lib_vtimeout_var.set(""); self.lib_vdamage_var.set("")
         self.lib_vicon_var.set(""); self.lib_vimage_var.set("")
+        self.lib_vdisplay_var.set("")
         self.lib_cat_var.set("全部"); self.lib_wsearch_var.set("")
         self.lib_weapon_var.set("")
         self.lib_info = None
@@ -1017,7 +1022,7 @@ class App:
         i = self.lib_info or {}
         has_yield = i.get("yield") is not None
         has_radius = i.get("radius") is not None
-        states = [True, has_yield, True, has_radius, has_radius, True, True, True]
+        states = [True, has_yield, True, has_radius, has_radius, True, True, True, True]
         for e, st in zip(self.lib_variant_entries, states):
             e.config(state="normal" if (on and st) else "disabled")
         if not has_yield:
@@ -1044,6 +1049,8 @@ class App:
             self.lib_vicon_var.set(i.get("iconType") or "")
         if force or not self.lib_vimage_var.get().strip():
             self.lib_vimage_var.set(i.get("image") or "")
+        if force or not self.lib_vdisplay_var.get().strip():
+            self.lib_vdisplay_var.set(i.get("name") or "")
         self._lib_refresh_variant_states()
 
     def lib_variant_toggle(self):
@@ -1145,7 +1152,7 @@ class App:
                 variant["iconType"] = self.lib_vicon_var.get().strip()
             if self.lib_vimage_var.get().strip():
                 variant["image"] = self.lib_vimage_var.get().strip()
-            variant["label"] = name
+            variant["label"] = self.lib_vdisplay_var.get().strip() or name
         return {"id": self.lib_current_id or "", "name": name, "baseWeapon": w["member"],
                 "variant": variant, "bindings": self.lib_bindings}
 
@@ -1910,7 +1917,7 @@ class MountDialog:
             ("变体文件名（无 .blk）", self.vname_var), ("新当量 (kt)", self.vyield_var),
             ("质量 (kg)", self.vmass_var), ("近炸半径", self.vradius_var), ("引信时间", self.vtimeout_var),
             ("weaponDamage", self.vdamage_var), ("iconType", self.vicon_var),
-            ("image", self.vimage_var), ("显示名", self.vlabel_var),
+            ("image", self.vimage_var), ("游戏内显示名", self.vlabel_var),
         ]
         self.variant_entries = []
         for i, (label, var) in enumerate(rows):

@@ -3,7 +3,7 @@
   "version": "2026-12-15",
   "clientVersion": "2.61.0.11",
   "wopVersion": "0.9.6",
-  "generatedUTC": "2026-12-16T19:00:00+08:00",
+  "generatedUTC": "2026-12-16T19:30:00+08:00",
   "patches": [
     {
       "order": 1,
@@ -172,15 +172,15 @@
   "tools": [
     {
       "name": "NuclearLoadoutTool",
-      "version": "1.3.5",
+      "version": "1.3.6",
       "dir": "payload/tools/NuclearLoadoutTool",
       "exe": "payload/tools/NuclearLoadoutTool/NuclearLoadoutTool.exe",
-      "sha256": "4a494aca649282d0bc8395efae083dba44549a0924b4a8a3ef0ecad5ffec3a33",
-      "coreSHA256": "3bd6317c3779b979f92ece60a24995dea51f44144c4ba8c5aba3202fd6b173ef",
+      "sha256": "d3ec08224ee8659b71ac9ebe04dd7be6c038fc617b39516030677bb468ee2565",
+      "coreSHA256": "798cd8b4c24c6f26d7749696ff24747cf55640e44457c14ffa874d3751f8f0de",
       "cacheSHA256": "7b6debc26726bc8a1158f754485bd0e6f8452621eb21c1c55627de8b1e6c929d",
       "payloadManifestSHA256": "6ffeec2e2d786673cb493b2b80179113591f1e700d5034c00488e31d07277ffc",
-      "note": "v1.3.5: portable tool-local runtime (base/patches/backups under the tool runtime directory); WOP 2.2.0 nested install path support; WOP GUI metadata-safe post-apply verification via lastOutputSHA256; no apply-time final archive packing; four consolidated base patches; async progress."
+      "note": "v1.3.6: custom weapon in-game display names via lang/units_weaponry.csv WOP lang patches; portable tool-local runtime; WOP 2.2.0 nested path and GUI metadata-safe apply; four consolidated base patches; fast queue generation."
     }
   ],
-  "payloadVersion": "1.3.5"
+  "payloadVersion": "1.3.6"
 }

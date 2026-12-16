@@ -19,6 +19,7 @@ The desktop GUI is nuclear_loadout_gui.py; it talks to this file via stdin/stdou
 from __future__ import annotations
 
 import argparse
+import csv
 from contextlib import contextmanager
 import hashlib
 import io
@@ -2227,7 +2228,7 @@ def run_wop(args, timeout=600):
 
 def _backup_game_rels(extra=()):
     rels = [
-        "client/gui.vromfs.bin", "client/aces.vromfs.bin",
+        "client/gui.vromfs.bin", "client/aces.vromfs.bin", "client/lang.vromfs.bin",
         "data/weapon-entitlements.json", "data/client-build.json",
         "work/mod-runtime/registry.json", "work/mod-runtime/rebuild-state.json",
     ]
@@ -2354,6 +2355,25 @@ def install_built(info: dict):
         run_wop(["enable", "--archive", "gui", "--patch", str(gui_patch)])
         run_wop(["sync", "--archive", "aces", "--install", "--game-root", str(GAME)])
         run_wop(["sync", "--archive", "gui", "--install", "--game-root", str(GAME)])
+        lang_names = _library_localization_names()
+        if lang_names:
+            lang_patch = _build_queue_lang_patch(
+                lang_names, TOOL_DIR / info["outDir"]
+            )
+            if lang_patch:
+                lang_patch = _stage_patch_for_wop(lang_patch)
+                state = _load_wop_state()
+                non_tool = []
+                for e in _enabled(state, "lang"):
+                    if _is_tool_patch(e):
+                        continue
+                    p = _resolve_wop_entry_path(e)
+                    if not p.is_file():
+                        raise ValueError(f"WOP 启用的 lang 补丁文件不存在: {p}")
+                    non_tool.append(p)
+                non_tool.append(lang_patch)
+                _set_wop_state("lang", non_tool)
+                run_wop(["sync", "--archive", "lang", "--install", "--game-root", str(GAME)])
     except Exception:
         restore_backup(backup)
         raise
@@ -3114,6 +3134,7 @@ def deploy_weapon_mount(payload: dict):
 TOOL_PATCH_PREFIX = "nuclear-loadout-tool-"
 QUEUE_ACES_ID = "nuclear-loadout-tool-active-aces"
 QUEUE_GUI_ID = "nuclear-loadout-tool-active-gui"
+QUEUE_LANG_ID = "nuclear-loadout-tool-active-lang"
 BASE_SCHEMA = "nuclear-loadout-base/1"
 QUEUE_SCHEMA = "nuclear-loadout-queue/1"
 PAYLOAD_SCHEMA = "nuclear-loadout-payload/1"
@@ -3947,6 +3968,205 @@ def _set_wop_state(archive: str, patch_paths: list) -> None:
     run_wop(args)
 
 
+def _ensure_lang_baseline() -> dict:
+    """Capture the official language archive once, for custom weapon names."""
+    rec = WOP.get_baseline("lang")
+    if rec:
+        return rec
+    WOP.capture_baseline(
+        GAME / "client" / "lang.vromfs.bin", "lang", project_root=GAME
+    )
+    rec = WOP.get_baseline("lang")
+    if not rec:
+        raise RuntimeError("无法捕获 lang 归档基线")
+    return rec
+
+
+def _queue_localization_names(items: list) -> dict:
+    """Map custom weapon stems to their in-game display names."""
+    names = {}
+    for item in items:
+        kind, iid, spec = _item_spec(item)
+        entries = []
+        if kind == "mount":
+            try:
+                mount = weapon_mount_get(iid)["mount"]
+            except Exception:
+                continue
+            entries.append((mount.get("variant") or {}, mount.get("name") or ""))
+        else:
+            fallback = str(spec.get("label") or "")
+            if not fallback:
+                try:
+                    fallback = str(loadout_get(iid)["loadout"].get("name") or "")
+                except Exception:
+                    fallback = ""
+            for mount in spec.get("mounts") or []:
+                entries.append((mount.get("variant") or {}, fallback))
+        for variant, fallback in entries:
+            if not variant.get("enabled"):
+                continue
+            stem = sanitize(variant.get("name") or "", "variant")
+            if not stem:
+                continue
+            label = str(
+                variant.get("displayName")
+                or variant.get("label")
+                or fallback
+                or pretty_name(stem)
+            ).strip()
+            if label:
+                names[stem] = label
+    return names
+
+
+def _library_localization_names() -> dict:
+    """Display names for all saved custom weapon variants."""
+    names = {}
+    try:
+        weapon_files = sorted(LIB_WEAPONS_DIR.glob("*.json"))
+    except Exception:
+        weapon_files = []
+    for p in weapon_files:
+        try:
+            d = json.loads(p.read_text("utf-8"))
+        except Exception:
+            continue
+        v = d.get("variant") or {}
+        if not v.get("enabled"):
+            continue
+        stem = sanitize(v.get("name") or "", "variant")
+        if not stem:
+            continue
+        label = str(
+            v.get("displayName") or v.get("label") or d.get("name") or pretty_name(stem)
+        ).strip()
+        if label:
+            names[stem] = label
+    try:
+        loadout_files = sorted(LIB_LOADOUTS_DIR.glob("*.json"))
+    except Exception:
+        loadout_files = []
+    for p in loadout_files:
+        try:
+            d = json.loads(p.read_text("utf-8"))
+        except Exception:
+            continue
+        fallback = str(d.get("label") or d.get("name") or "")
+        for mount in d.get("mounts") or []:
+            v = mount.get("variant") or {}
+            if not v.get("enabled"):
+                continue
+            stem = sanitize(v.get("name") or "", "variant")
+            if not stem:
+                continue
+            label = str(
+                v.get("displayName") or v.get("label") or fallback or pretty_name(stem)
+            ).strip()
+            if label:
+                names[stem] = label
+    return names
+
+
+def _localize_weapon_csv(raw: bytes, names: dict) -> bytes:
+    """Add weapons/<stem> and weapons/<stem>/short rows to units_weaponry.csv."""
+    bom = raw.startswith(b"\xef\xbb\xbf")
+    text = raw.decode("utf-8-sig")
+    nl = "\r\n" if "\r\n" in text else "\n"
+    lines = text.splitlines()
+
+    def fields(line):
+        try:
+            return next(csv.reader([line], delimiter=";"))
+        except Exception:
+            return []
+
+    full_tpl = None
+    short_tpl = None
+    for line in lines:
+        f = fields(line)
+        if not f:
+            continue
+        if f[0] == "weapons/su_rds37":
+            full_tpl = f
+        elif f[0] == "weapons/su_rds37/short":
+            short_tpl = f
+        if full_tpl and short_tpl:
+            break
+    if full_tpl is None or short_tpl is None:
+        for line in lines:
+            f = fields(line)
+            if not f or not f[0].startswith("weapons/"):
+                continue
+            if f[0].endswith("/short"):
+                short_tpl = short_tpl or f
+            elif full_tpl is None:
+                full_tpl = f
+            if full_tpl and short_tpl:
+                break
+    if full_tpl is None or short_tpl is None:
+        raise ValueError("units_weaponry.csv 缺少武器名称模板行")
+
+    custom_keys = set()
+    for stem in names:
+        custom_keys.add(f"weapons/{stem}")
+        custom_keys.add(f"weapons/{stem}/short")
+    kept = []
+    for line in lines:
+        f = fields(line)
+        if f and f[0] in custom_keys:
+            continue
+        kept.append(line)
+
+    def make_row(template, key, label):
+        f = list(template)
+        f[0] = key
+        for i in range(1, len(f)):
+            if f[i] != "":
+                f[i] = label
+        out = io.StringIO()
+        csv.writer(
+            out, delimiter=";", lineterminator="\r\n", quoting=csv.QUOTE_ALL
+        ).writerow(f)
+        return out.getvalue().rstrip("\r\n")
+
+    for stem, label in names.items():
+        kept.append(make_row(full_tpl, f"weapons/{stem}", label))
+        kept.append(make_row(short_tpl, f"weapons/{stem}/short", label))
+    result = nl.join(kept) + nl
+    return result.encode("utf-8-sig" if bom else "utf-8")
+
+
+def _build_queue_lang_patch(names: dict, out_dir: Path):
+    """Build a WOP lang patch with custom weapon display-name rows."""
+    if not names:
+        return None
+    baseline = _ensure_lang_baseline()
+    base_path = Path(baseline["path"])
+    base_img = WOP.read_archive(base_path)
+    members = dict(base_img.members)
+    member = "lang/units_weaponry.csv"
+    if member not in members:
+        raise ValueError("lang 基线缺少 units_weaponry.csv")
+    members[member] = _localize_weapon_csv(members[member], names)
+    target = out_dir / "lang.target.vromfs.bin"
+    WOP.pack_archive(base_img, members, target, archive_name="lang")
+    patch = out_dir / f"{QUEUE_LANG_ID}-1.0.0.woppatch"
+    WOP.build_patch(
+        base_path, target, patch,
+        patch_id=QUEUE_LANG_ID,
+        name="Nuclear Loadout Tool (queue / language)",
+        version="1.0.0",
+        description="Custom weapon display names",
+        archive_name_override="lang",
+    )
+    try:
+        target.unlink()
+    except OSError:
+        pass
+    return patch
+
+
 def queue_apply(payload: dict | None = None) -> dict:
     payload = payload or {}
     if game_running():
@@ -3957,6 +4177,16 @@ def queue_apply(payload: dict | None = None) -> dict:
     # scripts/offline/installed_patches.nut in WOP 2.2.0), so a pre-packed
     # target archive hash is not a valid post-install expectation.
     info = _build_queue(items, pack_final=False)
+    lang_names = _library_localization_names()
+    lang_names.update(_queue_localization_names(items))
+    lang_patch = _build_queue_lang_patch(
+        lang_names, TOOL_DIR / info["outDir"]
+    ) if lang_names else None
+    if lang_patch:
+        _stage_patch_for_wop(lang_patch)
+        info["langPatch"] = lang_patch.name
+        info["langPatchSHA256"] = sha256_file(lang_patch)
+        _progress("apply", "已生成自定义武器显示名语言补丁")
     _progress("apply", "正在备份当前游戏/WOP 状态...")
     backup = create_backup()
     state = _load_wop_state()
@@ -3976,17 +4206,32 @@ def queue_apply(payload: dict | None = None) -> dict:
             if items:
                 non_tool.append(patch_file)
             _set_wop_state(archive, non_tool)
+        if lang_patch:
+            non_tool = []
+            for e in _enabled(state, "lang"):
+                if _is_tool_patch(e):
+                    continue
+                p = _resolve_wop_entry_path(e)
+                if not p.is_file():
+                    raise ValueError(f"WOP 启用的 lang 补丁文件不存在: {p} ({e.get('id')})")
+                non_tool.append(p)
+            non_tool.append(ACTIVE_PATCH_DIR / lang_patch.name)
+            _set_wop_state("lang", non_tool)
         _progress("apply", "正在重建 ACES（WOP 官方重建，约 1~2 分钟）...")
         run_wop(["sync", "--archive", "aces", "--install", "--game-root", str(GAME)])
         _progress("apply", "正在重建 GUI 并写入 entitlement...")
         run_wop(["sync", "--archive", "gui", "--install", "--game-root", str(GAME)])
+        if lang_patch:
+            _progress("apply", "正在写入自定义武器显示名...")
+            run_wop(["sync", "--archive", "lang", "--install", "--game-root", str(GAME)])
         ent = TOOL_DIR / info["outDir"] / "weapon-entitlements.json"
         shutil.copy2(ent, GAME / "data" / "weapon-entitlements.json")
         # WOP is authoritative: it may inject GUI metadata members during sync.
         # Verify current archives against WOP's recorded lastOutput.
         state_after = _load_wop_state()
         actual_hashes = {}
-        for archive in ("gui", "aces"):
+        verify_archives = ["gui", "aces"] + (["lang"] if lang_patch else [])
+        for archive in verify_archives:
             got = sha256_file(_archive_current_path(archive))
             last = _wop_archive_output(state_after, archive)
             if last and got != last:

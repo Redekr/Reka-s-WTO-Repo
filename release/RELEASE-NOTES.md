@@ -162,3 +162,11 @@
 - 支持 WOP 安装在版本子目录（如 `WOP-PatchLoader\2.2.0`）；WOP 2.2.0 的 GUI 元数据注入不再导致“哈希不一致”误报并回滚。
 - 应用队列不再预打包最终归档，直接通过 WOP 应用，并使用 WOP `lastOutputSHA256` 校验。
 - 已在真实 WOP 2.2.0 环境用 `lo_24m` 重试应用成功（目标 GUI 219d2783…，ACES 4d0bbb51…）。
+
+
+## 19:30 工具 v1.3.6：自定义武器游戏内显示名
+
+- 武器挂载库编辑器增加“游戏内显示名”；挂点编辑器原“显示名”也作为游戏内名称。
+- 队列应用/自定义挂载安装会生成 WOP `lang` 补丁，写入 `lang/units_weaponry.csv` 的 `weapons/<变体>` 和 `weapons/<变体>/short`；游戏不再显示 `weapons/rdk_tsar/short` 路径。
+- 备份/回滚包含 `client/lang.vromfs.bin`。
+- 已生成并校验 locale 补丁（WOP verify/merge 通过）；由于当前游戏在运行，真实游戏应用待退出后重试。

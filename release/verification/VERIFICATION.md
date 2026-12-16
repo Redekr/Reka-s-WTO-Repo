@@ -161,3 +161,10 @@
 - 新工具目录 `C:\Users\Lenovo\Desktop\NuclearLoadoutTool-1.3.5`，runtime 在工具目录内；base 18:38 捕获有效。
 - WOP 2.2.0（嵌套于 WOP-PatchLoader\2.2.0）应用队列 `lo_24m` 成功；target GUI 219d278396af…，ACES 4d0bbb51b6db…；状态 active，dirty=false。
 - WOP 2.2.0 GUI sync 会注入 metadata；旧预打包哈希比对会误报；v1.3.5 改用 lastOutputSHA256 校验后通过。
+
+
+## 19:30 工具 v1.3.6：显示名语言补丁验证
+
+- 生成 `nuclear-loadout-tool-active-lang` 补丁，WOP verify 通过；合并后可读出 `weapons/rdk_tsar` 与 `/short` 两行。
+- 当前游戏运行中，未写入游戏；退出后用 v1.3.6 重新应用队列验证游戏内名称。
+- v1.3.6 包含显示名字段与便携 runtime；WOP 2.2.0 的 GUI 元数据注入校验仍为 lastOutput 方式。
