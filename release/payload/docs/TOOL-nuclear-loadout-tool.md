@@ -1,12 +1,21 @@
-# 核弹/武器挂载工具 v1.3.2
+# 核弹/武器挂载工具 v1.3.3
 
 适用于 War Thunder Offline 0.9.6（客户端 2.61.0.11）的挂载编辑器：手动指定游戏根目录与 WOP-PatchLoader 目录，编辑/部署武器挂载与挂载方案，并在同一界面检测和维护 WOP 补丁与后端文件。
 
 > 首次使用先看界面第一个标签“**开始 / 使用说明**”。
 
+## v1.3.3 基础补丁集更新
+
+- 工具 payload 自带的基础补丁改为当前合并后的四个补丁：
+  - GUI：`wop-infantry-fix-gui` 1.5.18-B → `nuclear-escalation-loadouts-gui` 1.0.0
+  - ACES：`nuclear-escalation-loadouts-aces` 1.0.0
+  - game：`wop-infantry-fix-game` 1.11.1-B
+- 不再是旧的 8 GUI + 2 ACES + 1 game 单项集；状态检测、“恢复基础补丁集”现在都以这四个为准。四个文件已内置到工具 `payload/patches/`，不需要依赖 `redekr's fix/nuclear-combined-*` 原目录。
+- 队列基线仍然是“捕获时状态”：如果当前 WOP 启用的是这四个，捕获后有效；如果当前启用是空集/其他组合，也可以捕获，但之后 WOP 状态变化会导致基线失效，需要重新捕获。
+
 ## v1.3.2 状态显示澄清
 
-- “WOP 补丁状态”里的“基础补丁(备用)”是工具 payload 自带的 8 GUI + 2 ACES + 1 game 参考集，只用于“恢复基础补丁集”；**队列不要求启用这套基础补丁，也不要求必须安装工具 payload 里的 Mod**。
+- “WOP 补丁状态”里的“基础补丁(备用)”是工具 payload 自带的基础补丁参考集（当前为 2 GUI + 1 ACES + 1 game 合并集），只用于“恢复基础补丁集”；**队列不要求启用这套基础补丁，也不要求必须安装工具 payload 里的 Mod**。
 - 未启用的工具自带基础补丁现在显示“未启用（工具自带备用，可忽略）”，不再显示“文件缺失/哈希不符”。
 - 后端 `missing` 只表示当前目录没有 payload 中的文件；如果 Mod 是你主动卸载的，可以忽略，队列仍可使用当前捕获基线。恢复 Mod 后需要重新捕获基线（Mod 哈希会变）。
 - 状态页仍会显示“工具自带基础补丁对比”的差异；这只是与自带参考集的差异，不影响当前队列基线有效性和队列生成。
@@ -26,7 +35,7 @@
 - **工具备份改到选中环境内**：`<PatchLoader 父目录>/nuclear-loadout-tool/backups/nuke-tool-*`；回滚时也兼容旧版 `nuclear-escalation-mode/backups` 备份。
 - **新增“③ 补丁 / 后端”页**：显示 WOP GUI/ACES/game 一致性、基础补丁顺序、工具补丁、队列基线、后端/任务包装/Mod 文件状态；可捕获队列基线、恢复基础补丁集、安装/修复后端、回滚。
 - **新增“④ 待部署队列”页**：选择最终要生效的武器挂载和挂载方案；每次改组成后，工具从基线重新生成 **一套 GUI 补丁 + 一套 ACES 补丁 + entitlement**。应用时会移除旧工具层，只保留当前队列，实现“取消 A、保留 B”；ACES 官方重建仍约需 1~2 分钟，但无论队列里有多少项都只重建一次。
-- **内置 payload**：`payload/` 含后端 Python（4 个）、任务包装（3 个）、Mod（4 个 zip + config.json）以及基础补丁（8 GUI + 2 ACES + 1 game）。后端由工具安装/修复，Mod/config.json 合并保留其它 mod 项；entitlement 由队列管理，后端更新不会覆盖它。
+- **内置 payload**：`payload/` 含后端 Python（4 个）、任务包装（3 个）、Mod（4 个 zip + config.json）以及基础补丁（当前为 2 GUI + 1 ACES + 1 game 合并集）。后端由工具安装/修复，Mod/config.json 合并保留其它 mod 项；entitlement 由队列管理，后端更新不会覆盖它。
 - 保留 v1.2.0 的功能：武器挂载库（改变体 + 多机型/多槽位绑定）、本地武器挂载在方案中选用、标准/自定义挂载、F-15EX 新文本 BLK 支持、SQLite 模板缓存。
 
 ## 首次使用
@@ -39,9 +48,9 @@
 
 ## ③ 补丁 / 后端
 
-- **状态**：显示当前 GUI/ACES/game 与 WOP `lastOutputSHA256` 是否一致；基础补丁是否按 8 GUI → 2 ACES → game 的顺序启用、文件是否缺失；后端/任务包装/Mod 文件是 `ok`、`missing` 还是 `modified`。
+- **状态**：显示当前 GUI/ACES/game 与 WOP `lastOutputSHA256` 是否一致；基础补丁是否按当前 2 GUI → 1 ACES → game 的顺序启用、文件是否缺失；后端/任务包装/Mod 文件是 `ok`、`missing` 还是 `modified`。
 - **捕获队列基线**：只在没有工具补丁、且当前 GUI/ACES 与 WOP lastOutput 一致时成功。它保存 `aces.vromfs.bin`、`gui.vromfs.bin`、`weapon-entitlements.json`、基础补丁顺序、Mod 哈希到 `<PatchLoader 父目录>/nuclear-loadout-tool/base/`。
-- **恢复基础补丁集**：用 payload 的 8+2+1 基础补丁重建 WOP 启用列表与归档；**会移除工具队列内容**，entitlement 恢复为捕获的基线（如果存在）。
+- **恢复基础补丁集**：用 payload 的四个当前合并补丁重建 WOP 启用列表与归档；**会移除工具队列内容**，entitlement 恢复为捕获的基线（如果存在）。
 - **安装/修复后端**：用 payload 覆盖/修复 backend、任务包装、Mod；`Mod/config.json` 按 enabled 项合并，保留其他 mod。后端更新不会改 entitlement；修改 Mod 后通常需要重新应用队列以重建 ACES。
 - 后端与基础补丁来源为工具内 `payload/`；如果要更新它们，需要更新工具 payload 版本并重新发布。
 

@@ -1,8 +1,8 @@
 {
   "schema": "nuclear-loadout-payload/1",
-  "version": "1.3.0",
+  "version": "1.3.3",
   "clientVersion": "2.61.0.11",
-  "source": "Reka-s-WTO-Repo/release",
+  "source": "current consolidated four-patch base (infantry GUI + combined nuclear GUI, combined ACES, game)",
   "files": [
     {
       "group": "backend",
@@ -93,82 +93,26 @@
     {
       "archive": "gui",
       "order": 1,
-      "id": "nuclear-mod-card-images",
-      "version": "1.0.0",
-      "source": "patches/gui/01-nuclear-mod-card-images-1.0.0.woppatch",
-      "sha256": "7b441fd068cfeae08aba1d5050d7ebf34915680f7929d4f4a192356e45fd4916"
-    },
-    {
-      "archive": "gui",
-      "order": 2,
       "id": "wop-infantry-fix-gui",
       "version": "1.5.18-B",
-      "source": "patches/gui/02-wop-infantry-fix-gui-1.5.18-B.woppatch",
+      "source": "patches/gui/wop-infantry-fix-gui-1.5.18-B.woppatch",
       "sha256": "f9f780ab2eba05e234e652a48554831540e5a3597bfb056c315ac0fe0033f349"
     },
     {
       "archive": "gui",
-      "order": 3,
-      "id": "a6e-b61-standard-loadout",
+      "order": 2,
+      "id": "nuclear-escalation-loadouts-gui",
       "version": "1.0.0",
-      "source": "patches/gui/03-a6e-b61-standard-loadout-1.0.0.woppatch",
-      "sha256": "9e400ed9f0e96053bc13b29409861425298a7ad391d8061fca5926dc441b7f6f"
-    },
-    {
-      "archive": "gui",
-      "order": 4,
-      "id": "nuclear-escalation-offline",
-      "version": "1.0.2",
-      "source": "patches/gui/04-nuclear-escalation-offline-1.0.2.woppatch",
-      "sha256": "5b781697778eaa9350d6087668bbc636a73662a622a1e8aedd83f9fd319cc620"
-    },
-    {
-      "archive": "gui",
-      "order": 5,
-      "id": "f16a-b61-loadouts-gui",
-      "version": "1.0.4",
-      "source": "patches/gui/05-f16a-b61-loadouts-gui-1.0.4.woppatch",
-      "sha256": "32744139abe7c2994c3e8a732dac94c521bb58c658f8265cc901ca3521493812"
-    },
-    {
-      "archive": "gui",
-      "order": 6,
-      "id": "nuclear-escalation-respawn-gui",
-      "version": "1.0.0",
-      "source": "patches/gui/06-nuclear-escalation-respawn-gui-1.0.0.woppatch",
-      "sha256": "414a02a4adc6a50ba34c14fdbc48f174f5d1ec3d8c437b29a238cdff202fcbed"
-    },
-    {
-      "archive": "gui",
-      "order": 7,
-      "id": "nuclear-ai-respawn-gui",
-      "version": "1.0.0",
-      "source": "patches/gui/07-nuclear-ai-respawn-gui-1.0.0.woppatch",
-      "sha256": "41dbb5dd5c270bd45f3faad6554d1a3d2762a5bf9a8f2dbeeb165aabfebc8257"
-    },
-    {
-      "archive": "gui",
-      "order": 8,
-      "id": "nuclear-loadouts-f16cm-f105d-f111f-gui",
-      "version": "1.0.2",
-      "source": "patches/gui/08-nuclear-loadouts-f16cm-f105d-f111f-gui-1.0.2.woppatch",
-      "sha256": "a7e5f127e06ebeed1ea8027cc4566c3684f51592b03c54ac65e859ea16fd0066"
+      "source": "patches/gui/nuclear-escalation-loadouts-gui-1.0.0.woppatch",
+      "sha256": "f18854d9289d9e779dce91c8a3ee6b87e33092845678223e1cd09eb0dfcd8874"
     },
     {
       "archive": "aces",
       "order": 1,
-      "id": "f16a-b61-loadouts-aces",
-      "version": "1.0.1",
-      "source": "patches/aces/01-f16a-b61-loadouts-aces-1.0.1.woppatch",
-      "sha256": "fa70c451ab319d5b12912ad96ac7f0456110832afb5697177169c461fe1d5679"
-    },
-    {
-      "archive": "aces",
-      "order": 2,
-      "id": "nuclear-loadouts-f16cm-f105d-f111f-aces",
+      "id": "nuclear-escalation-loadouts-aces",
       "version": "1.0.0",
-      "source": "patches/aces/02-nuclear-loadouts-f16cm-f105d-f111f-aces-1.0.0.woppatch",
-      "sha256": "a2f2af84eed024fbc64b34ec1586dac5bb4cdbbcad9147c0f3c7bc0fc1100397"
+      "source": "patches/aces/nuclear-escalation-loadouts-aces-1.0.0.woppatch",
+      "sha256": "1b452fc15d6ae65e1d75a6bbbabb130fa54c346bff8a7e5381aa7af34e519555"
     },
     {
       "archive": "game",

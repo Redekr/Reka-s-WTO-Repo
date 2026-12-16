@@ -3,7 +3,7 @@
   "version": "2026-12-15",
   "clientVersion": "2.61.0.11",
   "wopVersion": "0.9.6",
-  "generatedUTC": "2026-12-16T14:40:00+08:00",
+  "generatedUTC": "2026-12-16T15:00:00+08:00",
   "patches": [
     {
       "order": 1,
@@ -172,15 +172,15 @@
   "tools": [
     {
       "name": "NuclearLoadoutTool",
-      "version": "1.3.2",
+      "version": "1.3.3",
       "dir": "payload/tools/NuclearLoadoutTool",
       "exe": "payload/tools/NuclearLoadoutTool/NuclearLoadoutTool.exe",
-      "sha256": "cdf41f0f24b07acea01c8fe36331c8261a8afa53f1e299bbff2ec2e937195725",
+      "sha256": "443adc630dfba90d2527f7e843c7a20cdbcd113fc09daba55f96d246db32914d",
       "coreSHA256": "17cd423385c47669a46d6f56729d7bbdf178bd69d3dbe1aebaf1b89b4adb7c33",
-      "cacheSHA256": "30a2e8aa4b3ee7e0ed785e83fa177af2c6f39c0d3fe79e56410c1216a77d2a50",
-      "payloadManifestSHA256": "ee09237fce7560e6e6e42eaa35cf628699a6d5f1ebdb52642d8d8afe7685ae11",
-      "note": "v1.3.2: clarified optional bundled base-patch/Mod status; template-preserving cache across ACES/GUI changes; v1.3.1 fast in-memory queue build + async progress; portable dirs/relative manifests; patch/backend maintenance and deployment queue."
+      "cacheSHA256": "ce8bf3173b19ebc2088164cfd9065c2b2978907514055634d718adf7021c753f",
+      "payloadManifestSHA256": "6ffeec2e2d786673cb493b2b80179113591f1e700d5034c00488e31d07277ffc",
+      "note": "v1.3.3: bundled base patch reference updated to the four consolidated patches (infantry GUI + nuclear combined GUI, combined ACES, game); fast in-memory queue build + async progress; portable dirs/relative manifests; patch/backend maintenance; template-preserving cache."
     }
   ],
-  "payloadVersion": "1.3.2"
+  "payloadVersion": "1.3.3"
 }

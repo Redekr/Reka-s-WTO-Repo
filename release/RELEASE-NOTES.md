@@ -136,3 +136,13 @@
 - 状态页不再把“未启用的工具自带基础补丁”显示成“文件缺失/哈希不符”；未启用项显示为“工具自带备用，可忽略”。工具自带基础补丁/Mod 仅用于恢复/修复；队列按当前捕获基线工作，不依赖固定 8+2+1 补丁或四个 Mod zip。
 - 当前 Mod 被主动卸载时，只要重新捕获基线，该基线即有效；后端 missing 仅表示相对 payload 缺少文件。
 - ACES/GUI 变化时保留模板缓存（1789），只清武器/模型单项缓存；手动“清理缓存”仍可全清。
+
+
+## 15:00 工具 v1.3.3：基础补丁参考集更新为四个合并补丁
+
+- 工具 payload 自带基础补丁从旧 8 GUI + 2 ACES + 1 game 更新为当前四个合并补丁：
+  - GUI：wop-infantry-fix-gui 1.5.18-B + nuclear-escalation-loadouts-gui 1.0.0
+  - ACES：nuclear-escalation-loadouts-aces 1.0.0
+  - game：wop-infantry-fix-game 1.11.1-B
+- 状态检测和“恢复基础补丁集”按这四个处理；工具不再依赖 nuclear-combined-* 原目录。
+- 队列不要求固定补丁搭配；当前 WOP 启用为四件套时，捕获基线后可直接用；若为空集/其他组合，也可捕获但之后变化需重新捕获。

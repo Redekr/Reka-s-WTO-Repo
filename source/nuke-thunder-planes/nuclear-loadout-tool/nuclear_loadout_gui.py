@@ -102,7 +102,7 @@ class App:
 
     # ---------------- UI ----------------
     def _build_ui(self):
-        self.root.title("核弹/武器挂载工具 v1.3.2 — WOP 0.9.6")
+        self.root.title("核弹/武器挂载工具 v1.3.3 — WOP 0.9.6")
         self.root.geometry("1280x860")
         self.root.minsize(1080, 720)
         style = ttk.Style()
@@ -211,7 +211,7 @@ class App:
 1. 顶部选择游戏根目录和 PatchLoader 目录（两者可以不在同一位置，位置由你手动指定；工具不会写死路径）。
 2. “刷新状态”会显示：WOP GUI/ACES/game 一致性、基础补丁顺序、工具补丁、基线、后端文件（backend、任务包装、Mod）正常/缺失/修改。
 3. “捕获队列基线”要求当前没有工具补丁，且 GUI/ACES 与 WOP lastOutput 一致；在干净状态（基础补丁）捕获后，队列补丁都从这份基线生成。
-4. “恢复基础补丁集”会用工具内 payload 的 8 GUI + 2 ACES + 1 game 基础补丁恢复启用列表并重建；会移除工具队列补丁，entitlement 恢复为基线（如已捕获）。
+4. “恢复基础补丁集”会用工具内 payload 的当前四个合并基础补丁（2 GUI + 1 ACES + 1 game）恢复启用列表并重建；会移除工具队列补丁，entitlement 恢复为基线（如已捕获）。
 5. “安装/修复后端”会把工具 payload 的 backend、data/missions 包装、Mod 文件复制到游戏；Mod/config.json 会合并保留其他 mod 项；entitlement 由队列管理，后端更新不会覆盖它。修改 Mod 后通常需要重新应用队列。
 
 【④ 待部署队列（推荐的新方式）】
