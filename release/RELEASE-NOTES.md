@@ -170,3 +170,12 @@
 - 队列应用/自定义挂载安装会生成 WOP `lang` 补丁，写入 `lang/units_weaponry.csv` 的 `weapons/<变体>` 和 `weapons/<变体>/short`；游戏不再显示 `weapons/rdk_tsar/short` 路径。
 - 备份/回滚包含 `client/lang.vromfs.bin`。
 - 已生成并校验 locale 补丁（WOP verify/merge 通过）；由于当前游戏在运行，真实游戏应用待退出后重试。
+
+
+## 2026-12-16 21:05 工具 v1.3.7：全量修复与性能优化
+
+- 修复 v1.3.6 全量审查中的语言补丁生命周期、基础 B61 显示名、补丁固定文件名覆盖/备份不完整、方案另存、ShowNodes、GUI 并发与关闭、直接安装语言名、生成-only 语言补丁、WOP 绝对路径等问题。
+- 修复基线校验、语言基线跨版本/官方键冲突、Squirrel 同名函数、空变体名 key、队列内容哈希/dirty/activeLang、备份 patchloader-status、回滚状态写入、Squirrel 字符串转义等中危项。
+- 性能：计划预览二次调用约 1 秒（原约 12 秒）；直接生成约 6.6 秒（原约 78 秒）；自定义挂载生成约 10.6 秒；GUI 预览/直接生成/环境操作/回滚/部署全部后台执行。
+- 验证：v1.3.7 exe 构建与 GUI `--check` 通过；直接生成输出补丁经 WOP `merge_patches` 对 ACES/GUI/lang 合并验证通过；语言补丁包含 `us_b61_400kt` 与 `rdk_tsar`；WOP 状态未被生成-only 测试改动。
+- 当前真实 WOP 状态被外部改为仅步兵补丁（base 快照四补丁校验失败），游戏已退出；v1.3.7 真实 queue-apply/恢复基础补丁尚未在真实环境执行，需先恢复四补丁基线和/或重新捕获。

@@ -168,3 +168,12 @@
 - 生成 `nuclear-loadout-tool-active-lang` 补丁，WOP verify 通过；合并后可读出 `weapons/rdk_tsar` 与 `/short` 两行。
 - 当前游戏运行中，未写入游戏；退出后用 v1.3.6 重新应用队列验证游戏内名称。
 - v1.3.6 包含显示名字段与便携 runtime；WOP 2.2.0 的 GUI 元数据注入校验仍为 lastOutput 方式。
+
+
+## 21:05 工具 v1.3.7：修复验证（离线/只读）
+
+- exe 构建 v1.3.7 成功；`--check` 返回 ok=true，模板缓存 1789。
+- 当前 WOP 状态：GUI 仅步兵补丁、ACES 空、game 步兵补丁；与 runtime base 四补丁快照不一致 → base 校验报 GUI 非工具补丁集合不同。游戏进程已退出，WOP GUI 仍打开。
+- 离线生成：直接生成 q_5a（含变体）6.57 秒；二次计划 0.93–1.01 秒；queue-build 10.74 秒（含语言补丁）；直接部署生成 10.56 秒。生成前后 WOP `patches.json` SHA 未变化。
+- 直接生成输出补丁经 WOP `merge_patches` 对当前 ACES/GUI 与 lang 基线合并成功；lang 补丁含 `weapons/us_b61_400kt`、`weapons/rdk_tsar` 及其 `/short` 行。
+- v1.3.7 的 queue-apply/恢复基础补丁需在恢复四补丁基线后复测；当前未写入真实游戏/WOP。

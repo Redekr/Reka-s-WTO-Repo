@@ -52,10 +52,20 @@ if (-not $GameRoot) {
 }
 if (-not (Test-Path -LiteralPath $GameRoot)) { Fail "GameRoot does not exist: $GameRoot" }
 $GameRoot = (Resolve-Path -LiteralPath $GameRoot).Path
-$wop = Join-Path $GameRoot "redekr's fix\WOP-PatchLoader\wop_patch.cmd"
+$wopRoot = Join-Path $GameRoot "redekr's fix\WOP-PatchLoader"
+$wop = Join-Path $wopRoot "wop_patch.cmd"
 if (-not (Test-Path -LiteralPath $wop)) {
-    Fail "WOP-PatchLoader not found at: $wop"
+    $versioned = Get-ChildItem -LiteralPath $wopRoot -Directory -ErrorAction SilentlyContinue |
+        Where-Object { Test-Path -LiteralPath (Join-Path $_.FullName "wop_patch.cmd") } |
+        Sort-Object LastWriteTime -Descending |
+        Select-Object -First 1
+    if ($versioned) { $wop = Join-Path $versioned.FullName "wop_patch.cmd" }
 }
+if (-not (Test-Path -LiteralPath $wop)) {
+    Fail "WOP-PatchLoader (wop_patch.cmd) not found under: $wopRoot"
+}
+$wopStatePath = Join-Path (Split-Path -Parent $wop) "patches.json"
+$wopStateRel = $wopStatePath.Substring($GameRoot.Length).TrimStart('\')
 
 $backupDir = ""
 if (-not $VerifyOnly) {
@@ -64,14 +74,19 @@ if (-not $VerifyOnly) {
     }
 
     $stamp = Get-Date -Format "yyyyMMdd-HHmmss"
-    $backupDir = Join-Path $GameRoot ("redekr's fix\nuclear-escalation-mode\backups\release-install-" + $stamp)
+    $nuclearHome = Join-Path $GameRoot "redekr's fix\Reka's Nuke Thunder"
+    if (Test-Path -LiteralPath $nuclearHome) {
+        $backupDir = Join-Path $nuclearHome ("nuclear-escalation-mode\backups\release-install-" + $stamp)
+    } else {
+        $backupDir = Join-Path $GameRoot ("redekr's fix\nuclear-escalation-mode\backups\release-install-" + $stamp)
+    }
     New-Item -ItemType Directory -Path $backupDir -Force | Out-Null
     Write-Host "Backup: $backupDir"
 
     $backupFiles = @(
         "client\gui.vromfs.bin",
         "client\aces.vromfs.bin",
-        "redekr's fix\WOP-PatchLoader\patches.json",
+        $wopStateRel,
         "data\weapon-entitlements.json",
         "Mod\config.json",
         "backend\maps.py",
@@ -176,7 +191,7 @@ if (-not $SkipMods) {
     }
 }
 
-$statePath = Join-Path $GameRoot "redekr's fix\WOP-PatchLoader\patches.json"
+    $statePath = $wopStatePath
 if (-not (Test-Path -LiteralPath $statePath)) {
     $failures.Add("WOP state missing: $statePath")
 } else {

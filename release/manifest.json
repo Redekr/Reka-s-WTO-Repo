@@ -3,7 +3,7 @@
   "version": "2026-12-15",
   "clientVersion": "2.61.0.11",
   "wopVersion": "0.9.6",
-  "generatedUTC": "2026-12-16T19:30:00+08:00",
+  "generatedUTC": "2026-12-16T21:05:00+08:00",
   "patches": [
     {
       "order": 1,
@@ -172,15 +172,15 @@
   "tools": [
     {
       "name": "NuclearLoadoutTool",
-      "version": "1.3.6",
+      "version": "1.3.7",
       "dir": "payload/tools/NuclearLoadoutTool",
       "exe": "payload/tools/NuclearLoadoutTool/NuclearLoadoutTool.exe",
-      "sha256": "d3ec08224ee8659b71ac9ebe04dd7be6c038fc617b39516030677bb468ee2565",
-      "coreSHA256": "798cd8b4c24c6f26d7749696ff24747cf55640e44457c14ffa874d3751f8f0de",
-      "cacheSHA256": "7b6debc26726bc8a1158f754485bd0e6f8452621eb21c1c55627de8b1e6c929d",
-      "payloadManifestSHA256": "6ffeec2e2d786673cb493b2b80179113591f1e700d5034c00488e31d07277ffc",
-      "note": "v1.3.6: custom weapon in-game display names via lang/units_weaponry.csv WOP lang patches; portable tool-local runtime; WOP 2.2.0 nested path and GUI metadata-safe apply; four consolidated base patches; fast queue generation."
+      "sha256": "4738970e9251e5edad193cba5ac1ced3dc8bb1e4a46cfebb536f567a1a44b382",
+      "coreSHA256": "481492b9c345a7d0405f45db4be2a8789ccff03a6acc9b50bc730bb086527243",
+      "cacheSHA256": "8048ef7e676ce6a4cfc03e6ad48363868f3713cc13d58e697a832d979b989dd9",
+      "payloadManifestSHA256": "6220cf75de1a99f370d48354b54dc7b6967607b52a9555492c483388e15aea79",
+      "note": "v1.3.7: base B61 + queue-scoped weapon language layer; atomic patch staging + full active-patch backups; stricter base validation; GUI new-save/overwrite prompt, ShowNodes fix, async plan/build/deploy/env/rollback; ACES/text cache (plan ~1s, direct build ~7s); WOP tool patch path migration; auto-detected nested WOP in install.ps1."
     }
   ],
-  "payloadVersion": "1.3.6"
+  "payloadVersion": "1.3.7"
 }

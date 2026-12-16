@@ -81,6 +81,9 @@ class App:
         self.last_out = ""
         self.check_only = check_only
         self._prebuild_running = False
+        self._plan_running = False
+        self._plan_request_id = 0
+        self._plan_pending = False
         self._bg_result = None
         self.library_mounts = []
         self.library_loadouts = []
@@ -102,7 +105,7 @@ class App:
 
     # ---------------- UI ----------------
     def _build_ui(self):
-        self.root.title("核弹/武器挂载工具 v1.3.6 — WOP 0.9.6")
+        self.root.title("核弹/武器挂载工具 v1.3.7 — WOP 0.9.6")
         self.root.geometry("1280x860")
         self.root.minsize(1080, 720)
         style = ttk.Style()
@@ -410,6 +413,7 @@ class App:
         ttk.Button(toolbar, text="编辑挂点", command=self.edit_mount).pack(side="left", padx=4)
         ttk.Button(toolbar, text="删除挂点", command=self.remove_mount).pack(side="left")
         ttk.Button(toolbar, text="刷新预览", command=self.refresh_plan).pack(side="left", padx=(16, 0))
+        ttk.Button(toolbar, text="新建方案", command=self.new_scheme).pack(side="left", padx=(16, 0))
         ttk.Button(toolbar, text="保存方案", command=self.save_scheme).pack(side="left", padx=(16, 0))
         ttk.Button(toolbar, text="加载方案", command=self.load_scheme_dialog).pack(side="left", padx=4)
         self.build_btn = ttk.Button(toolbar, text="生成补丁", command=lambda: self.do_build(False))
@@ -562,39 +566,53 @@ class App:
         )
 
     def env_capture_base(self):
+        if self._block_if_background():
+            return
         if not messagebox.askyesno(
             "捕获队列基线",
             "基线必须在不含工具补丁、且当前 GUI/ACES 与 WOP lastOutput 一致时捕获。\n"
             "当前已安装的基础补丁会成为队列的底稿。继续？",
         ):
             return
-        r = self.core("queue-capture-base")
+        self.set_status("正在捕获队列基线...")
+        self._run_core_progress("queue-capture-base", {}, self._env_capture_done)
+
+    def _env_capture_done(self, r):
         if not r.get("ok"):
             messagebox.showerror("捕获失败", str(r.get("error")))
             return
         self.log("已捕获队列基线: " + str(r.get("baseDir")))
         self.refresh_env()
         self.refresh_queue_tab()
+        self.set_status("队列基线已捕获")
         messagebox.showinfo("完成", "已捕获队列基线。")
 
     def env_restore_base_patches(self):
+        if self._block_if_background():
+            return
         if not messagebox.askyesno(
             "恢复基础补丁集",
-            "将使用工具 payload 中的基础补丁替换当前 WOP GUI/ACES/game 启用列表，"
+            "将使用工具 payload 中的基础补丁替换当前 WOP GUI/ACES/game/lang 启用列表，"
             "并重建归档；这会移除工具队列补丁，entitlement 恢复为捕获基线（如存在）。\n\n"
             "安装前必须完全退出游戏。继续？",
         ):
             return
-        r = self.core("patch-restore-base", payload={})
+        self.set_status("正在恢复基础补丁集（ACES 重建约 1~2 分钟）...")
+        self._run_core_progress("patch-restore-base", {}, self._env_restore_done)
+
+    def _env_restore_done(self, r):
         if not r.get("ok"):
             messagebox.showerror("恢复失败", str(r.get("error")))
             return
         self.log("基础补丁集已恢复，备份: " + str(r.get("backup")))
         self.refresh_env()
         self.refresh_queue_tab()
+        self.set_status("基础补丁集已恢复")
         messagebox.showinfo("完成", "基础补丁集已恢复。\n备份: " + str(r.get("backup")))
 
     def env_apply_backend(self):
+        if self._block_if_background():
+            return
         if not messagebox.askyesno(
             "安装/修复后端",
             "将用工具内置 payload 覆盖/修复 backend、data/missions 任务包装和 Mod 文件；"
@@ -602,7 +620,10 @@ class App:
             "修改 Mod 文件后通常需要重新应用队列以重建 ACES。\n\n继续？",
         ):
             return
-        r = self.core("backend-apply", payload={})
+        self.set_status("正在安装/修复后端...")
+        self._run_core_progress("backend-apply", {}, self._env_backend_done)
+
+    def _env_backend_done(self, r):
         if not r.get("ok"):
             messagebox.showerror("后端安装失败", str(r.get("error")))
             return
@@ -611,6 +632,7 @@ class App:
         msg = "后端文件已写入/修复。"
         if r.get("needsAcesSync"):
             msg += "\n\n检测到 Mod 文件变更；如果队列已启用，请重新应用队列/重建 ACES。"
+        self.set_status("后端已更新")
         messagebox.showinfo("完成", msg + "\n备份: " + str(r.get("backup")))
 
     # ---------------- deployment queue tab ----------------
@@ -714,6 +736,8 @@ class App:
         return True
 
     def queue_add_selected(self):
+        if self._block_if_background():
+            return
         for iid in self.queue_avail_tree.selection():
             try:
                 idx = int(str(iid).split("-")[-1])
@@ -727,6 +751,8 @@ class App:
         self._queue_commit()
 
     def queue_remove_selected(self):
+        if self._block_if_background():
+            return
         sel = sorted([int(str(i).split("-")[-1]) for i in self.queue_tree.selection()], reverse=True)
         for idx in sel:
             if 0 <= idx < len(self.queue_items):
@@ -734,6 +760,8 @@ class App:
         self._queue_commit()
 
     def queue_move(self, delta):
+        if self._block_if_background():
+            return
         sel = [int(str(i).split("-")[-1]) for i in self.queue_tree.selection()]
         if len(sel) != 1:
             return
@@ -746,6 +774,8 @@ class App:
         self.queue_tree.selection_set(f"queue-{new}")
 
     def queue_clear(self):
+        if self._block_if_background():
+            return
         if not self.queue_items:
             return
         if not messagebox.askyesno("清空队列", "清空待部署队列？（只改队列选择，不会立即卸载已生效内容）"):
@@ -754,9 +784,9 @@ class App:
         self._queue_commit()
 
     def queue_build_click(self):
-        if not self._queue_commit():
+        if self._block_if_background():
             return
-        if self._queue_running:
+        if not self._queue_commit():
             return
         self.busy("正在从基线生成合并补丁（不安装）...")
         self._run_core_progress("queue-build", {}, self._queue_build_done)
@@ -776,6 +806,8 @@ class App:
             messagebox.showinfo("完成", "已生成 GUI/ACES 合并补丁（未安装）。\n\n" + str(self.last_out))
 
     def queue_apply_click(self):
+        if self._block_if_background():
+            return
         if not self._queue_commit():
             return
         if not messagebox.askyesno(
@@ -783,8 +815,6 @@ class App:
             "将从基线重新生成 GUI/ACES 合并补丁，并重建 ACES（约 1~2 分钟）。\n"
             "会移除旧工具补丁（旧层），只保留当前队列。\n\n安装前必须完全退出游戏。继续？",
         ):
-            return
-        if self._queue_running:
             return
         self.busy("正在应用待部署队列（ACES 官方重建约需 1~2 分钟）...")
         self._run_core_progress("queue-apply", {}, self._queue_apply_done)
@@ -940,7 +970,14 @@ class App:
         self.lib_cat_var.set("全部"); self.lib_wsearch_var.set("")
         self.lib_weapon_var.set("")
         self.lib_info = None
+        self.lib_existing_weapon = None
         self.lib_info_var.set("先在“类别/搜索/武器模板”中选择一个游戏现有武器")
+        try:
+            self.lib_weapon_box.set("")
+            self.lib_filter_weapons()
+            self._lib_refresh_variant_states()
+        except Exception:
+            pass
         if self.mount_list.curselection():
             self.mount_list.selection_clear(0, "end")
 
@@ -1157,6 +1194,10 @@ class App:
                 "variant": variant, "bindings": self.lib_bindings}
 
     def mount_tab_save(self, show=True):
+        if self._background_busy():
+            if show:
+                messagebox.showinfo("后台任务进行中", "请等待当前队列/缓存任务完成后再保存。")
+            return None
         try:
             data = self._lib_collect()
         except ValueError as e:
@@ -1175,13 +1216,16 @@ class App:
         self.lib_current_label.config(text=f"正在编辑: {m['id']}")
         self.log(f"已保存武器挂载: {m['name']} ({m['id']})，绑定 {len(m.get('bindings') or [])} 个；库目录 {r.get('dir')}")
         self.mount_tab_refresh(select_id=m["id"])
+        try:
+            self.refresh_queue_tab()
+        except Exception:
+            pass
         if show:
             messagebox.showinfo("已保存", f"已保存到武器挂载库：\n{m['id']}\n\n可在“挂载方案”的本地武器挂载里选用，或直接“生成并安装（仅自定义挂载）”。")
         return m["id"]
 
     def mount_tab_deploy(self, install):
-        if self._prebuild_running:
-            messagebox.showinfo("提示", "模板缓存预建正在进行中，请稍后再部署")
+        if self._block_if_background():
             return
         mid = self.mount_tab_save(show=False)
         if not mid:
@@ -1193,11 +1237,17 @@ class App:
         if install:
             if not messagebox.askyesno("确认安装", "将先备份 GUI/ACES/WOP 状态/entitlement，再把该武器挂载部署到所有绑定机型/槽位（仅自定义挂载，不生成标准装载行）。\n\n安装前必须完全退出游戏。继续？"):
                 return
-        self.busy("正在生成并安装自定义武器挂载..." if install else "正在生成自定义武器挂载补丁...")
+        self.set_status("正在生成并安装自定义武器挂载..." if install else "正在生成自定义武器挂载补丁...")
         self.lib_build_btn.config(state="disabled")
         self.lib_install_btn.config(state="disabled")
+        self._run_core_progress(
+            "weapon-deploy",
+            {"mountId": mid, "install": bool(install)},
+            lambda r: self._mount_deploy_done(r, install),
+        )
+
+    def _mount_deploy_done(self, r, install):
         try:
-            r = self.core("weapon-deploy", payload={"mountId": mid, "install": bool(install)})
             if not r.get("ok"):
                 self.log("部署失败: " + str(r.get("error")))
                 messagebox.showerror("部署失败", str(r.get("error", "未知错误")))
@@ -1209,8 +1259,12 @@ class App:
             if install:
                 ins = r.get("install") or {}
                 self.log(f"安装完成，备份: {ins.get('backup')}")
+                self.refresh_env()
+                self.refresh_queue_tab()
+                self.set_status("自定义挂载已安装，请重启游戏")
                 messagebox.showinfo("安装完成", "已安装到自定义挂载并重建归档。\n请完全重启游戏后，在对应飞机的“编辑挂载”里测试。\n\n备份: " + str(ins.get("backup")))
             else:
+                self.set_status("自定义挂载补丁已生成（未安装）")
                 messagebox.showinfo("生成完成", "自定义挂载补丁已生成。\n\n" + self.last_out + "\n\n点击“生成并安装（仅自定义挂载）”才会写入游戏（需先退出游戏）。")
         finally:
             self.lib_build_btn.config(state="normal")
@@ -1218,6 +1272,8 @@ class App:
             self.idle()
 
     def mount_tab_delete(self):
+        if self._block_if_background():
+            return
         if not self.lib_current_id:
             messagebox.showinfo("提示", "请先在左侧选中一个已保存的武器挂载")
             return
@@ -1231,6 +1287,10 @@ class App:
         self.lib_current_id = None
         self.mount_tab_new()
         self.mount_tab_refresh()
+        try:
+            self.refresh_queue_tab()
+        except Exception:
+            pass
 
     def open_library_dir(self):
         r = self.core("library-info")
@@ -1242,7 +1302,31 @@ class App:
             messagebox.showinfo("武器库目录", f"{d}\n{e}")
 
     # ---------------- loadout schemes ----------------
+    def new_scheme(self):
+        if self._block_if_background():
+            return
+        self._plan_request_id += 1
+        self._plan_pending = False
+        if getattr(self, "_plan_job", None):
+            try:
+                self.root.after_cancel(self._plan_job)
+            except Exception:
+                pass
+            self._plan_job = None
+        self.current_scheme_id = None
+        self.current_scheme_name = ""
+        self.mounts = []
+        self.plan = None
+        self.update_tree()
+        if self.target:
+            self.row_var.set(f"{self.target['unit'].replace('-', '_')}_tool_nt")
+            self.label_var.set(f"{self.target['name']} 自定义挂载")
+        self.set_preview(self.preview_text())
+        self.log("已新建空白挂载方案（旧方案不会被覆盖）")
+
     def save_scheme(self):
+        if self._block_if_background():
+            return
         if not self.target:
             messagebox.showinfo("提示", "请先选择机型并添加挂点")
             return
@@ -1254,6 +1338,18 @@ class App:
         payload = dict(spec)
         payload["name"] = name
         payload["id"] = self.current_scheme_id or ""
+        if self.current_scheme_id:
+            answer = messagebox.askyesnocancel(
+                "保存挂载方案",
+                "当前正在编辑已有方案。\n\n"
+                "“是”：覆盖当前方案\n"
+                "“否”：另存为新方案\n"
+                "“取消”：不保存",
+            )
+            if answer is None:
+                return
+            if not answer:
+                payload["id"] = ""
         r = self.core("loadout-save", payload=payload)
         if not r.get("ok"):
             messagebox.showerror("保存失败", str(r.get("error")))
@@ -1261,6 +1357,10 @@ class App:
         self.current_scheme_id = r["loadout"]["id"]
         self.current_scheme_name = name
         self.log(f"已保存挂载方案: {name} ({self.current_scheme_id})；目录 {r.get('dir')}")
+        try:
+            self.refresh_queue_tab()
+        except Exception:
+            pass
         messagebox.showinfo("已保存", f"挂载方案已保存：\n{self.current_scheme_id}\n\n以后点“加载方案”继续编辑。")
 
     def load_scheme_dialog(self):
@@ -1364,6 +1464,15 @@ class App:
         self.status_var.set(text)
         self.root.update_idletasks()
 
+    def _background_busy(self):
+        return bool(getattr(self, "_queue_running", False) or getattr(self, "_prebuild_running", False))
+
+    def _block_if_background(self):
+        if self._background_busy():
+            messagebox.showinfo("后台任务进行中", "请等待当前队列/缓存任务完成后再操作。")
+            return True
+        return False
+
     def busy(self, text):
         self.set_status(text)
         self.root.config(cursor="watch")
@@ -1376,6 +1485,8 @@ class App:
 
     # ---------------- lifecycle ----------------
     def initial_load(self):
+        if self._block_if_background():
+            return
         game = self.game_var.get().strip()
         patchloader = self.patchloader_var.get().strip()
         if not game:
@@ -1451,6 +1562,9 @@ class App:
         self.root.destroy()
 
     def on_close(self):
+        if self._background_busy() or getattr(self, "_plan_running", False):
+            messagebox.showinfo("后台任务进行中", "请等待当前队列/缓存任务完成后再退出。")
+            return
         self.cfg["gameRoot"] = self.game_var.get().strip()
         self.cfg["patchloaderDir"] = self.patchloader_var.get().strip()
         save_config(self.cfg)
@@ -1496,9 +1610,13 @@ class App:
         if idx >= len(self.targets_filtered):
             return
         t = self.targets_filtered[idx]
-        if self.target and self.target["unit"] == t["unit"]:
+        if self.target and self.target["unit"] == t["unit"] and self.analysis:
             return
         self.target = t
+        self.current_scheme_id = None
+        self.current_scheme_name = ""
+        self._plan_request_id += 1
+        self._plan_pending = False
         self.mounts = []
         self.plan = None
         self.set_preview("")
@@ -1608,33 +1726,64 @@ class App:
                 self.root.after_cancel(self._plan_job)
             except Exception:
                 pass
-        self._plan_job = self.root.after(250, self.refresh_plan)
+        self._plan_job = self.root.after(300, self.refresh_plan)
 
     def refresh_plan(self):
         if not self.target:
             return
         self._plan_job = None
+        self._plan_request_id += 1
+        request_id = self._plan_request_id
         if not self.mounts:
+            self._plan_pending = False
             self.plan = None
             self.update_tree()
             self.set_preview(self.preview_text())
             return
-        self.busy("正在计算挂载...")
-        try:
-            r = self.core("plan", payload=self.make_spec())
+        if self._plan_running:
+            self._plan_pending = True
+            return
+        spec = self.make_spec()
+        game = self.game_var.get().strip()
+        patchloader = self.patchloader_var.get().strip()
+        self._plan_running = True
+        self.set_status("正在计算挂载...")
+        box = {}
+
+        def worker():
+            try:
+                box["result"] = self._core_game(
+                    game, "plan", payload=spec, patchloader=patchloader
+                )
+            except Exception as e:
+                box["result"] = {"ok": False, "error": str(e)}
+
+        threading.Thread(target=worker, daemon=True).start()
+        self.root.after(80, lambda: self._plan_poll(request_id, box))
+
+    def _plan_poll(self, request_id, box):
+        if "result" not in box:
+            self.root.after(80, lambda: self._plan_poll(request_id, box))
+            return
+        r = box.get("result") or {"ok": False, "error": "未知错误"}
+        self._plan_running = False
+        if request_id == self._plan_request_id:
             if r.get("ok"):
                 self.plan = r
                 self.update_tree()
                 self.set_preview(self.preview_text())
                 for w in r.get("warnings") or []:
                     self.log("警告: " + w)
+                self.set_status("挂载预览已更新")
             else:
                 self.plan = None
                 self.update_tree()
                 self.set_preview(self.preview_text(error=r.get("error")))
                 self.log("计划失败: " + str(r.get("error")))
-        finally:
-            self.idle()
+                self.set_status("挂载预览失败")
+        if self._plan_pending:
+            self._plan_pending = False
+            self.refresh_plan()
 
     def preview_text(self, error=None):
         lines = []
@@ -1688,6 +1837,8 @@ class App:
 
     # ---------------- build / install / rollback ----------------
     def do_build(self, install: bool):
+        if self._block_if_background():
+            return
         if not self.target:
             messagebox.showinfo("提示", "请先选择机型")
             return
@@ -1701,12 +1852,14 @@ class App:
         if install:
             if not messagebox.askyesno("确认安装", "将先备份 GUI/ACES/WOP 状态/entitlement，再启用补丁并重建归档。\n\n安装前必须完全退出游戏。继续？"):
                 return
-        self.busy("正在生成并安装补丁..." if install else "正在生成补丁...")
+        self.set_status("正在生成并安装补丁..." if install else "正在生成补丁...")
         self.build_btn.config(state="disabled")
         self.install_btn.config(state="disabled")
+        cmd = "install" if install else "build"
+        self._run_core_progress(cmd, spec, lambda r: self._direct_build_done(r, install))
+
+    def _direct_build_done(self, r, install):
         try:
-            cmd = "install" if install else "build"
-            r = self.core(cmd, payload=spec)
             if not r.get("ok"):
                 self.log("失败: " + str(r.get("error")))
                 messagebox.showerror("失败", str(r.get("error", "未知错误")))
@@ -1715,35 +1868,46 @@ class App:
             self.log(f"生成成功: {self.last_out}")
             self.log(f"  ACES: {r.get('acesPatch')}")
             self.log(f"  GUI : {r.get('guiPatch')}")
+            if r.get("langPatch"):
+                self.log(f"  LANG: {r.get('langPatch')}")
             self.log(f"  entitlement: {r.get('entitlement')}  sha={r.get('entitlementSHA256')}")
             if install:
                 ins = r.get("install") or {}
                 self.log(f"安装完成，备份: {ins.get('backup')}")
+                self.refresh_env()
+                self.refresh_queue_tab()
                 messagebox.showinfo("安装完成", "已安装并重建归档。\n请完全重启游戏后测试。\n\n备份: " + str(ins.get("backup")))
+                self.set_status("安装完成，请重启游戏")
             else:
                 messagebox.showinfo("生成完成", "补丁已生成。\n\n" + self.last_out + "\n\n点击“生成并安装”才会写入游戏（需先退出游戏）。")
+                self.set_status("补丁已生成（未安装）")
         finally:
             self.build_btn.config(state="normal")
             self.install_btn.config(state="normal")
             self.idle()
 
     def do_rollback(self):
+        if self._block_if_background():
+            return
         if self._prebuild_running:
             messagebox.showinfo("提示", "模板缓存预建正在进行中，请等待完成后再回滚")
             return
         if not messagebox.askyesno("确认回滚", "将恢复最近一次 nuke-tool-* 备份中的 GUI/ACES/WOP 状态/entitlement。\n\n回滚前必须完全退出游戏。继续？"):
             return
-        self.busy("正在回滚...")
-        try:
-            r = self.core("rollback")
-            if not r.get("ok"):
-                messagebox.showerror("回滚失败", r.get("error", "未知错误"))
-                self.log("回滚失败: " + str(r.get("error")))
-                return
-            self.log(f"已回滚: {r.get('backup')} ({r.get('restored')} files)")
-            messagebox.showinfo("回滚完成", f"已恢复 {r.get('restored')} 个文件。\n请重启游戏。")
-        finally:
-            self.idle()
+        self.set_status("正在回滚...")
+        self._run_core_progress("rollback", {}, self._rollback_done)
+
+    def _rollback_done(self, r):
+        if not r.get("ok"):
+            messagebox.showerror("回滚失败", r.get("error", "未知错误"))
+            self.log("回滚失败: " + str(r.get("error")))
+            self.set_status("回滚失败")
+            return
+        self.log(f"已回滚: {r.get('backup')} ({r.get('restored')} files)")
+        self.refresh_env()
+        self.refresh_queue_tab()
+        self.set_status("回滚完成")
+        messagebox.showinfo("回滚完成", f"已恢复 {r.get('restored')} 个文件。\n请重启游戏。")
 
     def open_out(self):
         p = Path(self.last_out) if self.last_out else None
@@ -1792,6 +1956,8 @@ class App:
         self.initial_load()
 
     def prebuild_templates(self):
+        if self._block_if_background():
+            return
         if self._prebuild_running:
             messagebox.showinfo("提示", "模板缓存预建正在进行中")
             return
@@ -1800,6 +1966,7 @@ class App:
                                     "首次约需 1~3 分钟；之后不再重复读取。\n\n继续？"):
             return
         game = self.game_var.get().strip() or str(self.game_root)
+        patchloader = self.patchloader_var.get().strip()
         self._prebuild_running = True
         self._bg_result = None
         self.log("开始预建武器模板缓存（后台运行，可继续操作界面）...")
@@ -1807,7 +1974,7 @@ class App:
 
         def worker():
             try:
-                r = self._core_game(game, "cache-build-templates")
+                r = self._core_game(game, "cache-build-templates", patchloader=patchloader)
             except Exception as e:
                 r = {"ok": False, "error": str(e)}
             self._bg_result = r
@@ -1972,6 +2139,7 @@ class MountDialog:
     def _fill_initial(self):
         analysis = self.app.analysis or {"slots": []}
         self.slot_options = []
+        self.selected = None
         self.slot_map = {}
         for s in analysis.get("slots", []):
             donors = s.get("donors", [])
@@ -2418,6 +2586,12 @@ class BindingAddDialog:
         rows = [t for t in self.app.targets if not q or q in t["name"].lower() or q in t["unit"].lower()]
         self.targets = rows
         self.target_list.delete(0, "end")
+        self.selected = None
+        self.slot_options = []
+        try:
+            self.slot_list.delete(0, "end")
+        except Exception:
+            pass
         for t in rows[:400]:
             self.target_list.insert("end", f"{t['name']}  [{t['unit']}]")
 
@@ -2429,11 +2603,14 @@ class BindingAddDialog:
         if idx >= len(self.targets):
             return
         t = self.targets[idx]
-        self.selected = t
+        self.selected = None
+        self.slot_options = []
+        self.slot_list.delete(0, "end")
         self.app.busy(f"正在分析 {t['name']} 槽位...")
         try:
             r = self.app.core("analyze", extra=["--unit", t["unit"]])
             if not r.get("ok"):
+                self.selected = None
                 messagebox.showerror("分析失败", str(r.get("error")))
                 return
             self.slot_options = []
@@ -2445,6 +2622,7 @@ class BindingAddDialog:
                 text = f"槽 {s['index']}  ({'/'.join(FOLDER_LABELS.get(f, f) for f in folders)})  {hint}"
                 self.slot_options.append((text, s["index"]))
                 self.slot_list.insert("end", text)
+            self.selected = t
             self.info_var.set(f"已选机型: {t['name']} ({t['unit']})，共 {len(self.slot_options)} 个槽位；请多选槽位后点“添加所选槽位”。")
         finally:
             self.app.idle()
@@ -2509,7 +2687,10 @@ class BindingEditDialog:
         ttk.Entry(frm, textvariable=self.preset_var).grid(row=1, column=3, sticky="ew")
         self.trigger_var = tk.StringVar(value=binding.get("trigger", ""))
         self.emitter_var = tk.StringVar(value=binding.get("emitter", ""))
-        self.nodes_var = tk.StringVar(value=" ".join(binding.get("nodes") or []))
+        nodes = binding.get("nodes")
+        self.nodes_var = tk.StringVar(
+            value=" ".join(nodes) if isinstance(nodes, (list, tuple)) else str(nodes or "")
+        )
         self.bullets_var = tk.StringVar(value=str(binding.get("bullets", "")) if binding.get("bullets") is not None else "")
         self.mach_var = tk.StringVar(value=str(binding.get("machLimit", "")) if binding.get("machLimit") is not None else "")
         self.ext_var = tk.StringVar(value="自动" if binding.get("external") is None else ("是" if binding.get("external") else "否"))
@@ -2619,6 +2800,9 @@ class SchemeDialog:
             messagebox.showerror("加载失败", str(r.get("error")))
 
     def delete(self):
+        if self.app._background_busy():
+            messagebox.showinfo("后台任务进行中", "请等待当前队列/缓存任务完成后再删除方案。")
+            return
         sel = self.listbox.curselection()
         if not sel:
             return
@@ -2630,6 +2814,10 @@ class SchemeDialog:
             messagebox.showerror("删除失败", str(r.get("error")))
             return
         self.refresh()
+        try:
+            self.app.refresh_queue_tab()
+        except Exception:
+            pass
 
     def cancel(self):
         self.top.destroy()

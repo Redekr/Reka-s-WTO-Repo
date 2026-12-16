@@ -3,7 +3,7 @@
 ## 前置条件
 
 1. 游戏完全退出（`aces.exe` 不在运行）。
-2. 已安装 WOP 0.9.6，且 `redekr's fix\WOP-PatchLoader` 可用，GUI/ACES 基线已登记；
+2. 已安装 WOP 0.9.6，且 `redekr's fix\WOP-PatchLoader`（或版本子目录如 `2.2.0`）可用，GUI/ACES 基线已登记；
    WOP 目录默认为 `E:\WarThunderOffline\0.9.6\WarThunderOffline\redekr's fix\WOP-PatchLoader`。
 3. 本发布包针对客户端 2.61.0.11；安装前建议先关掉启动器/游戏。
 4. 首次安装建议先复制一份 `backups`；`install.ps1` 会自动备份所有触及文件。
@@ -111,7 +111,7 @@ F-16A 自定义 B61、F-16CM/PoBIT B61、F-105D/F-111F B28 的后端校验项。
 
 
 
-## 可选：核弹/武器挂载工具（v1.3.6）
+## 可选：核弹/武器挂载工具（v1.3.7）
 
 发布包附带独立工具，不在 `install.ps1` 安装范围内：
 
@@ -119,8 +119,8 @@ F-16A 自定义 B61、F-16CM/PoBIT B61、F-105D/F-111F B28 的后端校验项。
 2. 顶部手动选择“游戏根目录”和“PatchLoader 目录”；首次使用先看“开始 / 使用说明”。
 3. 在“③ 补丁 / 后端”刷新状态，确认 GUI/ACES/game 与 WOP lastOutput 一致、后端/任务包装/Mod 正常；可在这里捕获队列基线、恢复基础补丁集、安装/修复后端和回滚。
 4. 在“④ 待部署队列”选择最终生效的武器挂载/挂载方案；点“生成合并补丁”先验证，退出游戏后点“应用队列”安装（ACES 官方重建约 1~2 分钟）。
-5. 备份位置改为 `<PatchLoader 父目录>\nuclear-loadout-tool\backups\nuke-tool-*`；旧版 `nuclear-escalation-mode\backups` 备份仍可在回滚时作为后备找到。
-6. v1.3.6 的“生成合并补丁”已改为内存合成并显示进度（实测 2 项约 6 秒）；“应用队列”仍会打包一次最终归档并做 WOP ACES 官方重建。真实游戏队列应用/恢复基础补丁/后端更新路径仍需实机验证；如遇 WOP 哈希/基线报错，先恢复一致状态，不要叠加。
+5. 备份位置在工具目录 `runtime\backups\nuke-tool-*`；旧版 `<PatchLoader 父目录>\nuclear-loadout-tool\backups` 和 `nuclear-escalation-mode\backups` 备份仍可在回滚时作为后备找到。
+6. v1.3.7 的“生成合并补丁”使用内存合成并包含语言补丁；“应用队列”不再预打包最终归档，直接走 WOP；预览缓存/直接生成已优化。真实 v1.3.7 队列应用/恢复基础补丁/后端更新路径仍需在稳定基线上复测；如遇 WOP 哈希/基线报错，先恢复一致状态，不要叠加。
 
 ### 旧版 v1.1.0 / v1.2.0 要点（仅历史参考）
 

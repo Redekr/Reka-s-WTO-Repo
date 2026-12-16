@@ -90,7 +90,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\restore.ps1 -Backup "E
 - 64 人以上空战可能触发原版崩溃；建议 ≤31 bots。
 - F-111F B28 使用 slot 3 内侧翼下；如需改挂其他挂点可在后续调整。
 - 自定义空战玩家自己的重生总次数仍按房间 `maxRespawns`；AI 补位不受该限制。
-- NuclearLoadoutTool v1.3.6 已去除硬编码游戏/WOP 路径、使用相对路径清单，并加入补丁/后端状态与待部署队列；v1.3.1 还修复了队列生成的性能/无进度问题（内存成员合成、跳过每项整包打包、异步进度）。真实游戏的队列应用、恢复基础补丁、后端更新和游戏内显示仍待实机验证。发布包 `install.ps1` 仍按默认 `redekr's fix\WOP-PatchLoader` 查找 WOP。
+- NuclearLoadoutTool v1.3.7 已去除硬编码游戏/WOP 路径、使用相对路径清单，并加入补丁/后端状态与待部署队列；v1.3.7 修复了语言补丁生命周期、基础 B61 显示名、补丁文件原子替换/备份、基线校验、编辑器另存/ShowNodes/并发、异步预览与直接生成性能，并支持 WOP 版本子目录工具补丁路径自动迁移。v1.3.7 仍需在稳定基线上复测真实 queue-apply；历史 v1.3.5 已成功应用 lo_24m。`install.ps1` 会自动查找 WOP 根或版本子目录（如 2.2.0）。
 
 ## 目录
 
@@ -106,13 +106,13 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\restore.ps1 -Backup "E
 
 
 
-## 附加工具：核弹/武器挂载工具（NuclearLoadoutTool 1.3.6）
+## 附加工具：核弹/武器挂载工具（NuclearLoadoutTool 1.3.7）
 
-- 位置：`payload/tools/NuclearLoadoutTool/NuclearLoadoutTool.exe`；独立包在 `nuke-thunder-planes/nuclear-loadout-tool/dist/NuclearLoadoutTool-1.3.6.zip`。
-- **手动目录**：顶部选择游戏根目录和 PatchLoader 目录；不再写死路径。输出 manifest/README 使用相对路径（工具 `output/`），备份在 `<PatchLoader 父目录>/nuclear-loadout-tool/backups/`。
+- 位置：`payload/tools/NuclearLoadoutTool/NuclearLoadoutTool.exe`。
+- **手动目录**：顶部选择游戏根目录和 PatchLoader 目录；不再写死路径。输出 manifest/README 使用相对路径（工具 `output/`），备份在工具目录 `runtime/backups/`。
 - **5 个标签**：`开始 / 使用说明`（默认）、`① 武器挂载库`、`② 挂载方案`、`③ 补丁 / 后端`、`④ 待部署队列`。
-- **③ 补丁 / 后端**：检测 WOP GUI/ACES/game 一致性、基础补丁顺序/文件哈希、后端/任务包装/Mod 状态；可捕获队列基线、恢复基础补丁集、安装/修复后端、回滚。内置 payload 含 8 GUI + 2 ACES + 1 game 基础补丁、4 个后端、3 个包装、4 个 Mod + config；Mod/config 合并保留额外 mod；entitlement 由队列管理。
-- **④ 待部署队列**：选择最终生效的武器挂载和方案；每次改组成后，从基线重新生成 **一套 GUI 补丁 + 一套 ACES 补丁 + entitlement**。应用时移除旧工具层（固定 ID），所以可取消 A 只保留 B；无论队列多少项只做一次 ACES 官方重建（约 1~2 分钟）。
+- **③ 补丁 / 后端**：检测 WOP GUI/ACES/game 一致性、基础补丁顺序/文件哈希、后端/任务包装/Mod 状态；可捕获队列基线、恢复基础补丁集、安装/修复后端、回滚。内置 payload 含当前四个合并基础补丁（2 GUI + 1 ACES + 1 game）、4 个后端、3 个包装、4 个 Mod + config；Mod/config 合并保留额外 mod；entitlement 由队列管理。
+- **④ 待部署队列**：选择最终生效的武器挂载和方案；每次改组成后，从基线重新生成 **一套 GUI 补丁 + 一套 ACES 补丁 + 一套 lang 语言补丁 + entitlement**。应用时移除旧工具层（固定 ID），所以可取消 A 只保留 B；无论队列多少项只做一次 ACES 官方重建（约 1~2 分钟）。
 - 保留 v1.2.0 功能：多机型/多槽位武器挂载、本地武器挂载、F-15EX 新文本 BLK、标准/自定义挂载、预热缓存（1789 模板）、完整备份/回滚（含 client-build/base-aces）。
 - 说明：`payload/docs/TOOL-nuclear-loadout-tool.md`。
-- 验证：已用与游戏分离的测试 WOP 目录验证双目录、基线捕获、队列生成（挂载/方案/组合）、WOP `state set`；后端在拼装环境中验证缺失检测/修复/配置合并/回滚；输出无绝对路径。**真实游戏 `queue-apply`、`patch-restore-base`、`backend-apply` 和游戏内显示仍待实机验证。**
+- 验证：v1.3.5 已在真实 WOP 2.2.0 环境成功应用 `lo_24m`；v1.3.6 语言补丁通过 WOP verify/merge；v1.3.7 预览缓存/直接生成/直接部署生成和显示名语言补丁已离线验证。v1.3.7 真实 queue-apply、恢复基础补丁、后端更新和游戏内显示仍需在稳定基线上复测。

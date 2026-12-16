@@ -463,6 +463,10 @@ def init(game_root: Path, patchloader_dir: Path | str | None = None):
                 dest.update(json.loads(p.read_text("utf-8")))
             except Exception:
                 pass
+    try:
+        _repair_tool_patch_paths()
+    except Exception:
+        pass
 
 
 def client_version() -> str:
@@ -631,18 +635,44 @@ def decode_member(arc, table, member_lower: str):
     return out.getvalue()
 
 
+def _aces_member_text(member_lower: str):
+    """Decode one ACES member with a signature-scoped text cache.
+
+    Queue composition works on an in-memory overlay, so it must not use the
+    on-disk cache.  Normal editor/plan calls can reuse previously decoded
+    model/weapon text; the cache is cleared when the ACES signature changes.
+    """
+    member_lower = member_lower.lower()
+    key = "aces_text:" + member_lower
+    if not COMPOSE_MODE:
+        cached = cache_kv_get(key)
+        if cached is not None:
+            return cached or None
+    with open_aces() as (arc, table):
+        text = decode_member(arc, table, member_lower)
+    if not COMPOSE_MODE:
+        cache_kv_set(key, text or "")
+    return text
+
+
 def open_aces():
     return CA.open_archive(GAME, GAME / "client" / "aces.vromfs.bin", (2, 61, 0, 11))
 
 
 def read_aces_model(unit: str, model_member: str):
-    with open_aces() as (arc, table):
-        return decode_member(arc, table, model_member)
+    return _aces_member_text(model_member)
 
 
 def aces_member_map():
+    if not COMPOSE_MODE:
+        cached = cache_kv_get("aces_member_map")
+        if isinstance(cached, dict) and cached:
+            return cached, None
     a = WOP.read_archive(GAME / "client" / "aces.vromfs.bin")
-    return {n.lower(): n for n in a.members}, a
+    members = {n.lower(): n for n in a.members}
+    if not COMPOSE_MODE:
+        cache_kv_set("aces_member_map", members)
+    return members, a
 
 
 # ---------------------------------------------------------------------------
@@ -715,6 +745,19 @@ def _cache_connect():
             db.execute(f"DELETE FROM {tbl}")
         db.execute("INSERT OR REPLACE INTO meta(key,value) VALUES('signature',?)", (sig,))
         db.commit()
+    try:
+        current_ver = client_version()
+    except Exception:
+        current_ver = ""
+    stored_ver = meta("clientVersion")
+    if current_ver and stored_ver and stored_ver != current_ver:
+        for tbl in ("kv", "models", "weapons", "templates"):
+            db.execute(f"DELETE FROM {tbl}")
+        db.execute("INSERT OR REPLACE INTO meta(key,value) VALUES('scan_cursor','0')")
+        db.execute("INSERT OR REPLACE INTO meta(key,value) VALUES('templates_complete','0')")
+    if current_ver and stored_ver != current_ver:
+        db.execute("INSERT OR REPLACE INTO meta(key,value) VALUES('clientVersion',?)", (current_ver,))
+    db.commit()
     _CACHE_CONN = db
     _CACHE_SIG = sig
     return db
@@ -1204,8 +1247,7 @@ def weapon_info(member: str, with_template: bool = True, max_scan: int = 80):
     if folder is None:
         return {"ok": False, "error": f"不支持的武器目录: {member}"}
     stem = Path(members[key]).stem
-    with open_aces() as (arc, table):
-        text = decode_member(arc, table, key)
+    text = _aces_member_text(key)
     if text is None:
         return {"ok": False, "error": f"无法解码武器: {member}"}
     info = parse_weapon_text(text, folder, stem, member)
@@ -1446,8 +1488,7 @@ def normalize_plan(spec: dict):
                 yv = float(variant["yield"])
                 if not variant.get("iconType"):
                     variant["iconType"] = "bombs_heavy_nuke" if yv > 100 else "bombs_heavy_middle_nuke"
-            with open_aces() as (arc, table):
-                base_text = decode_member(arc, table, weapon.lower())
+            base_text = _aces_member_text(weapon.lower())
             if base_text is None:
                 raise ValueError("无法读取基础武器数据")
             try:
@@ -1457,8 +1498,7 @@ def normalize_plan(spec: dict):
             if variant_already_installed:
                 # Reuse an already-installed variant if the data is identical
                 # (e.g. it was first deployed as a custom-editor weapon mount).
-                with open_aces() as (arc, table):
-                    ex_text = decode_member(arc, table, vpath.lower())
+                ex_text = _aces_member_text(vpath.lower())
                 if ex_text is None or ex_text.strip() != new_text.strip():
                     raise ValueError(f"变体武器已存在且内容不同: {vpath}；请改名或先回滚")
             else:
@@ -1725,10 +1765,20 @@ def normalize_plan(spec: dict):
 # ---------------------------------------------------------------------------
 # Build
 # ---------------------------------------------------------------------------
+def _nut_escape(text) -> str:
+    return (
+        str(text)
+        .replace("\\", "\\\\")
+        .replace('"', '\\"')
+        .replace("\r", "\\r")
+        .replace("\n", "\\n")
+    )
+
+
 def build_gui_helper(plan: dict):
     unit = plan["unit"]
     row = plan["row"]
-    label = plan["label"].replace("\\", "\\\\").replace('"', '\\"')
+    label = _nut_escape(plan["label"])
     tag = hashlib.sha1((unit + "|" + row).encode("utf-8")).hexdigest()[:10]
     fn = f"addNukeTool_{tag}"
     lines = []
@@ -1757,7 +1807,7 @@ def build_gui_helper(plan: dict):
     # standard row
     lines.append(f'  if (weapons?["{row}"] == null) {{')
     lines.append(f'    let r = weapons.addBlock("{row}")')
-    lines.append(f'    r.image = "{plan["rowImage"].replace(chr(92), chr(92)*2).replace(chr(34), chr(92)+chr(34))}"')
+    lines.append(f'    r.image = "{_nut_escape(plan["rowImage"])}"')
     lines.append(f'    r.weaponDamage = {int(plan["totals"]["weaponDamage"])}')
     lines.append(f'    r.totalNuclearYield = {plan["totals"]["totalNuclearYield"]:.6g}')
     lines.append(f'    r.totalBombCount = {int(plan["totals"]["totalBombCount"])}')
@@ -1810,7 +1860,7 @@ def build_gui_texts(base_members: dict, plan: dict):
     if wv.count(anchor) != 1:
         raise ValueError("weaponryvisual marker not unique")
     row = plan["row"]
-    lbl = plan["label"].replace("\\", "\\\\").replace('"', '\\"')
+    lbl = _nut_escape(plan["label"])
     snippet = f'  if (visualItem?.name == "{row}")\n    res.nameText = "{lbl}"\n'
     wv2 = wv.replace(anchor, snippet + anchor, 1)
     return bg2, wv2
@@ -2058,9 +2108,11 @@ def build_patches(plan: dict, out_dir: Path, spec: dict):
         l2k[vpath.lower()] = vpath
         added.append(vpath)
     aces_target = out_dir / "aces.target.vromfs.bin"
-    aces_target_img = WOP.pack_archive(base_aces, aces_members, aces_target, archive_name="aces")
     gui_target = out_dir / "gui.target.vromfs.bin"
-    gui_target_img = WOP.pack_archive(base_gui, gui_members, gui_target, archive_name="gui")
+    aces_target_img = gui_target_img = None
+    if COMPOSE_MODE:
+        aces_target_img = WOP.pack_archive(base_aces, aces_members, aces_target, archive_name="aces")
+        gui_target_img = WOP.pack_archive(base_gui, gui_members, gui_target, archive_name="gui")
 
     tag = hashlib.sha1(f"{unit}|{plan['row']}|{time.time()}".encode("utf-8")).hexdigest()[:10]
     pid_aces = f"nuclear-loadout-tool-{tag}-aces"
@@ -2075,15 +2127,20 @@ Label: {plan['label']}
 Mounts:
 """ + "\n".join(f"- slot {m['slot']}: {m['weapon']} (preset {m['preset']}, donor {m['donor']}, component {m['component']})" for m in plan["mounts"]) + "\n",
         encoding="utf-8", newline="\n")
+    aces_manifest = gui_manifest = None
     if not COMPOSE_MODE:
-        WOP.build_patch(GAME / "client" / "aces.vromfs.bin", aces_target, aces_patch,
-                        patch_id=pid_aces, name="Nuclear Loadout Tool (ACES)",
-                        version="1.0.0", description=f"{unit}: {plan['row']}",
-                        readme_path=readme, archive_name_override="aces")
-        WOP.build_patch(GAME / "client" / "gui.vromfs.bin", gui_target, gui_patch,
-                        patch_id=pid_gui, name="Nuclear Loadout Tool (GUI)",
-                        version="1.0.0", description=f"{unit}: {plan['row']}",
-                        readme_path=readme, archive_name_override="gui")
+        aces_manifest = _build_patch_from_state(
+            GAME / "client" / "aces.vromfs.bin", base_aces, aces_members, aces_patch,
+            patch_id=pid_aces, name="Nuclear Loadout Tool (ACES)",
+            version="1.0.0", description=f"{unit}: {plan['row']}",
+            readme_path=readme, archive_name="aces",
+        )
+        gui_manifest = _build_patch_from_state(
+            GAME / "client" / "gui.vromfs.bin", base_gui, gui_members, gui_patch,
+            patch_id=pid_gui, name="Nuclear Loadout Tool (GUI)",
+            version="1.0.0", description=f"{unit}: {plan['row']}",
+            readme_path=readme, archive_name="gui",
+        )
     info = {
         "ok": True,
         "manifestSchema": 2,
@@ -2099,25 +2156,32 @@ Mounts:
         "acesPatch": aces_patch.name,
         "guiPatch": gui_patch.name,
         "entitlement": "weapon-entitlements.json",
-        "acesTargetSHA256": aces_target_img.sha256,
-        "guiTargetSHA256": gui_target_img.sha256,
+        "acesTargetSHA256": (aces_target_img.sha256 if aces_target_img else
+                             ((aces_manifest or {}).get("result") or {}).get("archiveSHA256", "")),
+        "guiTargetSHA256": (gui_target_img.sha256 if gui_target_img else
+                            ((gui_manifest or {}).get("result") or {}).get("archiveSHA256", "")),
         "acesPatchSHA256": sha256_file(aces_patch) if aces_patch and aces_patch.exists() else "",
         "guiPatchSHA256": sha256_file(gui_patch) if gui_patch and gui_patch.exists() else "",
         "entitlementSHA256": sha256_bytes(ent_text.encode("utf-8")),
         "addedAces": added,
     }
+    lang_names = {}
+    for m in plan["mounts"]:
+        if m.get("variant") and m.get("variantMember"):
+            stem = Path(m["variantMember"]).stem
+            label = str(
+                m.get("variantLabel") or plan.get("label") or m.get("label") or pretty_name(stem)
+            ).strip()
+            if label:
+                lang_names[stem] = label
+    info["langNames"] = lang_names
     if COMPOSE_MODE:
         info["_composeAcesTarget"] = str(aces_target)
         info["_composeGuiTarget"] = str(gui_target)
-    # clean target archives unless install needs them (build_patch already copied)
-    if not COMPOSE_MODE:
-        for f in (aces_target, gui_target):
-            try:
-                f.unlink()
-            except Exception:
-                pass
     # Store metadata for install/rollback.
     (out_dir / "tool-manifest.json").write_text(json.dumps(info, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    if not COMPOSE_MODE:
+        _ensure_info_lang_patch(info)
     return info
 
 
@@ -2230,6 +2294,7 @@ def _backup_game_rels(extra=()):
     rels = [
         "client/gui.vromfs.bin", "client/aces.vromfs.bin", "client/lang.vromfs.bin",
         "data/weapon-entitlements.json", "data/client-build.json",
+        "data/patchloader-status.json",
         "work/mod-runtime/registry.json", "work/mod-runtime/rebuild-state.json",
     ]
     try:
@@ -2269,6 +2334,11 @@ def create_backup(extra_game_rels=()):
         dst.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(state, dst)
         wop_files.append("patches.json")
+    active_patch_backup = backup / "active-patches"
+    active_patches_saved = False
+    if ACTIVE_PATCH_DIR.is_dir():
+        shutil.copytree(ACTIVE_PATCH_DIR, active_patch_backup)
+        active_patches_saved = True
     meta = {
         "schema": "nuke-tool-backup/2",
         "createdAt": datetime.now().isoformat(timespec="seconds"),
@@ -2276,6 +2346,7 @@ def create_backup(extra_game_rels=()):
         "gameManaged": managed,
         "wopFiles": wop_files,
         "wopManaged": wop_managed,
+        "activePatches": active_patches_saved,
     }
     (backup / "backup.json").write_text(
         json.dumps(meta, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
@@ -2318,6 +2389,11 @@ def restore_backup(backup: Path):
                 if dst.is_file():
                     dst.unlink()
                     count += 1
+        if meta.get("activePatches") and (backup / "active-patches").is_dir():
+            if ACTIVE_PATCH_DIR.exists():
+                shutil.rmtree(ACTIVE_PATCH_DIR)
+            shutil.copytree(backup / "active-patches", ACTIVE_PATCH_DIR)
+            count += 1
         return count
     # Legacy v1.x backups: mirrors of game-relative files.
     for p in backup.rglob("*"):
@@ -2336,7 +2412,9 @@ def _stage_patch_for_wop(patch: Path) -> Path:
     ACTIVE_PATCH_DIR.mkdir(parents=True, exist_ok=True)
     dst = ACTIVE_PATCH_DIR / patch.name
     if patch.resolve() != dst.resolve():
-        shutil.copy2(patch, dst)
+        temp = dst.with_name(dst.name + f".tmp-{os.getpid()}")
+        shutil.copy2(patch, temp)
+        os.replace(temp, dst)
     return dst
 
 
@@ -2355,25 +2433,25 @@ def install_built(info: dict):
         run_wop(["enable", "--archive", "gui", "--patch", str(gui_patch)])
         run_wop(["sync", "--archive", "aces", "--install", "--game-root", str(GAME)])
         run_wop(["sync", "--archive", "gui", "--install", "--game-root", str(GAME)])
-        lang_names = _library_localization_names()
-        if lang_names:
-            lang_patch = _build_queue_lang_patch(
-                lang_names, TOOL_DIR / info["outDir"]
-            )
-            if lang_patch:
-                lang_patch = _stage_patch_for_wop(lang_patch)
-                state = _load_wop_state()
-                non_tool = []
-                for e in _enabled(state, "lang"):
-                    if _is_tool_patch(e):
-                        continue
-                    p = _resolve_wop_entry_path(e)
-                    if not p.is_file():
-                        raise ValueError(f"WOP 启用的 lang 补丁文件不存在: {p}")
-                    non_tool.append(p)
-                non_tool.append(lang_patch)
-                _set_wop_state("lang", non_tool)
-                run_wop(["sync", "--archive", "lang", "--install", "--game-root", str(GAME)])
+        lang_patch = _ensure_info_lang_patch(info)
+        if lang_patch:
+            lang_patch = _stage_patch_for_wop(lang_patch)
+            state = _load_wop_state()
+            non_tool = []
+            for e in _enabled(state, "lang"):
+                if _is_tool_patch(e):
+                    continue
+                p = _resolve_wop_entry_path(e)
+                if not p.is_file():
+                    raise ValueError(f"WOP 启用的 lang 补丁文件不存在: {p}")
+                non_tool.append(p)
+            non_tool.append(lang_patch)
+            _set_wop_state("lang", non_tool)
+            run_wop(["sync", "--archive", "lang", "--install", "--game-root", str(GAME)])
+        else:
+            state_now = _load_wop_state()
+            if any(_is_tool_patch(e) for e in _enabled(state_now, "lang")):
+                _reset_lang_to_base()
     except Exception:
         restore_backup(backup)
         raise
@@ -2530,8 +2608,7 @@ def resolve_mount_weapon(mount: dict):
             yv = float(variant["yield"])
             if not variant.get("iconType"):
                 variant["iconType"] = "bombs_heavy_nuke" if yv > 100 else "bombs_heavy_middle_nuke"
-        with open_aces() as (arc, table):
-            base_text = decode_member(arc, table, base.lower())
+        base_text = _aces_member_text(base.lower())
         if base_text is None:
             raise ValueError(f"无法读取基础武器: {base}")
         new_text, applied = apply_variant(base_text, folder, variant)
@@ -2626,7 +2703,6 @@ def weapon_mount_save(data: dict):
         for other in weapon_mount_list()["mounts"]:
             if other["id"] != vid and other.get("variantName") == vname:
                 raise ValueError(f"变体文件名已被另一个武器挂载使用: {vname}")
-        (LIB_WEAPON_FILES / f"{vname}.blk").write_text(resolved["variantText"], encoding="utf-8", newline="\n")
     bindings = []
     seen = set()
     for raw in data.get("bindings") or []:
@@ -2673,6 +2749,8 @@ def weapon_mount_save(data: dict):
         "createdAt": (existing or {}).get("createdAt") or _now_iso(),
         "updatedAt": _now_iso(),
     }
+    if vname:
+        (LIB_WEAPON_FILES / f"{vname}.blk").write_text(resolved["variantText"], encoding="utf-8", newline="\n")
     (LIB_WEAPONS_DIR / f"{vid}.json").write_text(
         json.dumps(mount, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return {"ok": True, "mount": mount, "dir": str(LIB_WEAPONS_DIR)}
@@ -2683,8 +2761,38 @@ def weapon_mount_delete(mount_id: str):
     p = LIB_WEAPONS_DIR / f"{sanitize(mount_id, '')}.json"
     if not p.exists():
         raise ValueError(f"武器挂载不存在: {mount_id}")
+    try:
+        mount_data = json.loads(p.read_text("utf-8"))
+    except Exception:
+        mount_data = {}
+    vname = str((mount_data.get("variant") or {}).get("name") or mount_data.get("variantName") or "")
     p.unlink()
-    return {"ok": True, "deleted": mount_id}
+    queue_removed = _remove_queue_reference("mount", mount_id)
+    variant_removed = False
+    if vname:
+        in_use = False
+        for other in LIB_WEAPONS_DIR.glob("*.json"):
+            try:
+                txt = other.read_text("utf-8")
+            except Exception:
+                continue
+            if f'"{vname}"' in txt:
+                in_use = True
+                break
+        if not in_use:
+            for lo in LIB_LOADOUTS_DIR.glob("*.json"):
+                try:
+                    if vname in lo.read_text("utf-8"):
+                        in_use = True
+                        break
+                except Exception:
+                    continue
+        if not in_use:
+            vf = LIB_WEAPON_FILES / f"{vname}.blk"
+            if vf.is_file():
+                vf.unlink()
+                variant_removed = True
+    return {"ok": True, "deleted": mount_id, "queueRemoved": queue_removed, "variantFileRemoved": variant_removed}
 
 
 def loadout_list():
@@ -2723,6 +2831,15 @@ def loadout_save(data: dict):
     mounts = data.get("mounts")
     if not isinstance(mounts, list) or not mounts:
         raise ValueError("挂载方案至少需要一个挂点")
+    for m in mounts:
+        if not isinstance(m, dict):
+            raise ValueError("挂载方案包含无效挂点")
+        try:
+            int(m.get("slot"))
+        except Exception:
+            raise ValueError("挂载方案包含缺少有效槽位的挂点")
+        if not str(m.get("weapon") or "").strip():
+            raise ValueError("挂载方案包含缺少武器的挂点")
     lid = sanitize(data.get("id") or "", "")
     existing = None
     if lid and (LIB_LOADOUTS_DIR / f"{lid}.json").exists():
@@ -2754,7 +2871,8 @@ def loadout_delete(loadout_id: str):
     if not p.exists():
         raise ValueError(f"挂载方案不存在: {loadout_id}")
     p.unlink()
-    return {"ok": True, "deleted": loadout_id}
+    queue_removed = _remove_queue_reference("loadout", loadout_id)
+    return {"ok": True, "deleted": loadout_id, "queueRemoved": queue_removed}
 
 
 def library_info():
@@ -2768,7 +2886,13 @@ def library_info():
 
 def _custom_gui_helper(plan: dict):
     """Squirrel plugin for custom-editor-only mounts (no standard loadout row)."""
-    tag = hashlib.sha1(("|".join(g["unit"] for g in plan["groups"]) + "|custom").encode("utf-8")).hexdigest()[:10]
+    signature = []
+    for g in plan["groups"]:
+        for m in g["mounts"]:
+            signature.append(
+                f"{g['unit']}|{m.get('slot')}|{m.get('preset')}|{m.get('component')}"
+            )
+    tag = hashlib.sha1(("|".join(signature) + "|custom").encode("utf-8")).hexdigest()[:10]
     fn = f"addCustomMount_{tag}"
     lines = [f"// Nuclear Loadout Tool custom mounts ({tag})", f"function {fn}(blk) {{"]
     vi = 0
@@ -2846,6 +2970,7 @@ def deploy_weapon_mount(payload: dict):
     if not bindings:
         raise ValueError("至少需要一个绑定（机型+槽位）")
     resolved = resolve_mount_weapon(mount)
+    variant = resolved["variant"]
     folder = resolved["folder"]
     use_info = resolved["info"]
     base_weapon = resolved["baseWeapon"]
@@ -2858,8 +2983,7 @@ def deploy_weapon_mount(payload: dict):
     variant_new = {}
     if variant_enabled:
         if variant_member.lower() in members:
-            with open_aces() as (arc, table):
-                ex_text = decode_member(arc, table, variant_member.lower())
+            ex_text = _aces_member_text(variant_member.lower())
             if ex_text is None or ex_text.strip() != variant_text.strip():
                 raise ValueError(f"变体武器已存在且内容不同: {variant_member}")
         else:
@@ -3073,9 +3197,11 @@ def deploy_weapon_mount(payload: dict):
     (src / "blkgetters.nut").write_text(bg2, encoding="utf-8", newline="\n")
     (out_dir / "weapon-entitlements.json").write_text(ent_text, encoding="utf-8")
     aces_target = out_dir / "aces.target.vromfs.bin"
-    aces_img = WOP.pack_archive(base_aces, aces_members, aces_target, archive_name="aces")
     gui_target = out_dir / "gui.target.vromfs.bin"
-    gui_img = WOP.pack_archive(base_gui, gui_members, gui_target, archive_name="gui")
+    aces_img = gui_img = None
+    if COMPOSE_MODE:
+        aces_img = WOP.pack_archive(base_aces, aces_members, aces_target, archive_name="aces")
+        gui_img = WOP.pack_archive(base_gui, gui_members, gui_target, archive_name="gui")
     tag = hashlib.sha1(f"{mount.get('id')}|{time.time()}".encode("utf-8")).hexdigest()[:10]
     pid_aces = f"nuclear-loadout-tool-{tag}-aces"
     pid_gui = f"nuclear-loadout-tool-{tag}-gui"
@@ -3087,23 +3213,24 @@ def deploy_weapon_mount(payload: dict):
         f"Base weapon: {base_weapon}\nVariant: {variant_member or '(none)'}\nBindings:\n" +
         "\n".join(f"- {m['unit']} slot {m['slot']}: preset {m['preset']}, component {m['component']}, trigger {m['trigger']}, donor {m['donor']}" for m in planned) + "\n",
         encoding="utf-8", newline="\n")
+    aces_manifest = gui_manifest = None
     if not COMPOSE_MODE:
-        WOP.build_patch(GAME / "client" / "aces.vromfs.bin", aces_target, aces_patch,
-                        patch_id=pid_aces, name="Nuclear Loadout Tool (ACES / custom mount)",
-                        version="1.0.0", description=f"custom mount: {mount.get('name')}",
-                        readme_path=readme, archive_name_override="aces")
-        WOP.build_patch(GAME / "client" / "gui.vromfs.bin", gui_target, gui_patch,
-                        patch_id=pid_gui, name="Nuclear Loadout Tool (GUI / custom mount)",
-                        version="1.0.0", description=f"custom mount: {mount.get('name')}",
-                        readme_path=readme, archive_name_override="gui")
-    aces_t_sha = aces_img.sha256
-    gui_t_sha = gui_img.sha256
-    if not COMPOSE_MODE:
-        for f in (aces_target, gui_target):
-            try:
-                f.unlink()
-            except Exception:
-                pass
+        aces_manifest = _build_patch_from_state(
+            GAME / "client" / "aces.vromfs.bin", base_aces, aces_members, aces_patch,
+            patch_id=pid_aces, name="Nuclear Loadout Tool (ACES / custom mount)",
+            version="1.0.0", description=f"custom mount: {mount.get('name')}",
+            readme_path=readme, archive_name="aces",
+        )
+        gui_manifest = _build_patch_from_state(
+            GAME / "client" / "gui.vromfs.bin", base_gui, gui_members, gui_patch,
+            patch_id=pid_gui, name="Nuclear Loadout Tool (GUI / custom mount)",
+            version="1.0.0", description=f"custom mount: {mount.get('name')}",
+            readme_path=readme, archive_name="gui",
+        )
+    aces_t_sha = (aces_img.sha256 if aces_img else
+                  ((aces_manifest or {}).get("result") or {}).get("archiveSHA256", ""))
+    gui_t_sha = (gui_img.sha256 if gui_img else
+                 ((gui_manifest or {}).get("result") or {}).get("archiveSHA256", ""))
     info = {
         "ok": True, "manifestSchema": 2, "mode": "custom",
         "mount": {"id": mount.get("id"), "name": mount.get("name")},
@@ -3119,10 +3246,16 @@ def deploy_weapon_mount(payload: dict):
         "guiPatchSHA256": sha256_file(gui_patch) if gui_patch and gui_patch.exists() else "",
         "entitlementSHA256": sha256_bytes(ent_text.encode("utf-8")),
     }
+    if variant_enabled and variant_member:
+        stem = Path(variant_member).stem
+        label = str(variant.get("label") or mount.get("name") or pretty_name(stem)).strip()
+        info["langNames"] = {stem: label} if label else {}
     if COMPOSE_MODE:
         info["_composeAcesTarget"] = str(aces_target)
         info["_composeGuiTarget"] = str(gui_target)
     (out_dir / "tool-manifest.json").write_text(json.dumps(info, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    if not COMPOSE_MODE:
+        _ensure_info_lang_patch(info)
     if install:
         info["install"] = install_built(info)
     return info
@@ -3135,6 +3268,12 @@ TOOL_PATCH_PREFIX = "nuclear-loadout-tool-"
 QUEUE_ACES_ID = "nuclear-loadout-tool-active-aces"
 QUEUE_GUI_ID = "nuclear-loadout-tool-active-gui"
 QUEUE_LANG_ID = "nuclear-loadout-tool-active-lang"
+# Weapons supplied by the bundled/current base ACES that have no official
+# localization rows.  They still need a display name even when the deployment
+# queue itself is empty.
+BASE_WEAPON_DISPLAY_NAMES = {
+    "us_b61_400kt": "B61 400kt",
+}
 BASE_SCHEMA = "nuclear-loadout-base/1"
 QUEUE_SCHEMA = "nuclear-loadout-queue/1"
 PAYLOAD_SCHEMA = "nuclear-loadout-payload/1"
@@ -3166,6 +3305,38 @@ def _resolve_wop_entry_path(entry: dict) -> Path:
     if not p.is_absolute():
         p = WOP_DIR.parent / p
     return p
+
+
+def _repair_tool_patch_paths() -> bool:
+    """Migrate missing tool patch paths after the portable folder is moved."""
+    if not _wop_state_path().is_file():
+        return False
+    state = _load_wop_state()
+    changed = False
+    for archive in ("gui", "aces", "game", "char", "lang"):
+        for entry in _enabled(state, archive):
+            if not _is_tool_patch(entry):
+                continue
+            current = _resolve_wop_entry_path(entry)
+            if current.is_file():
+                continue
+            name = Path(str(entry.get("path") or "")).name
+            candidate = ACTIVE_PATCH_DIR / name
+            if not name or not candidate.is_file():
+                continue
+            try:
+                manifest = WOP.verify_package(candidate)
+            except Exception:
+                continue
+            entry["path"] = str(candidate)
+            entry["sha256"] = sha256_file(candidate)
+            entry["id"] = manifest.get("id", entry.get("id"))
+            entry["name"] = manifest.get("name", entry.get("name"))
+            entry["version"] = manifest.get("version", entry.get("version"))
+            changed = True
+    if changed:
+        WOP.save_patch_state(state)
+    return changed
 
 
 def _archive_current_path(archive: str) -> Path:
@@ -3228,8 +3399,16 @@ def _state_signature(entries: list) -> list:
 
 def capture_base() -> dict:
     """Capture the clean, non-tool state used as the deployment queue base."""
+    if game_running():
+        raise RuntimeError("游戏正在运行，请先完全退出游戏再捕获基线。")
     state = _load_wop_state()
-    active = _tool_patches_in_state(state)
+    # The language archive is not part of the queue base (ACES/GUI/game).
+    # A tool language patch may legitimately remain for base weapons such as
+    # us_b61_400kt, and must not block a clean ACES/GUI base capture.
+    active = [
+        x for x in _tool_patches_in_state(state)
+        if x.get("archive") != "lang"
+    ]
     if active:
         raise ValueError(
             "检测到已启用的工具补丁（" + ", ".join(str(x.get("id")) for x in active) +
@@ -3268,6 +3447,19 @@ def capture_base() -> dict:
 
 def _validate_base(meta: dict) -> None:
     state = _load_wop_state()
+    expected_hashes = meta.get("gameHashes") or {}
+    for rel, key in (
+        ("aces.vromfs.bin", "aces"),
+        ("gui.vromfs.bin", "gui"),
+        ("weapon-entitlements.json", "entitlements"),
+    ):
+        p = BASE_DIR / rel
+        if not p.is_file():
+            raise ValueError(f"队列基线文件缺失: {p.name}")
+        want = str(expected_hashes.get(key) or "").lower()
+        got = sha256_file(p).lower()
+        if want and got != want:
+            raise ValueError(f"队列基线文件已变化: {p.name}；请重新捕获基线。")
     for archive in ("gui", "aces", "game"):
         cur = _state_signature(_enabled(state, archive))
         # Ignore tool patches in the current state; they are what the base is
@@ -3286,6 +3478,9 @@ def _validate_base(meta: dict) -> None:
             "Mod 文件已与捕获基线时不同；队列补丁的 ACES 基线已失效。"
             "请移除工具内容后重新捕获基线，或恢复 Mod 文件。"
         )
+    problems = _wop_is_clean(state, ("gui", "aces", "game"))
+    if problems:
+        raise ValueError("当前 WOP 状态与客户端不一致：" + "；".join(problems))
 
 
 def _ensure_base() -> dict:
@@ -3607,6 +3802,29 @@ def patch_restore_base(payload: dict | None = None) -> dict:
         base_ent = BASE_DIR / "weapon-entitlements.json"
         if base_ent.is_file():
             shutil.copy2(base_ent, GAME / "data" / "weapon-entitlements.json")
+        lang_names = _base_localization_names()
+        if lang_names:
+            lang_out = ACTIVE_PATCH_DIR / "base" / "lang"
+            lang_out.mkdir(parents=True, exist_ok=True)
+            lang_patch = _build_queue_lang_patch(lang_names, lang_out)
+            if lang_patch:
+                lang_patch = _stage_patch_for_wop(lang_patch)
+                state = _load_wop_state()
+                non_tool = []
+                for e in _enabled(state, "lang"):
+                    if _is_tool_patch(e):
+                        continue
+                    p = _resolve_wop_entry_path(e)
+                    if not p.is_file():
+                        raise ValueError(f"WOP 启用的 lang 补丁文件不存在: {p}")
+                    non_tool.append(p)
+                non_tool.append(lang_patch)
+                _set_wop_state("lang", non_tool)
+                run_wop(["sync", "--archive", "lang", "--install", "--game-root", str(GAME)])
+            else:
+                state_now = _load_wop_state()
+                if any(_is_tool_patch(e) for e in _enabled(state_now, "lang")):
+                    _reset_lang_to_base()
     except Exception:
         restore_backup(backup)
         raise
@@ -3666,6 +3884,30 @@ def _queue_applied_path() -> Path:
     return WORK_DIR / "queue-state.json"
 
 
+def _remove_queue_reference(kind: str, item_id: str) -> bool:
+    """Remove a deleted library item from deployment.json."""
+    if not DEPLOYMENT_FILE.is_file():
+        return False
+    try:
+        data = json.loads(DEPLOYMENT_FILE.read_text("utf-8"))
+    except Exception:
+        return False
+    items = data.get("items") or []
+    kept = [
+        it for it in items
+        if not (str(it.get("kind") or "") == kind and str(it.get("id") or "") == item_id)
+    ]
+    if len(kept) == len(items):
+        return False
+    data["schema"] = QUEUE_SCHEMA
+    data["items"] = kept
+    data["updatedAt"] = _now_iso()
+    DEPLOYMENT_FILE.write_text(
+        json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
+    return True
+
+
 def _queue_applied() -> dict:
     p = _queue_applied_path()
     if p.is_file():
@@ -3676,13 +3918,39 @@ def _queue_applied() -> dict:
     return {}
 
 
+def _queue_content_hash(items: list) -> str:
+    parts = []
+    for it in items:
+        kind = str(it.get("kind") or "")
+        iid = str(it.get("id") or "")
+        try:
+            if kind == "mount":
+                payload = weapon_mount_get(iid)["mount"]
+            elif kind == "loadout":
+                payload = loadout_get(iid)["loadout"]
+            else:
+                payload = {"error": "unknown kind"}
+        except Exception as e:
+            payload = {"error": str(e)}
+        parts.append({"kind": kind, "id": iid, "payload": payload})
+    raw = json.dumps(parts, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(raw.encode("utf-8")).hexdigest()
+
+
 def queue_status() -> dict:
     items = _queue_items_from_file()
     state = _load_wop_state()
     active_aces = any(e.get("id") == QUEUE_ACES_ID for e in _enabled(state, "aces"))
     active_gui = any(e.get("id") == QUEUE_GUI_ID for e in _enabled(state, "gui"))
+    active_lang = any(e.get("id") == QUEUE_LANG_ID for e in _enabled(state, "lang"))
     applied = _queue_applied()
     applied_items = applied.get("items") or []
+    content_hash = _queue_content_hash(items)
+    applied_hash = str(applied.get("contentHash") or "")
+    try:
+        lang_needed = bool(_base_localization_names() or _queue_localization_names(items))
+    except Exception:
+        lang_needed = True
     base_meta = _load_base_meta()
     base_ok = base_meta is not None
     base_error = ""
@@ -3692,10 +3960,15 @@ def queue_status() -> dict:
         except Exception as e:
             base_ok = False
             base_error = str(e)
-    active = active_aces and active_gui
-    dirty = bool(items) and (not active or [it.get("kind") + ":" + it.get("id") for it in items]
-                             != [it.get("kind") + ":" + it.get("id") for it in applied_items])
-    if not items and active:
+    active = active_aces and active_gui and (active_lang or not lang_needed)
+    dirty = bool(items) and (
+        not active
+        or not applied_hash
+        or [it.get("kind") + ":" + it.get("id") for it in items]
+        != [it.get("kind") + ":" + it.get("id") for it in applied_items]
+        or (applied_hash and content_hash != applied_hash)
+    )
+    if not items and (active or applied_items):
         dirty = True
     return {
         "items": items,
@@ -3706,7 +3979,9 @@ def queue_status() -> dict:
         "active": active,
         "activeAces": active_aces,
         "activeGui": active_gui,
+        "activeLang": active_lang,
         "dirty": dirty,
+        "contentHash": content_hash,
         "applied": {k: applied.get(k) for k in ("items", "appliedAt", "targetHashes")},
     }
 
@@ -3860,7 +4135,7 @@ def _build_patch_from_state(base_path: Path, base_img, final_members: dict, out_
         WOP.read_archive = orig_read
 
 
-def _build_queue(items: list, pack_final: bool = False) -> dict:
+def _build_queue(items: list, pack_final: bool = False, stage: bool = True) -> dict:
     sandbox, base_meta, results, warnings, overlay_state = _compose_queue(items)
     try:
         if pack_final and items:
@@ -3922,8 +4197,9 @@ def _build_queue(items: list, pack_final: bool = False) -> dict:
                     patch_id=QUEUE_GUI_ID, name="Nuclear Loadout Tool (queue / GUI)",
                     version="1.0.0", description="Deployment queue composite GUI patch",
                     readme_path=readme, archive_name="gui")
-            _stage_patch_for_wop(aces_patch)
-            _stage_patch_for_wop(gui_patch)
+            if stage:
+                _stage_patch_for_wop(aces_patch)
+                _stage_patch_for_wop(gui_patch)
         info = {
             "ok": True, "manifestSchema": 2, "mode": "queue",
             "outDir": portable_path(out_dir),
@@ -3938,8 +4214,8 @@ def _build_queue(items: list, pack_final: bool = False) -> dict:
             "baseHashes": base_meta.get("gameHashes") or {},
             "items": results, "warnings": warnings,
             "active": {
-                "aces": str(ACTIVE_PATCH_DIR / aces_patch.name) if aces_patch else "",
-                "gui": str(ACTIVE_PATCH_DIR / gui_patch.name) if gui_patch else "",
+                "aces": str((ACTIVE_PATCH_DIR if stage else out_dir) / aces_patch.name) if aces_patch else "",
+                "gui": str((ACTIVE_PATCH_DIR if stage else out_dir) / gui_patch.name) if gui_patch else "",
             },
             "empty": not bool(items),
         }
@@ -3958,7 +4234,20 @@ def queue_build(payload: dict | None = None) -> dict:
         items = payload["items"]
     else:
         items = queue_get()["items"]
-    return _build_queue(items, pack_final=False)
+    info = _build_queue(items, pack_final=False, stage=False)
+    lang_names = _base_localization_names()
+    lang_names.update(_queue_localization_names(items))
+    lang_patch = _build_queue_lang_patch(lang_names, TOOL_DIR / info["outDir"])
+    if lang_patch:
+        info["langPatch"] = lang_patch.name
+        info["langPatchSHA256"] = sha256_file(lang_patch)
+        info["active"]["lang"] = str(lang_patch)
+        manifest = TOOL_DIR / info["outDir"] / "tool-manifest.json"
+        manifest.write_text(
+            json.dumps({k: v for k, v in info.items() if k != "active"}, ensure_ascii=False, indent=2) + "\n",
+            encoding="utf-8",
+        )
+    return info
 
 
 def _set_wop_state(archive: str, patch_paths: list) -> None:
@@ -3971,6 +4260,18 @@ def _set_wop_state(archive: str, patch_paths: list) -> None:
 def _ensure_lang_baseline() -> dict:
     """Capture the official language archive once, for custom weapon names."""
     rec = WOP.get_baseline("lang")
+    current_ver = client_version()
+    if rec and current_ver and rec.get("clientVersion") != current_ver:
+        # A game/client update may bring new official translations.  Refresh
+        # only when no language patch is currently active; otherwise the live
+        # file already contains tool/custom rows and must not become baseline.
+        state = _load_wop_state()
+        if not _enabled(state, "lang"):
+            WOP.capture_baseline(
+                GAME / "client" / "lang.vromfs.bin", "lang",
+                force=True, project_root=GAME,
+            )
+            rec = WOP.get_baseline("lang")
     if rec:
         return rec
     WOP.capture_baseline(
@@ -3993,7 +4294,11 @@ def _queue_localization_names(items: list) -> dict:
                 mount = weapon_mount_get(iid)["mount"]
             except Exception:
                 continue
-            entries.append((mount.get("variant") or {}, mount.get("name") or ""))
+            entries.append((
+                mount.get("variant") or {},
+                mount.get("name") or "",
+                Path(str(mount.get("baseWeapon") or "")).stem,
+            ))
         else:
             fallback = str(spec.get("label") or "")
             if not fallback:
@@ -4002,11 +4307,18 @@ def _queue_localization_names(items: list) -> dict:
                 except Exception:
                     fallback = ""
             for mount in spec.get("mounts") or []:
-                entries.append((mount.get("variant") or {}, fallback))
-        for variant, fallback in entries:
+                entries.append((
+                    mount.get("variant") or {},
+                    fallback,
+                    Path(str(mount.get("weapon") or "")).stem,
+                ))
+        for variant, fallback, base_stem in entries:
             if not variant.get("enabled"):
                 continue
-            stem = sanitize(variant.get("name") or "", "variant")
+            stem = sanitize(
+                variant.get("name") or (f"{base_stem}_variant" if base_stem else ""),
+                "variant",
+            )
             if not stem:
                 continue
             label = str(
@@ -4018,6 +4330,11 @@ def _queue_localization_names(items: list) -> dict:
             if label:
                 names[stem] = label
     return names
+
+
+def _base_localization_names() -> dict:
+    """Names for custom weapons shipped by the active base ACES layer."""
+    return dict(BASE_WEAPON_DISPLAY_NAMES)
 
 
 def _library_localization_names() -> dict:
@@ -4107,6 +4424,22 @@ def _localize_weapon_csv(raw: bytes, names: dict) -> bytes:
     if full_tpl is None or short_tpl is None:
         raise ValueError("units_weaponry.csv 缺少武器名称模板行")
 
+    # Never overwrite existing official or previously installed rows.  A
+    # custom variant must use a new file name; if it collides, keep the
+    # existing localization and report no change for that key.
+    existing_keys = set()
+    for line in lines:
+        f = fields(line)
+        if f:
+            existing_keys.add(f[0])
+    names = {
+        stem: label for stem, label in names.items()
+        if f"weapons/{stem}" not in existing_keys
+        and f"weapons/{stem}/short" not in existing_keys
+    }
+    if not names:
+        return raw
+
     custom_keys = set()
     for stem in names:
         custom_keys.add(f"weapons/{stem}")
@@ -4148,7 +4481,10 @@ def _build_queue_lang_patch(names: dict, out_dir: Path):
     member = "lang/units_weaponry.csv"
     if member not in members:
         raise ValueError("lang 基线缺少 units_weaponry.csv")
-    members[member] = _localize_weapon_csv(members[member], names)
+    changed = _localize_weapon_csv(members[member], names)
+    if changed == members[member]:
+        return None
+    members[member] = changed
     target = out_dir / "lang.target.vromfs.bin"
     WOP.pack_archive(base_img, members, target, archive_name="lang")
     patch = out_dir / f"{QUEUE_LANG_ID}-1.0.0.woppatch"
@@ -4167,6 +4503,79 @@ def _build_queue_lang_patch(names: dict, out_dir: Path):
     return patch
 
 
+def _direct_lang_names(info: dict) -> dict:
+    names = _base_localization_names()
+    try:
+        names.update(_queue_localization_names(_queue_items_from_file()))
+    except Exception:
+        pass
+    names.update(info.get("langNames") or {})
+    return names
+
+
+def _reset_lang_to_base() -> None:
+    """Remove the tool language layer without WOP's metadata-injecting empty sync."""
+    state = _load_wop_state()
+    non_tool = []
+    for e in _enabled(state, "lang"):
+        if _is_tool_patch(e):
+            continue
+        p = _resolve_wop_entry_path(e)
+        if not p.is_file():
+            raise ValueError(f"WOP 启用的 lang 补丁文件不存在: {p}")
+        non_tool.append(p)
+    if non_tool:
+        _set_wop_state("lang", non_tool)
+        run_wop(["sync", "--archive", "lang", "--install", "--game-root", str(GAME)])
+        return
+    rec = WOP.get_baseline("lang")
+    if not rec:
+        return
+    installed = WOP.install_archive_file(
+        Path(rec["path"]), "lang", GAME, force=True
+    )
+    st = WOP.load_patch_state()
+    entry = st.setdefault("archives", {}).setdefault("lang", {})
+    entry["enabled"] = []
+    entry["baselineSHA256"] = rec.get("sha256")
+    entry["lastOutputSHA256"] = installed.get("sha256")
+    entry["lastAppliedEnabled"] = []
+    now = WOP.now_utc() if hasattr(WOP, "now_utc") else _now_iso()
+    entry["updatedUTC"] = now
+    entry["lastSyncedUTC"] = now
+    WOP.save_patch_state(st)
+    WOP.write_patch_status()
+
+
+def _ensure_info_lang_patch(info: dict):
+    """Create/reuse the language patch for a direct build/install info dict."""
+    out_dir = TOOL_DIR / info.get("outDir", "")
+    existing = str(info.get("langPatch") or "")
+    if existing:
+        p = out_dir / existing
+        if p.is_file():
+            return p
+    names = _direct_lang_names(info)
+    if not names:
+        return None
+    patch = _build_queue_lang_patch(names, out_dir)
+    if patch:
+        info["langPatch"] = patch.name
+        info["langPatchSHA256"] = sha256_file(patch)
+        try:
+            manifest = out_dir / "tool-manifest.json"
+            manifest.write_text(
+                json.dumps(
+                    {k: v for k, v in info.items() if k != "active"},
+                    ensure_ascii=False, indent=2,
+                ) + "\n",
+                encoding="utf-8",
+            )
+        except Exception:
+            pass
+    return patch
+
+
 def queue_apply(payload: dict | None = None) -> dict:
     payload = payload or {}
     if game_running():
@@ -4176,14 +4585,13 @@ def queue_apply(payload: dict | None = None) -> dict:
     # Apply through WOP directly; WOP may add metadata members (for example
     # scripts/offline/installed_patches.nut in WOP 2.2.0), so a pre-packed
     # target archive hash is not a valid post-install expectation.
-    info = _build_queue(items, pack_final=False)
-    lang_names = _library_localization_names()
+    info = _build_queue(items, pack_final=False, stage=False)
+    lang_names = _base_localization_names()
     lang_names.update(_queue_localization_names(items))
     lang_patch = _build_queue_lang_patch(
         lang_names, TOOL_DIR / info["outDir"]
     ) if lang_names else None
     if lang_patch:
-        _stage_patch_for_wop(lang_patch)
         info["langPatch"] = lang_patch.name
         info["langPatchSHA256"] = sha256_file(lang_patch)
         _progress("apply", "已生成自定义武器显示名语言补丁")
@@ -4191,6 +4599,12 @@ def queue_apply(payload: dict | None = None) -> dict:
     backup = create_backup()
     state = _load_wop_state()
     try:
+        if items:
+            for name in (info.get("acesPatch"), info.get("guiPatch")):
+                if name:
+                    _stage_patch_for_wop(TOOL_DIR / info["outDir"] / name)
+        if lang_patch:
+            _stage_patch_for_wop(lang_patch)
         for archive, tool_id, patch_file in (
             ("aces", QUEUE_ACES_ID, ACTIVE_PATCH_DIR / f"{QUEUE_ACES_ID}-1.0.0.woppatch"),
             ("gui", QUEUE_GUI_ID, ACTIVE_PATCH_DIR / f"{QUEUE_GUI_ID}-1.0.0.woppatch"),
@@ -4217,6 +4631,10 @@ def queue_apply(payload: dict | None = None) -> dict:
                 non_tool.append(p)
             non_tool.append(ACTIVE_PATCH_DIR / lang_patch.name)
             _set_wop_state("lang", non_tool)
+        else:
+            state_now = _load_wop_state()
+            if any(_is_tool_patch(e) for e in _enabled(state_now, "lang")):
+                _reset_lang_to_base()
         _progress("apply", "正在重建 ACES（WOP 官方重建，约 1~2 分钟）...")
         run_wop(["sync", "--archive", "aces", "--install", "--game-root", str(GAME)])
         _progress("apply", "正在重建 GUI 并写入 entitlement...")
@@ -4240,17 +4658,20 @@ def queue_apply(payload: dict | None = None) -> dict:
                 )
             actual_hashes[archive] = got
         info["targetHashes"] = actual_hashes
+        applied = {
+            "schema": "nuclear-loadout-queue-state/1",
+            "items": items, "appliedAt": _now_iso(),
+            "contentHash": _queue_content_hash(items),
+            "targetHashes": info.get("targetHashes") or {},
+            "info": {k: v for k, v in info.items() if k not in ("active",)},
+        }
+        _queue_applied_path().write_text(
+            json.dumps(applied, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+        )
         _progress("done", "队列应用完成")
     except Exception:
         restore_backup(backup)
         raise
-    applied = {
-        "schema": "nuclear-loadout-queue-state/1",
-        "items": items, "appliedAt": _now_iso(),
-        "targetHashes": info.get("targetHashes") or {},
-        "info": {k: v for k, v in info.items() if k not in ("active",)},
-    }
-    _queue_applied_path().write_text(json.dumps(applied, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     info["install"] = {"ok": True, "backup": str(backup), "needsRestart": True}
     info["status"] = queue_status()
     return info
