@@ -184,3 +184,10 @@
 - 复现：以 `wm_o27_35kt`（radius 45 / timeOut 10）把 radius 改为 400 调用 `resolve_mount_weapon`，修复前报 `replacement target not unique: count=0`；修复后输出 radius 400 / timeOut 10。
 - 回归：`tests/test_apply_variant.py` 5 项全部通过（双改、只改 radius、只改 timeOut、缺 proximityFuse 报错、当量修改）。
 - v1.3.8 exe 重建、`--check` 通过；release manifest/checksums、release zip、portable zip 更新。
+
+
+## 22:20 工具 v1.3.9：新建即落库与 LO 自动存 wm
+
+- 单元测试 8 项通过（近炸 5 项 + 草稿 3 项）。
+- GUI 冒烟（系统 Python/Tk，临时工具副本）：新建 wm 后左栏 2→3 且当前为 wm_new_1；新建 lo 生成 lo_new_1；方案库点击加载 lo_24m 成功；LO 编辑器自动存 wm 生成 wm_kb1_lo 并写入变体文件；草稿队列校验拒绝。
+- 未修改真实游戏/WOP。

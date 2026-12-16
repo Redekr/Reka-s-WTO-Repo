@@ -87,6 +87,7 @@ class App:
         self._bg_result = None
         self.library_mounts = []
         self.library_loadouts = []
+        self.scheme_rows = []
         self.lib_current_id = None
         self.lib_bindings = []
         self.lib_info = None
@@ -105,7 +106,7 @@ class App:
 
     # ---------------- UI ----------------
     def _build_ui(self):
-        self.root.title("核弹/武器挂载工具 v1.3.8 — WOP 0.9.6")
+        self.root.title("核弹/武器挂载工具 v1.3.9 — WOP 0.9.6")
         self.root.geometry("1280x860")
         self.root.minsize(1080, 720)
         style = ttk.Style()
@@ -384,7 +385,7 @@ class App:
         self.target_count.pack(anchor="w")
         lb_frame = ttk.Frame(left)
         lb_frame.pack(fill="both", expand=True)
-        self.target_list = tk.Listbox(lb_frame, width=34, height=22, exportselection=False)
+        self.target_list = tk.Listbox(lb_frame, width=34, height=13, exportselection=False)
         self.target_list.pack(side="left", fill="both", expand=True)
         sb = ttk.Scrollbar(lb_frame, orient="vertical", command=self.target_list.yview)
         sb.pack(side="right", fill="y")
@@ -392,6 +393,16 @@ class App:
         self.target_list.bind("<<ListboxSelect>>", self.on_target_select)
         self.target_info = ttk.Label(left, text="", wraplength=300, justify="left", foreground="#333")
         self.target_info.pack(anchor="w", pady=(4, 0))
+        ttk.Separator(left, orient="horizontal").pack(fill="x", pady=(8, 4))
+        ttk.Label(left, text="挂载方案库（点击加载）").pack(anchor="w")
+        sl_frame = ttk.Frame(left)
+        sl_frame.pack(fill="both", expand=True, pady=(2, 0))
+        self.scheme_list = tk.Listbox(sl_frame, width=34, height=8, exportselection=False)
+        self.scheme_list.pack(side="left", fill="both", expand=True)
+        ssb = ttk.Scrollbar(sl_frame, orient="vertical", command=self.scheme_list.yview)
+        ssb.pack(side="right", fill="y")
+        self.scheme_list.config(yscrollcommand=ssb.set)
+        self.scheme_list.bind("<<ListboxSelect>>", self.on_scheme_list_select)
 
         # Right: loadout editor
         right = ttk.Frame(body, padding=4)
@@ -706,8 +717,10 @@ class App:
         if st.get("baseError"):
             status += "   " + str(st["baseError"])
         self.queue_status_var.set(status)
-        mounts = (self.core("weapon-mount-list") or {}).get("mounts") or []
-        loadouts = (self.core("loadout-list") or {}).get("loadouts") or []
+        all_mounts = (self.core("weapon-mount-list") or {}).get("mounts") or []
+        mounts = [m for m in all_mounts if not m.get("draft")]
+        all_loadouts = (self.core("loadout-list") or {}).get("loadouts") or []
+        loadouts = [l for l in all_loadouts if not l.get("draft")]
         self.queue_available = (
             [{"kind": "mount", "id": m.get("id"), "name": m.get("name", "")} for m in mounts]
             + [{"kind": "loadout", "id": l.get("id"), "name": f"{l.get('name','')} [{l.get('unit','')}]" } for l in loadouts]
@@ -717,8 +730,8 @@ class App:
         for idx, x in enumerate(self.queue_available):
             self.queue_avail_tree.insert("", "end", iid=f"avail-{idx}",
                                          values=("挂载" if x["kind"] == "mount" else "方案", x["id"], x["name"]))
-        mount_names = {m.get("id"): m.get("name", "") for m in mounts}
-        loadout_names = {l.get("id"): l.get("name", "") for l in loadouts}
+        mount_names = {m.get("id"): m.get("name", "") for m in all_mounts}
+        loadout_names = {l.get("id"): l.get("name", "") for l in all_loadouts}
         for i in self.queue_tree.get_children():
             self.queue_tree.delete(i)
         for idx, x in enumerate(self.queue_items):
@@ -903,7 +916,7 @@ class App:
     def refresh_library_mounts(self):
         r = self.core("weapon-mount-list")
         if r.get("ok"):
-            self.library_mounts = r.get("mounts") or []
+            self.library_mounts = [m for m in (r.get("mounts") or []) if not m.get("draft")]
         return self.library_mounts
 
     def mount_tab_refresh(self, select_id=None):
@@ -914,7 +927,8 @@ class App:
         self.library_mounts = r.get("mounts") or []
         self.mount_list.delete(0, "end")
         for m in self.library_mounts:
-            self.mount_list.insert("end", f"{m['name']}  [{m['id']}]  ({m['bindingCount']} 绑定)")
+            draft = "  [草稿]" if m.get("draft") else ""
+            self.mount_list.insert("end", f"{m['name']}  [{m['id']}]  ({m['bindingCount']} 绑定){draft}")
         self.mount_list_info.config(text=f"武器挂载 {len(self.library_mounts)} 个；目录: {r.get('dir', '')}\n绑定可跨多个机型和槽位；保存后可在“挂载方案”的本地武器挂载中使用。")
         if select_id:
             for i, m in enumerate(self.library_mounts):
@@ -940,7 +954,17 @@ class App:
         self.lib_current_id = mount.get("id")
         self.lib_current_label.config(text=f"正在编辑: {mount.get('id')}")
         self.lib_name_var.set(mount.get("name", ""))
-        self._lib_set_weapon(mount.get("baseWeapon", ""))
+        base_weapon = mount.get("baseWeapon", "")
+        if base_weapon:
+            self._lib_set_weapon(base_weapon)
+        else:
+            self.lib_info = None
+            self.lib_existing_weapon = None
+            self.lib_weapon_var.set("")
+            try:
+                self.lib_filter_weapons()
+            except Exception:
+                pass
         var = mount.get("variant") or {}
         self.lib_variant_var.set(bool(var.get("enabled")))
         self.lib_vname_var.set(var.get("name", ""))
@@ -957,6 +981,18 @@ class App:
         self._lib_refresh_variant_states()
 
     def mount_tab_new(self):
+        if self._block_if_background():
+            return
+        r = self.core("weapon-mount-new", payload={})
+        if not r.get("ok"):
+            messagebox.showerror("新建失败", str(r.get("error", "未知错误")))
+            return
+        m = r["mount"]
+        self.mount_tab_refresh(select_id=m["id"])
+        self._lib_apply_mount(m)
+        self.log(f"已新建武器挂载草稿: {m['name']} ({m['id']})；请选择基础武器并保存到武器挂载库。")
+
+    def mount_tab_clear(self):
         self.lib_current_id = None
         self.lib_current_label.config(text="（新建）")
         self.lib_name_var.set("")
@@ -1071,7 +1107,8 @@ class App:
     def _lib_fill_defaults(self, force=False):
         i = self.lib_info or {}
         if force or not self.lib_vname_var.get().strip():
-            self.lib_vname_var.set((i.get("stem") or "weapon") + "_variant")
+            base_vname = (i.get("stem") or "weapon") + "_variant"
+            self.lib_vname_var.set(self.unique_variant_name(base_vname, self.lib_current_id))
         if force or not self.lib_vyield_var.get().strip():
             self.lib_vyield_var.set(f"{i['yield']:g}" if i.get("yield") is not None else "")
         if force or not self.lib_vmass_var.get().strip():
@@ -1089,6 +1126,20 @@ class App:
         if force or not self.lib_vdisplay_var.get().strip():
             self.lib_vdisplay_var.set(i.get("name") or "")
         self._lib_refresh_variant_states()
+
+    def unique_variant_name(self, base, ignore_id=None):
+        used = set()
+        for m in self.library_mounts:
+            if ignore_id and m.get("id") == ignore_id:
+                continue
+            if m.get("variantName"):
+                used.add(m["variantName"])
+        name = base
+        n = 2
+        while name in used:
+            name = f"{base}_{n}"
+            n += 1
+        return name
 
     def lib_variant_toggle(self):
         self._lib_refresh_variant_states()
@@ -1159,6 +1210,8 @@ class App:
         self._lib_refresh_bindings()
 
     def _lib_collect(self):
+        if not self.lib_weapon_var.get().strip():
+            raise ValueError("请先选择基础武器")
         idx = self.lib_weapon_box.current()
         if idx < 0 or idx >= len(self.lib_weapon_list):
             raise ValueError("请先选择基础武器")
@@ -1285,7 +1338,7 @@ class App:
             return
         self.log("已删除武器挂载: " + self.lib_current_id)
         self.lib_current_id = None
-        self.mount_tab_new()
+        self.mount_tab_clear()
         self.mount_tab_refresh()
         try:
             self.refresh_queue_tab()
@@ -1302,8 +1355,46 @@ class App:
             messagebox.showinfo("武器库目录", f"{d}\n{e}")
 
     # ---------------- loadout schemes ----------------
+    def refresh_scheme_list(self, select_id=None):
+        r = self.core("loadout-list")
+        if not r.get("ok"):
+            return
+        self.scheme_rows = r.get("loadouts") or []
+        self.scheme_list.delete(0, "end")
+        for lo in self.scheme_rows:
+            draft = "  [草稿]" if lo.get("draft") else ""
+            self.scheme_list.insert(
+                "end", f"{lo['name']}  [{lo['id']}]  {lo.get('unit', '')}{draft}"
+            )
+        if select_id:
+            for i, lo in enumerate(self.scheme_rows):
+                if lo.get("id") == select_id:
+                    self.scheme_list.selection_clear(0, "end")
+                    self.scheme_list.selection_set(i)
+                    self.scheme_list.see(i)
+                    break
+
+    def on_scheme_list_select(self, _evt=None):
+        sel = self.scheme_list.curselection()
+        if not sel:
+            return
+        idx = sel[0]
+        if idx < 0 or idx >= len(self.scheme_rows):
+            return
+        lo = self.scheme_rows[idx]
+        if self.current_scheme_id == lo.get("id"):
+            return
+        r = self.core("loadout-get", extra=["--id", lo["id"]])
+        if r.get("ok"):
+            self._apply_scheme(r["loadout"])
+        else:
+            messagebox.showerror("加载失败", str(r.get("error", "未知错误")))
+
     def new_scheme(self):
         if self._block_if_background():
+            return
+        if not self.target:
+            messagebox.showinfo("提示", "请先选择机型，再新建挂载方案")
             return
         self._plan_request_id += 1
         self._plan_pending = False
@@ -1313,16 +1404,24 @@ class App:
             except Exception:
                 pass
             self._plan_job = None
-        self.current_scheme_id = None
-        self.current_scheme_name = ""
+        r = self.core("loadout-new", payload={
+            "unit": self.target["unit"],
+            "unitName": self.target.get("name", ""),
+        })
+        if not r.get("ok"):
+            messagebox.showerror("新建失败", str(r.get("error", "未知错误")))
+            return
+        lo = r["loadout"]
+        self.current_scheme_id = lo["id"]
+        self.current_scheme_name = lo["name"]
         self.mounts = []
         self.plan = None
         self.update_tree()
-        if self.target:
-            self.row_var.set(f"{self.target['unit'].replace('-', '_')}_tool_nt")
-            self.label_var.set(f"{self.target['name']} 自定义挂载")
+        self.row_var.set(lo.get("row") or f"{self.target['unit'].replace('-', '_')}_tool_nt")
+        self.label_var.set(lo.get("label") or f"{self.target['name']} 自定义挂载")
         self.set_preview(self.preview_text())
-        self.log("已新建空白挂载方案（旧方案不会被覆盖）")
+        self.refresh_scheme_list(select_id=lo["id"])
+        self.log(f"已新建挂载方案草稿: {lo['name']} ({lo['id']})；添加挂点后保存即可。")
 
     def save_scheme(self):
         if self._block_if_background():
@@ -1356,6 +1455,7 @@ class App:
             return
         self.current_scheme_id = r["loadout"]["id"]
         self.current_scheme_name = name
+        self.refresh_scheme_list(select_id=self.current_scheme_id)
         self.log(f"已保存挂载方案: {name} ({self.current_scheme_id})；目录 {r.get('dir')}")
         try:
             self.refresh_queue_tab()
@@ -1393,6 +1493,7 @@ class App:
         self.current_scheme_id = loadout.get("id")
         self.current_scheme_name = loadout.get("name", "")
         self.refresh_plan()
+        self.refresh_scheme_list(select_id=loadout.get("id"))
         self.tabs.select(self.loadout_tab)
         self.log(f"已加载挂载方案: {loadout.get('name')} ({loadout.get('id')})，{len(self.mounts)} 个挂点")
 
@@ -1520,6 +1621,10 @@ class App:
                 self.mount_tab_refresh()
             except Exception as e:
                 self.log("武器挂载库刷新失败: " + str(e))
+            try:
+                self.refresh_scheme_list()
+            except Exception as e:
+                self.log("挂载方案库刷新失败: " + str(e))
             st = self.core("status")
             if st.get("ok"):
                 self.set_status("游戏运行中（安装前请退出）" if st.get("gameRunning") else "游戏已退出，可安装")
@@ -1615,6 +1720,10 @@ class App:
         self.target = t
         self.current_scheme_id = None
         self.current_scheme_name = ""
+        try:
+            self.scheme_list.selection_clear(0, "end")
+        except Exception:
+            pass
         self._plan_request_id += 1
         self._plan_pending = False
         self.mounts = []
@@ -2028,6 +2137,9 @@ class MountDialog:
         self.lib_mount_box.bind("<<ComboboxSelected>>", self.on_library_mount)
         ttk.Label(topbar, text="选已保存的 O27 等本地武器（未安装也能直接用；变体数据会自动带入）",
                   foreground="#666").pack(side="left")
+        self.save_wm_var = tk.BooleanVar(value=True)
+        self.save_wm_chk = ttk.Checkbutton(topbar, text="确认时存到 wm 库", variable=self.save_wm_var)
+        self.save_wm_chk.pack(side="left", padx=(8, 0))
         frm = ttk.Frame(self.top, padding=10)
         frm.pack(fill="both", expand=True)
         frm.columnconfigure(1, weight=1)
@@ -2207,6 +2319,58 @@ class MountDialog:
                     self.lib_mount_var.set(k)
                     self._library_id = raw_lib
                     break
+        self._sync_save_wm()
+
+    def _sync_save_wm(self):
+        if self._library_id:
+            self.save_wm_var.set(False)
+            self.save_wm_chk.config(state="disabled")
+        else:
+            self.save_wm_chk.config(state="normal")
+            self.save_wm_var.set(True)
+
+    def _unique_wm_name(self, base):
+        used = {m.get("name") for m in self.app.library_mounts}
+        name = base
+        n = 2
+        while name in used:
+            name = f"{base} {n}"
+            n += 1
+        return name
+
+    def _save_mount_to_library(self, result, w, variant):
+        target = self.app.target or {}
+        unit = target.get("unit", "")
+        base_name = str(
+            variant.get("label") or w.get("name") or w.get("stem") or "自定义挂载"
+        ).strip()
+        bindings = []
+        if unit:
+            b = {"unit": unit, "slot": int(result["slot"]), "donor": result.get("donor", "")}
+            for key in ("trigger", "emitter", "nodes", "bullets", "machLimit", "external", "separate"):
+                if key in result:
+                    b[key] = result[key]
+            bindings.append(b)
+        data = {
+            "id": "",
+            "name": self._unique_wm_name(base_name),
+            "baseWeapon": w["member"],
+            "variant": variant,
+            "bindings": bindings,
+        }
+        r = self.app.core("weapon-mount-save", payload=data)
+        if not r.get("ok"):
+            messagebox.showerror("保存到 wm 库失败", str(r.get("error", "未知错误")))
+            return None
+        mid = r["mount"]["id"]
+        self._library_id = mid
+        try:
+            self.app.mount_tab_refresh()
+            self.app.refresh_queue_tab()
+        except Exception:
+            pass
+        self.app.log(f"已从挂载方案编辑器保存武器挂载到 wm 库: {r['mount']['name']} ({mid})")
+        return mid
 
     def _set_weapon_ui(self, member):
         member = member or ""
@@ -2251,6 +2415,7 @@ class MountDialog:
         mid = self._lib_mount_map.get(self.lib_mount_var.get(), "")
         if not mid:
             self._library_id = ""
+            self._sync_save_wm()
             return
         r = self.app.core("weapon-mount-get", extra=["--id", mid])
         if not r.get("ok"):
@@ -2273,6 +2438,7 @@ class MountDialog:
             self.vimage_var.set(var.get("image", ""))
             self.vlabel_var.set(var.get("label", "") or mount.get("name", ""))
             self._refresh_variant_states()
+            self._sync_save_wm()
             # Apply binding overrides if this mount is bound to the selected unit/slot.
             unit = self.app.target["unit"] if self.app.target else ""
             s = self.slot_map.get(self.slot_var.get())
@@ -2384,6 +2550,7 @@ class MountDialog:
         if not self._applying_library:
             self._library_id = ""
             self.lib_mount_var.set("(不使用)")
+            self._sync_save_wm()
         self.app.busy("正在读取武器信息...")
         try:
             r = self.app.core("weapon-info", extra=["--weapon", w["member"]])
@@ -2439,7 +2606,10 @@ class MountDialog:
     def _fill_variant_defaults(self, force=False):
         i = self.info or {}
         if force or not self.vname_var.get().strip():
-            self.vname_var.set((i.get("stem") or "weapon") + "_variant")
+            base_vname = (i.get("stem") or "weapon") + "_variant"
+            self.vname_var.set(
+                self.app.unique_variant_name(base_vname, self._library_id)
+            )
         if force or not self.vyield_var.get().strip():
             self.vyield_var.set(f"{i['yield']:g}" if i.get("yield") is not None else "")
         if force or not self.vmass_var.get().strip():
@@ -2531,6 +2701,11 @@ class MountDialog:
             result["external"] = self.adv_ext_var.get() == "是"
         if self.adv_sep_var.get() in ("是", "否"):
             result["separate"] = self.adv_sep_var.get() == "是"
+        if self.save_wm_var.get() and not self._library_id:
+            mid = self._save_mount_to_library(result, w, variant)
+            if not mid:
+                return
+            result["libraryId"] = mid
         self.result = result
         self.top.destroy()
 
@@ -2784,7 +2959,8 @@ class SchemeDialog:
         self.rows = r.get("loadouts") or []
         self.listbox.delete(0, "end")
         for lo in self.rows:
-            self.listbox.insert("end", f"{lo['name']}  [{lo['id']}]  {lo.get('unit','')}  {lo.get('mountCount',0)} 挂点")
+            draft = "  [草稿]" if lo.get("draft") else ""
+            self.listbox.insert("end", f"{lo['name']}  [{lo['id']}]  {lo.get('unit','')}  {lo.get('mountCount',0)} 挂点{draft}")
         self.info.config(text=f"共 {len(self.rows)} 个方案" if self.rows else "还没有保存的方案；先在“挂载方案”页点“保存方案”。")
 
     def load(self):
@@ -2816,6 +2992,10 @@ class SchemeDialog:
         self.refresh()
         try:
             self.app.refresh_queue_tab()
+        except Exception:
+            pass
+        try:
+            self.app.refresh_scheme_list()
         except Exception:
             pass
 

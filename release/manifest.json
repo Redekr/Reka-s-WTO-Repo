@@ -3,7 +3,7 @@
   "version": "2026-12-15",
   "clientVersion": "2.61.0.11",
   "wopVersion": "0.9.6",
-  "generatedUTC": "2026-12-16T22:10:00+08:00",
+  "generatedUTC": "2026-12-16T22:20:00+08:00",
   "patches": [
     {
       "order": 1,
@@ -172,15 +172,15 @@
   "tools": [
     {
       "name": "NuclearLoadoutTool",
-      "version": "1.3.8",
+      "version": "1.3.9",
       "dir": "payload/tools/NuclearLoadoutTool",
       "exe": "payload/tools/NuclearLoadoutTool/NuclearLoadoutTool.exe",
-      "sha256": "338b76123c1beb263a719f1c41a845b4d440d15102899b1033d1bbcc95de1dae",
-      "coreSHA256": "96a8d2818d95973711662584d24be2ce8637f17126f0e381b4cba73cb02bf2b4",
+      "sha256": "4e0be9b7b5951f417df6b0df61d52eb28af09299d012ef7e9816a49c6f2ba008",
+      "coreSHA256": "1bc1fd2b46147ad235de46887e9ca4cf0d5dffc07bb47a3a7c8e0fd0ebd2b12f",
       "cacheSHA256": "3dd2d70cf9a8295e1744f6bf19f2f28f27f1c873ddfa5c4ef070f92871207d47",
-      "payloadManifestSHA256": "0f348fea4c924521454496a59e40cf5366eca37c7f97995ea55f5b37dadb0729",
-      "note": "v1.3.8: hotfix for variant editor saving proximity radius + fuse time together (stale proximityFuse block caused replacement target not unique count=0); adds regression tests. Includes v1.3.7 language/backup/validation/async/cache/WOP-path fixes."
+      "payloadManifestSHA256": "8fe2c906b42909a0dc57489dbb4e7cda324de85ae58b17de493bbac380821888",
+      "note": "v1.3.9: new wm/lo drafts are created immediately and shown in lists; LO mount editor saves created mounts to wm library by default; fixes new-wm weapon combo refresh and unique variant defaults. Includes v1.3.8 proximity radius+fuse hotfix and v1.3.7 fixes."
     }
   ],
-  "payloadVersion": "1.3.8"
+  "payloadVersion": "1.3.9"
 }

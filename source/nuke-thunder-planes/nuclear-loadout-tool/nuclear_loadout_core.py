@@ -2667,6 +2667,7 @@ def weapon_mount_list():
             "id": m.get("id", p.stem),
             "name": m.get("name", p.stem),
             "baseWeapon": m.get("baseWeapon", ""),
+            "draft": bool(m.get("draft")),
             "variantEnabled": bool((m.get("variant") or {}).get("enabled")),
             "variantName": (m.get("variant") or {}).get("name", ""),
             "bindings": binds,
@@ -2683,6 +2684,52 @@ def weapon_mount_get(mount_id: str):
     if not p.exists():
         raise ValueError(f"武器挂载不存在: {mount_id}")
     return {"ok": True, "mount": json.loads(p.read_text("utf-8"))}
+
+
+def weapon_mount_new(data: dict | None = None):
+    """Create an immediately visible draft wm record in the library."""
+    _lib_dirs()
+    data = data or {}
+    requested = str(data.get("name") or "").strip()
+    if requested:
+        name = requested
+        base_id = "wm_" + sanitize(name, "mount")
+        vid = base_id
+        n = 2
+        while (LIB_WEAPONS_DIR / f"{vid}.json").exists():
+            vid = f"{base_id}_{n}"
+            n += 1
+    else:
+        existing_names = {m.get("name") for m in weapon_mount_list()["mounts"]}
+        n = 1
+        while True:
+            vid = f"wm_new_{n}"
+            name = f"新武器挂载 {n}"
+            if not (LIB_WEAPONS_DIR / f"{vid}.json").exists() and name not in existing_names:
+                break
+            n += 1
+    now = _now_iso()
+    mount = {
+        "id": vid,
+        "name": name,
+        "label": name,
+        "baseWeapon": "",
+        "folder": "",
+        "variant": {"enabled": True, "name": "", "label": ""},
+        "variantEnabled": True,
+        "variantName": "",
+        "variantFile": "",
+        "component": "",
+        "weaponKey": "",
+        "bindings": [],
+        "draft": True,
+        "createdAt": now,
+        "updatedAt": now,
+    }
+    (LIB_WEAPONS_DIR / f"{vid}.json").write_text(
+        json.dumps(mount, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
+    return {"ok": True, "mount": mount, "dir": str(LIB_WEAPONS_DIR)}
 
 
 def weapon_mount_save(data: dict):
@@ -2815,6 +2862,7 @@ def loadout_list():
         rows.append({
             "id": d.get("id", p.stem), "name": d.get("name", p.stem),
             "unit": d.get("unit", ""), "row": d.get("row", ""),
+            "draft": bool(d.get("draft")),
             "mountCount": len(d.get("mounts") or []),
             "updatedAt": d.get("updatedAt", ""),
         })
@@ -2827,6 +2875,53 @@ def loadout_get(loadout_id: str):
     if not p.exists():
         raise ValueError(f"挂载方案不存在: {loadout_id}")
     return {"ok": True, "loadout": json.loads(p.read_text("utf-8"))}
+
+
+def loadout_new(data: dict | None = None):
+    """Create an immediately visible draft loadout scheme for the target unit."""
+    _lib_dirs()
+    data = data or {}
+    unit = str(data.get("unit") or "").strip()
+    if not unit:
+        raise ValueError("请先选择机型，再新建挂载方案")
+    unit_name = str(data.get("unitName") or unit).strip()
+    requested = str(data.get("name") or "").strip()
+    if requested:
+        name = requested
+        base_id = "lo_" + sanitize(name, "loadout")
+        vid = base_id
+        n = 2
+        while (LIB_LOADOUTS_DIR / f"{vid}.json").exists():
+            vid = f"{base_id}_{n}"
+            n += 1
+    else:
+        existing_names = {lo.get("name") for lo in loadout_list()["loadouts"]}
+        n = 1
+        while True:
+            vid = f"lo_new_{n}"
+            name = f"新挂载方案 {n}"
+            if not (LIB_LOADOUTS_DIR / f"{vid}.json").exists() and name not in existing_names:
+                break
+            n += 1
+    now = _now_iso()
+    row = str(data.get("row") or "").strip() or f"{unit.replace('-', '_')}_tool_nt"
+    label = str(data.get("label") or "").strip() or f"{unit_name} 自定义挂载"
+    scheme = {
+        "id": vid,
+        "name": name,
+        "unit": unit,
+        "row": row,
+        "label": label,
+        "mounts": [],
+        "options": {"stripReqModification": True},
+        "draft": True,
+        "createdAt": now,
+        "updatedAt": now,
+    }
+    (LIB_LOADOUTS_DIR / f"{vid}.json").write_text(
+        json.dumps(scheme, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
+    return {"ok": True, "loadout": scheme, "dir": str(LIB_LOADOUTS_DIR)}
 
 
 def loadout_save(data: dict):
@@ -3880,9 +3975,13 @@ def queue_save(payload: dict) -> dict:
             continue
         seen.add(key)
         if kind == "mount":
-            weapon_mount_get(iid)
+            m = weapon_mount_get(iid)["mount"]
+            if m.get("draft"):
+                raise ValueError(f"草稿武器挂载尚未配置基础武器，不能加入队列: {iid}")
         else:
-            loadout_get(iid)
+            lo = loadout_get(iid)["loadout"]
+            if lo.get("draft"):
+                raise ValueError(f"草稿挂载方案还没有挂点，不能加入队列: {iid}")
         out.append({"kind": kind, "id": iid})
     data = {"schema": QUEUE_SCHEMA, "items": out, "updatedAt": _now_iso()}
     DEPLOYMENT_FILE.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
@@ -4770,8 +4869,8 @@ def main():
                                         "weapon-template", "plan", "build", "install", "rollback",
                                         "status", "cache-info", "cache-clear", "cache-build-templates",
                                         "library-info", "weapon-mount-list", "weapon-mount-get",
-                                        "weapon-mount-save", "weapon-mount-delete", "weapon-deploy",
-                                        "loadout-list", "loadout-get", "loadout-save", "loadout-delete",
+    "weapon-mount-new", "weapon-mount-save", "weapon-mount-delete", "weapon-deploy",
+    "loadout-list", "loadout-get", "loadout-new", "loadout-save", "loadout-delete",
                                         "env-status", "backend-status", "backend-apply", "patch-status",
                                         "queue-get", "queue-save", "queue-capture-base",
                                         "queue-build", "queue-apply", "queue-status", "patch-restore-base"])
@@ -4810,6 +4909,8 @@ def main():
             emit(weapon_mount_list())
         elif args.command == "weapon-mount-get":
             emit(weapon_mount_get(args.id))
+        elif args.command == "weapon-mount-new":
+            emit(weapon_mount_new(read_stdin_json_optional()))
         elif args.command == "weapon-mount-save":
             emit(weapon_mount_save(read_stdin_json()))
         elif args.command == "weapon-mount-delete":
@@ -4823,6 +4924,8 @@ def main():
             emit(loadout_list())
         elif args.command == "loadout-get":
             emit(loadout_get(args.id))
+        elif args.command == "loadout-new":
+            emit(loadout_new(read_stdin_json_optional()))
         elif args.command == "loadout-save":
             emit(loadout_save(read_stdin_json()))
         elif args.command == "loadout-delete":
