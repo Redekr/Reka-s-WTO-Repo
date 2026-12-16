@@ -154,3 +154,11 @@
 - 过时内容（修复副本、旧预览、旧补丁包、旧安装备份、旧工具发版包、旧 tool-output）移入 `_archive/`，可整体删除。
 - 工具运行数据目录改为 `<PatchLoader 父目录>/Reka's Nuke Thunder/nuclear-loadout-tool`；WOP-PatchLoader 与 ai-loadout-control 等通用目录保持在根位置。
 - 当前 WOP 启用列表为空、基线因此失效；先恢复四个合并基础补丁或重新捕获，再测试队列。
+
+
+## 19:00 工具 v1.3.5：便携运行数据 + WOP 2.2.0 兼容
+
+- 运行数据（base/patches/backups/queue-state）改回工具目录下的 `runtime\`，随工具文件夹移动，不再写进游戏或 WOP 目录。
+- 支持 WOP 安装在版本子目录（如 `WOP-PatchLoader\2.2.0`）；WOP 2.2.0 的 GUI 元数据注入不再导致“哈希不一致”误报并回滚。
+- 应用队列不再预打包最终归档，直接通过 WOP 应用，并使用 WOP `lastOutputSHA256` 校验。
+- 已在真实 WOP 2.2.0 环境用 `lo_24m` 重试应用成功（目标 GUI 219d2783…，ACES 4d0bbb51…）。

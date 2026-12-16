@@ -41,6 +41,7 @@ PAYLOAD_DIR = TOOL_DIR / "payload"
 GAME = None
 WOP_DIR = None
 WORK_DIR = None
+NUCLEAR_HOME = None
 BASE_DIR = None
 ACTIVE_PATCH_DIR = None
 BACKUP_DIR = None
@@ -415,7 +416,7 @@ def weapon_preset_entries(text: str):
 # Archive access
 # ---------------------------------------------------------------------------
 def init(game_root: Path, patchloader_dir: Path | str | None = None):
-    global GAME, WOP_DIR, WORK_DIR, BASE_DIR, ACTIVE_PATCH_DIR, BACKUP_DIR
+    global GAME, WOP_DIR, WORK_DIR, NUCLEAR_HOME, BASE_DIR, ACTIVE_PATCH_DIR, BACKUP_DIR
     global WOP, CA, B, UNIT_NAMES, COUNTRY_NAMES
     GAME = Path(game_root)
     if not (GAME / "client" / "gui.vromfs.bin").exists():
@@ -434,7 +435,10 @@ def init(game_root: Path, patchloader_dir: Path | str | None = None):
             "请显式指定 --patchloader-dir 或在 GUI 中选择 PatchLoader 目录。"
         )
     WOP_DIR = wop_dir.resolve()
-    WORK_DIR = WOP_DIR.parent / "Reka's Nuke Thunder" / "nuclear-loadout-tool"
+    # Portable runtime: base snapshots, active patches, backups and queue state
+    # live next to the tool, not inside the game tree or the WOP installation.
+    NUCLEAR_HOME = TOOL_DIR
+    WORK_DIR = TOOL_DIR / "runtime"
     BASE_DIR = WORK_DIR / "base"
     ACTIVE_PATCH_DIR = WORK_DIR / "patches"
     BACKUP_DIR = WORK_DIR / "backups"
@@ -2363,7 +2367,8 @@ def rollback(backup_dir: str = ""):
         cands = []
         for base in (
             BACKUP_DIR,
-            WOP_DIR.parent / "Reka's Nuke Thunder" / "nuclear-escalation-mode" / "backups",
+            GAME / "redekr's fix" / "Reka's Nuke Thunder" / "nuclear-loadout-tool" / "backups",
+            GAME / "redekr's fix" / "nuclear-loadout-tool" / "backups",
             GAME / "redekr's fix" / "nuclear-escalation-mode" / "backups",
         ):
             try:
@@ -3948,7 +3953,10 @@ def queue_apply(payload: dict | None = None) -> dict:
         raise RuntimeError("游戏正在运行，请先完全退出游戏再应用队列。")
     items = payload.get("items") if payload.get("items") is not None else queue_get()["items"]
     # Build first (read-only) so a bad queue never touches the game.
-    info = _build_queue(items, pack_final=True)
+    # Apply through WOP directly; WOP may add metadata members (for example
+    # scripts/offline/installed_patches.nut in WOP 2.2.0), so a pre-packed
+    # target archive hash is not a valid post-install expectation.
+    info = _build_queue(items, pack_final=False)
     _progress("apply", "正在备份当前游戏/WOP 状态...")
     backup = create_backup()
     state = _load_wop_state()
@@ -3974,12 +3982,19 @@ def queue_apply(payload: dict | None = None) -> dict:
         run_wop(["sync", "--archive", "gui", "--install", "--game-root", str(GAME)])
         ent = TOOL_DIR / info["outDir"] / "weapon-entitlements.json"
         shutil.copy2(ent, GAME / "data" / "weapon-entitlements.json")
-        # Verify current archives match what we just built.
+        # WOP is authoritative: it may inject GUI metadata members during sync.
+        # Verify current archives against WOP's recorded lastOutput.
+        state_after = _load_wop_state()
+        actual_hashes = {}
         for archive in ("gui", "aces"):
-            want = info["targetHashes"][archive]
             got = sha256_file(_archive_current_path(archive))
-            if got != want:
-                raise RuntimeError(f"{archive} 应用后哈希不一致: {got[:12]} != {want[:12]}")
+            last = _wop_archive_output(state_after, archive)
+            if last and got != last:
+                raise RuntimeError(
+                    f"{archive} 应用后与 WOP lastOutput 不一致: {got[:12]} != {last[:12]}"
+                )
+            actual_hashes[archive] = got
+        info["targetHashes"] = actual_hashes
         _progress("done", "队列应用完成")
     except Exception:
         restore_backup(backup)

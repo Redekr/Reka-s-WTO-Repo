@@ -154,3 +154,10 @@
 - 当前 nuclear-escalation-mode、nuke-thunder-planes、nuclear-combined-20261215-2012、nuclear-loadout-tool 已迁到 `redekr's fix/Reka's Nuke Thunder/`；旧修复/预览/备份/发版包移入 `_archive/`。
 - 工具 v1.3.4 的 workDir 已改为 `Reka's Nuke Thunder/nuclear-loadout-tool`；env-status 验证路径正确。
 - WOP-PatchLoader 2.1 与 ai-loadout-control 等通用目录保持在根位置。当前 WOP 启用列表为空，基线失效；需恢复四补丁或重新捕获。
+
+
+## 19:00 工具 v1.3.5：便携运行数据与 WOP 2.2.0 真实应用
+
+- 新工具目录 `C:\Users\Lenovo\Desktop\NuclearLoadoutTool-1.3.5`，runtime 在工具目录内；base 18:38 捕获有效。
+- WOP 2.2.0（嵌套于 WOP-PatchLoader\2.2.0）应用队列 `lo_24m` 成功；target GUI 219d278396af…，ACES 4d0bbb51b6db…；状态 active，dirty=false。
+- WOP 2.2.0 GUI sync 会注入 metadata；旧预打包哈希比对会误报；v1.3.5 改用 lastOutputSHA256 校验后通过。

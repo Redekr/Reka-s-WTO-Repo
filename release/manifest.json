@@ -3,7 +3,7 @@
   "version": "2026-12-15",
   "clientVersion": "2.61.0.11",
   "wopVersion": "0.9.6",
-  "generatedUTC": "2026-12-16T15:35:00+08:00",
+  "generatedUTC": "2026-12-16T19:00:00+08:00",
   "patches": [
     {
       "order": 1,
@@ -172,15 +172,15 @@
   "tools": [
     {
       "name": "NuclearLoadoutTool",
-      "version": "1.3.4",
+      "version": "1.3.5",
       "dir": "payload/tools/NuclearLoadoutTool",
       "exe": "payload/tools/NuclearLoadoutTool/NuclearLoadoutTool.exe",
-      "sha256": "3a8d6a9b17a6acec5a0e81a34f50761f557ae09c81640f6e033ce4a291bfa3f9",
-      "coreSHA256": "247ccfd5bc00ad0efae7540f68c03dc8f381292f9522d7c0bf930c5cbfa9dd2b",
+      "sha256": "4a494aca649282d0bc8395efae083dba44549a0924b4a8a3ef0ecad5ffec3a33",
+      "coreSHA256": "3bd6317c3779b979f92ece60a24995dea51f44144c4ba8c5aba3202fd6b173ef",
       "cacheSHA256": "7b6debc26726bc8a1158f754485bd0e6f8452621eb21c1c55627de8b1e6c929d",
       "payloadManifestSHA256": "6ffeec2e2d786673cb493b2b80179113591f1e700d5034c00488e31d07277ffc",
-      "note": "v1.3.4: nuclear files consolidated under redekr's fix/Reka's Nuke Thunder; tool runtime data moved to Reka's Nuke Thunder/nuclear-loadout-tool; four consolidated base patch reference; fast in-memory queue build; async progress; template-preserving cache."
+      "note": "v1.3.5: portable tool-local runtime (base/patches/backups under the tool runtime directory); WOP 2.2.0 nested install path support; WOP GUI metadata-safe post-apply verification via lastOutputSHA256; no apply-time final archive packing; four consolidated base patches; async progress."
     }
   ],
-  "payloadVersion": "1.3.4"
+  "payloadVersion": "1.3.5"
 }

@@ -45,7 +45,7 @@ War Thunder Offline **0.9.6** 的 Nuclear Escalation Offline（核战模式）�
    powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\release\restore.ps1 -Backup "<备份目录>"
    ```
 
-NuclearLoadoutTool v1.3.4 在 `release/payload/tools/NuclearLoadoutTool/NuclearLoadoutTool.exe`。首次使用先选择游戏根目录和 PatchLoader 目录，并先看工具里的“开始 / 使用说明”。
+NuclearLoadoutTool v1.3.5 在 `release/payload/tools/NuclearLoadoutTool/NuclearLoadoutTool.exe`。首次使用先选择游戏根目录和 PatchLoader 目录，并先看工具里的“开始 / 使用说明”。
 
 ## 开发
 
@@ -57,7 +57,7 @@ NuclearLoadoutTool v1.3.4 在 `release/payload/tools/NuclearLoadoutTool/NuclearL
 ## 已知限制（当前版本）
 
 - 发布包的 `install.ps1` 目前仍按 `<游戏根目录>\redekr's fix\WOP-PatchLoader` 查找 WOP；尚未提供 `-PatchLoaderDir` 参数。后续会把游戏目录/PatchLoader 目录做成显式配置。
-- NuclearLoadoutTool v1.3.4 已改为手动选择游戏根目录和 PatchLoader 目录；生成清单/README 使用相对路径，不再写死 `E:\...` 或 `redekr's fix`。新增“③ 补丁 / 后端”和“④ 待部署队列”：可检测/维护 WOP 基础补丁与后端 payload，并从捕获基线生成单一 GUI+ACES 合并补丁；真实游戏的队列应用、恢复基础补丁和后端更新路径仍需要实机验证。
+- NuclearLoadoutTool v1.3.5 已改为手动选择游戏根目录和 PatchLoader 目录；生成清单/README 使用相对路径，不再写死 `E:\...` 或 `redekr's fix`。新增“③ 补丁 / 后端”和“④ 待部署队列”：可检测/维护 WOP 基础补丁与后端 payload，并从捕获基线生成单一 GUI+ACES 合并补丁；真实游戏的队列应用、恢复基础补丁和后端更新路径仍需要实机验证。
 - WOP `.woppatch` 只能对应一个归档（GUI/ACES/game 等）；后端、任务包装、Mod zip 和 entitlement 是单独的文件级 payload。
 - 游戏内“编辑挂载”界面显示、F-15EX 新版文本 BLK 的实机表现和极端跨类别挂载发射仍需要实机验证。
 - 本仓库没有附加许可证文件；转载/再分发前请先确认作者许可。
