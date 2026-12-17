@@ -26,6 +26,7 @@ TOOL_DIR = Path(sys.executable).resolve().parent if getattr(sys, "frozen", False
 DATA_DIR = TOOL_DIR / "data"
 CORE_PATH = TOOL_DIR / "nuclear_loadout_core.py"
 CONFIG_PATH = TOOL_DIR / "tool-config.json"
+FAVORITES_PATH = TOOL_DIR / "field-favorites.json"
 CREATE_NO_WINDOW = 0x08000000 if os.name == "nt" else 0
 
 CATEGORIES = [
@@ -44,6 +45,10 @@ TRIGGER_VALUES = [
 ]
 
 NUCLEAR_CONVERT_FOLDERS = ("bombguns", "rocketguns")
+DEFAULT_FIELD_FAVORITES = [
+    "rocket.explosiveType", "rocket.explosiveMass", "rocket.warheadMass", "rocket.explosionEffect",
+    "bomb.explosiveType", "bomb.explosiveMass", "bomb.warheadMass", "bomb.explosionEffect",
+]
 
 
 def auto_nuclear_damage(yield_kt) -> int:
@@ -66,6 +71,34 @@ def auto_nuclear_icon(yield_kt) -> str:
     return "bombs_heavy_nuke"
 
 
+def load_field_favorites():
+    try:
+        if FAVORITES_PATH.exists():
+            data = json.loads(FAVORITES_PATH.read_text("utf-8-sig"))
+            if isinstance(data, list):
+                out = []
+                for item in data:
+                    s = str(item).strip()
+                    if s and s not in out:
+                        out.append(s)
+                return out
+    except Exception:
+        pass
+    return list(DEFAULT_FIELD_FAVORITES)
+
+
+def save_field_favorites(items):
+    try:
+        values = []
+        for item in items or []:
+            s = str(item).strip()
+            if s and s not in values:
+                values.append(s)
+        FAVORITES_PATH.write_text(json.dumps(values, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    except Exception:
+        pass
+
+
 def load_config():
     try:
         if CONFIG_PATH.exists():
@@ -80,6 +113,272 @@ def save_config(cfg):
         CONFIG_PATH.write_text(json.dumps(cfg, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     except Exception:
         pass
+
+
+BLK_EDITOR_TYPES = ("r", "i", "b", "t", "p2", "p3", "p4")
+
+
+def validate_gui_blk_value(ftype, value):
+    ftype = str(ftype or "").strip()
+    val = str(value if value is not None else "").strip()
+    if ftype == "t":
+        return val
+    if ftype == "b":
+        low = val.lower()
+        if low in ("1", "true", "yes", "y", "on"):
+            return "true"
+        if low in ("0", "false", "no", "n", "off"):
+            return "false"
+        raise ValueError("布尔值只能是 true 或 false")
+    if ftype == "i":
+        try:
+            int(val, 0)
+        except Exception:
+            raise ValueError("整数字段值无效")
+        return val
+    if ftype == "r":
+        try:
+            float(val)
+        except Exception:
+            raise ValueError("浮点字段值无效")
+        return val
+    if ftype in ("p2", "p3", "p4"):
+        count = int(ftype[1])
+        parts = [p.strip() for p in val.split(",")]
+        if len(parts) != count:
+            raise ValueError(f"{ftype} 字段需要 {count} 个数值，用逗号分隔")
+        try:
+            for p in parts:
+                float(p)
+        except Exception:
+            raise ValueError(f"{ftype} 字段包含无效数值")
+        return ", ".join(parts)
+    raise ValueError(f"不支持的字段类型: {ftype}")
+
+
+class BlkFieldDialog:
+    """Edit every scalar BLK field with input boxes; returns fieldEdits."""
+
+    def __init__(self, app, base_weapon, fields, baseline, blocks, favorites):
+        self.app = app
+        self.base_weapon = base_weapon
+        self.fields = {f["ident"]: dict(f) for f in (fields or [])}
+        self.baseline = {f["ident"]: dict(f) for f in (baseline or [])}
+        self.blocks = list(blocks or [{"path": "", "label": "(根)"}])
+        self.favorites = [str(x) for x in (favorites or [])]
+        self.result = None
+        self.order = [f["ident"] for f in (fields or [])]
+        self.top = tk.Toplevel(app.root)
+        self.top.title("完整 BLK 字段编辑 — 核弹/武器挂载工具")
+        self.top.geometry("1080x760")
+        self.top.minsize(900, 620)
+        self.top.transient(app.root)
+        self._build()
+        self._refresh()
+        self.top.grab_set()
+        app.root.wait_window(self.top)
+
+    def _build(self):
+        top = self.top
+        bar = ttk.Frame(top, padding=(8, 6))
+        bar.pack(fill="x")
+        ttk.Label(bar, text="搜索字段:").pack(side="left")
+        self.search_var = tk.StringVar()
+        ttk.Entry(bar, textvariable=self.search_var, width=36).pack(side="left", padx=6)
+        self.search_var.trace_add("write", lambda *_: self._refresh())
+        ttk.Label(bar, text="选中字段后在下方输入框修改；★收藏字段会显示在常用字段区").pack(side="left", padx=8)
+        ttk.Button(bar, text="取消", command=self._cancel).pack(side="right")
+        ttk.Button(bar, text="应用字段修改", command=self._apply).pack(side="right", padx=6)
+
+        tree_frame = ttk.Frame(top, padding=(8, 0, 8, 4))
+        tree_frame.pack(fill="both", expand=True)
+        cols = ("fav", "path", "type", "value")
+        self.tree = ttk.Treeview(tree_frame, columns=cols, show="headings", selectmode="browse")
+        for col, text, width in (
+            ("fav", "收藏", 46), ("path", "字段路径", 330),
+            ("type", "类型", 55), ("value", "当前值", 560),
+        ):
+            self.tree.heading(col, text=text)
+            self.tree.column(col, width=width, anchor="w", stretch=(col == "value"))
+        vsb = ttk.Scrollbar(tree_frame, orient="vertical", command=self.tree.yview)
+        hsb = ttk.Scrollbar(tree_frame, orient="horizontal", command=self.tree.xview)
+        self.tree.configure(yscrollcommand=vsb.set, xscrollcommand=hsb.set)
+        self.tree.grid(row=0, column=0, sticky="nsew")
+        vsb.grid(row=0, column=1, sticky="ns")
+        hsb.grid(row=1, column=0, sticky="ew")
+        tree_frame.rowconfigure(0, weight=1)
+        tree_frame.columnconfigure(0, weight=1)
+        self.tree.bind("<<TreeviewSelect>>", self._on_select)
+
+        edit = ttk.LabelFrame(top, text="编辑选中字段（输入框）", padding=8)
+        edit.pack(fill="x", padx=8, pady=(0, 4))
+        ttk.Label(edit, text="路径").grid(row=0, column=0, sticky="w", padx=(0, 4))
+        self.sel_path_var = tk.StringVar()
+        ttk.Entry(edit, textvariable=self.sel_path_var, state="readonly", width=38).grid(row=0, column=1, sticky="ew", padx=(0, 10))
+        ttk.Label(edit, text="类型").grid(row=0, column=2, sticky="w", padx=(0, 4))
+        self.sel_type_var = tk.StringVar(value="r")
+        ttk.Combobox(edit, textvariable=self.sel_type_var, values=BLK_EDITOR_TYPES,
+                     state="readonly", width=7).grid(row=0, column=3, sticky="w", padx=(0, 10))
+        ttk.Label(edit, text="值").grid(row=0, column=4, sticky="w", padx=(0, 4))
+        self.sel_value_var = tk.StringVar()
+        self.sel_value_entry = ttk.Entry(edit, textvariable=self.sel_value_var)
+        self.sel_value_entry.grid(row=0, column=5, sticky="ew")
+        self.sel_value_entry.bind("<Return>", lambda _e: self._update_selected())
+        edit.columnconfigure(5, weight=1)
+        btns = ttk.Frame(edit)
+        btns.grid(row=1, column=0, columnspan=6, sticky="w", pady=(6, 0))
+        ttk.Button(btns, text="更新选中字段", command=self._update_selected).pack(side="left")
+        ttk.Button(btns, text="删除选中字段", command=self._delete_selected).pack(side="left", padx=6)
+        self.fav_btn = ttk.Button(btns, text="☆ 收藏 / 取消收藏", command=self._toggle_favorite)
+        self.fav_btn.pack(side="left", padx=6)
+        ttk.Label(btns, text="修改后点“更新选中字段”，最后点上方“应用字段修改”").pack(side="left", padx=8)
+
+        add = ttk.LabelFrame(top, text="新增字段（写入现有父块；父块选“(根)”写到文件末尾）", padding=8)
+        add.pack(fill="x", padx=8, pady=(0, 8))
+        ttk.Label(add, text="父块").grid(row=0, column=0, sticky="w", padx=(0, 4))
+        self.add_parent_var = tk.StringVar()
+        self.add_parent_box = ttk.Combobox(add, textvariable=self.add_parent_var, state="readonly", width=34)
+        self.add_parent_box["values"] = [f"{b['label']}  [{b['path'] or '(根)'}]" for b in self.blocks]
+        if self.blocks:
+            self.add_parent_var.set(self.add_parent_box["values"][0])
+        self.add_parent_box.grid(row=0, column=1, sticky="w", padx=(0, 10))
+        ttk.Label(add, text="字段名").grid(row=0, column=2, sticky="w", padx=(0, 4))
+        self.add_key_var = tk.StringVar()
+        ttk.Entry(add, textvariable=self.add_key_var, width=22).grid(row=0, column=3, sticky="w", padx=(0, 10))
+        ttk.Label(add, text="类型").grid(row=0, column=4, sticky="w", padx=(0, 4))
+        self.add_type_var = tk.StringVar(value="r")
+        ttk.Combobox(add, textvariable=self.add_type_var, values=BLK_EDITOR_TYPES,
+                     state="readonly", width=7).grid(row=0, column=5, sticky="w", padx=(0, 10))
+        ttk.Label(add, text="值").grid(row=0, column=6, sticky="w", padx=(0, 4))
+        self.add_value_var = tk.StringVar()
+        ttk.Entry(add, textvariable=self.add_value_var, width=28).grid(row=0, column=7, sticky="w")
+        ttk.Button(add, text="添加字段", command=self._add_field).grid(row=1, column=0, columnspan=2, sticky="w", pady=(6, 0))
+        ttk.Label(add, text="字段名只能是字母/数字/下划线；同一父块内不能重名（已有字段请直接在列表中编辑）。",
+                  foreground="#666").grid(row=1, column=2, columnspan=6, sticky="w", pady=(6, 0))
+        for i in (7,):
+            add.columnconfigure(i, weight=1)
+
+    def _selected(self):
+        sel = self.tree.selection()
+        return sel[0] if sel else ""
+
+    def _on_select(self, _evt=None):
+        ident = self._selected()
+        if not ident or ident not in self.fields:
+            return
+        f = self.fields[ident]
+        self.sel_path_var.set(ident)
+        self.sel_type_var.set(f.get("type") or "r")
+        self.sel_value_var.set(f.get("value") or "")
+        self.top.after_idle(self.sel_value_entry.focus_set)
+
+    def _refresh(self, keep=None):
+        keep = keep or self._selected()
+        query = (self.search_var.get() or "").strip().lower()
+        self.tree.delete(*self.tree.get_children())
+        for ident in self.order:
+            f = self.fields.get(ident)
+            if not f:
+                continue
+            if query and query not in ident.lower() and query not in str(f.get("value", "")).lower():
+                continue
+            fav = "★" if ident in self.favorites else ""
+            self.tree.insert("", "end", iid=ident, values=(fav, ident, f.get("type", ""), f.get("value", "")))
+        if keep and self.tree.exists(keep):
+            self.tree.selection_set(keep)
+            self.tree.see(keep)
+        elif self.tree.get_children():
+            self.tree.selection_set(self.tree.get_children()[0])
+
+    def _update_selected(self):
+        ident = self._selected()
+        if not ident or ident not in self.fields:
+            messagebox.showinfo("提示", "请先在列表中选择一个字段", parent=self.top)
+            return
+        try:
+            ftype = self.sel_type_var.get().strip()
+            value = validate_gui_blk_value(ftype, self.sel_value_var.get())
+        except ValueError as e:
+            messagebox.showwarning("提示", str(e), parent=self.top)
+            return
+        f = self.fields[ident]
+        f["type"] = ftype
+        f["value"] = value
+        self._refresh(keep=ident)
+
+    def _delete_selected(self):
+        ident = self._selected()
+        if not ident:
+            return
+        self.fields.pop(ident, None)
+        self.order = [x for x in self.order if x != ident]
+        self.sel_path_var.set("")
+        self.sel_value_var.set("")
+        children = self.tree.get_children()
+        self._refresh(keep=(children[0] if children else None))
+
+    def _toggle_favorite(self):
+        ident = self._selected()
+        if not ident:
+            messagebox.showinfo("提示", "请先选择字段", parent=self.top)
+            return
+        if ident in self.favorites:
+            self.favorites = [x for x in self.favorites if x != ident]
+        else:
+            self.favorites.append(ident)
+        self._refresh(keep=ident)
+
+    def _add_field(self):
+        label = self.add_parent_var.get()
+        parent = ""
+        for b in self.blocks:
+            if f"{b['label']}  [{b['path'] or '(根)'}]" == label:
+                parent = b["path"]
+                break
+        key = self.add_key_var.get().strip()
+        if not key or not key.replace("_", "").isalnum() or key[0].isdigit():
+            messagebox.showwarning("提示", "字段名只能包含字母、数字、下划线，且不能以数字开头", parent=self.top)
+            return
+        if any(ch in key for ch in ".#"):
+            messagebox.showwarning("提示", "字段名不能包含 . 或 #", parent=self.top)
+            return
+        ident = f"{parent}.{key}" if parent else key
+        if ident in self.fields or any(f.get("path") == ident for f in self.fields.values()):
+            messagebox.showwarning("提示", "该字段已存在；请直接在列表中选中编辑", parent=self.top)
+            return
+        ftype = self.add_type_var.get().strip()
+        try:
+            value = validate_gui_blk_value(ftype, self.add_value_var.get())
+        except ValueError as e:
+            messagebox.showwarning("提示", str(e), parent=self.top)
+            return
+        field = {
+            "ident": ident, "path": ident, "block": parent, "key": key,
+            "type": ftype, "value": value, "indent": "", "occ": 0,
+        }
+        self.fields[ident] = field
+        self.order.append(ident)
+        self.add_key_var.set("")
+        self.add_value_var.set("")
+        self._refresh(keep=ident)
+
+    def _apply(self):
+        edits = {}
+        for ident, field in self.fields.items():
+            base = self.baseline.get(ident)
+            if base is None or str(field.get("value", "")) != str(base.get("value", "")) or field.get("type") != base.get("type"):
+                edits[ident] = {"action": "set", "type": field.get("type") or "r", "value": field.get("value", "")}
+        for ident in self.baseline:
+            if ident not in self.fields:
+                edits[ident] = {"action": "delete"}
+        # Validate before closing: build a temporary fieldEdits and ask core.
+        self.favorites = [x for x in self.favorites if x]
+        self.result = {"fieldEdits": edits, "favorites": list(self.favorites)}
+        self.top.destroy()
+
+    def _cancel(self):
+        self.result = None
+        self.top.destroy()
 
 
 class App:
@@ -113,6 +412,15 @@ class App:
         self.lib_current_id = None
         self.lib_bindings = []
         self.lib_info = None
+        self.field_favorites = load_field_favorites()
+        self.lib_field_edits = {}
+        self.lib_blk_baseline = {}
+        self.lib_blk_effective = {}
+        self.lib_blk_blocks = []
+        self.lib_fav_vars = {}
+        self.lib_fav_meta = {}
+        self.lib_fav_dirty = set()
+        self.lib_fav_suppress = False
         self.lib_weapon_list = []
         self.lib_existing_weapon = None
         self.current_scheme_id = None
@@ -128,7 +436,7 @@ class App:
 
     # ---------------- UI ----------------
     def _build_ui(self):
-        self.root.title("核弹/武器挂载工具 v1.3.11 — WOP 0.9.6")
+        self.root.title("核弹/武器挂载工具 v1.3.12 — WOP 0.9.6")
         self.root.geometry("1280x860")
         self.root.minsize(1080, 720)
         style = ttk.Style()
@@ -293,6 +601,7 @@ class App:
         mb = ttk.Frame(left)
         mb.pack(fill="x")
         ttk.Button(mb, text="新建", command=self.mount_tab_new).pack(side="left")
+        ttk.Button(mb, text="复制", command=self.copy_current_mount).pack(side="left", padx=(4, 0))
         ttk.Button(mb, text="修改 ID", command=self.rename_current_mount).pack(side="left", padx=(4, 0))
         ttk.Button(mb, text="删除", command=self.mount_tab_delete).pack(side="left", padx=4)
         ttk.Button(mb, text="刷新", command=self.mount_tab_refresh).pack(side="left")
@@ -371,6 +680,23 @@ class App:
             self.lib_variant_entries.append(e)
         vf.columnconfigure(1, weight=1)
         vf.columnconfigure(3, weight=1)
+        rawbar = ttk.Frame(vf)
+        rawbar.grid(row=6, column=0, columnspan=4, sticky="w", pady=(6, 0))
+        self.lib_blk_btn = ttk.Button(rawbar, text="完整 BLK 字段编辑…", command=self.lib_blk_edit)
+        self.lib_blk_btn.pack(side="left")
+        self.lib_blk_info_var = tk.StringVar(value="可编辑所有 BLK 字段；常用字段可收藏到下方")
+        ttk.Label(rawbar, textvariable=self.lib_blk_info_var, foreground="#555").pack(side="left", padx=8)
+
+        self.lib_fav_lf = ttk.LabelFrame(right, text="常用 BLK 字段（收藏；可直接在输入框修改）", padding=8)
+        self.lib_fav_lf.pack(fill="x", pady=(0, 6))
+        self.lib_fav_inner = ttk.Frame(self.lib_fav_lf)
+        self.lib_fav_inner.pack(fill="x")
+        self.lib_fav_empty = ttk.Label(
+            self.lib_fav_inner,
+            text="暂无匹配的收藏字段；在“完整 BLK 字段编辑”里点“收藏”可固定常用字段。",
+            foreground="#666", wraplength=760,
+        )
+        self.lib_fav_empty.pack(anchor="w")
 
         # Bindings
         bf = ttk.LabelFrame(right, text="3) 绑定机型与槽位（同一个武器挂载可以绑多个机型、多个槽位）", padding=8)
@@ -427,6 +753,7 @@ class App:
         sched_head = ttk.Frame(left)
         sched_head.pack(fill="x")
         ttk.Label(sched_head, text="挂载方案库（点击加载）").pack(side="left")
+        ttk.Button(sched_head, text="复制方案", command=self.copy_current_scheme).pack(side="right", padx=(0, 4))
         ttk.Button(sched_head, text="修改当前 ID", command=self.rename_current_scheme).pack(side="right")
         sl_frame = ttk.Frame(left)
         sl_frame.pack(fill="both", expand=True, pady=(2, 0))
@@ -999,6 +1326,8 @@ class App:
             except Exception:
                 pass
         var = mount.get("variant") or {}
+        self.lib_field_edits = json.loads(json.dumps(var.get("fieldEdits") or {}, ensure_ascii=False))
+        self.lib_fav_dirty.clear()
         self.lib_variant_var.set(bool(var.get("enabled")))
         self.lib_vname_var.set(var.get("name", ""))
         self.lib_vyield_var.set(str(var.get("yield", "")) if var.get("yield") is not None else "")
@@ -1013,6 +1342,7 @@ class App:
         self.lib_bindings = [dict(b) for b in (mount.get("bindings") or [])]
         self._lib_refresh_bindings()
         self._lib_refresh_variant_states()
+        self._lib_refresh_favorites()
 
     def mount_tab_new(self):
         if self._block_if_background():
@@ -1042,11 +1372,15 @@ class App:
         self.lib_weapon_var.set("")
         self.lib_info = None
         self.lib_existing_weapon = None
+        self.lib_field_edits = {}
+        self.lib_fav_dirty.clear()
+        self.lib_blk_info_var.set("可编辑所有 BLK 字段；常用字段可收藏到下方")
         self.lib_info_var.set("先在“类别/搜索/武器模板”中选择一个游戏现有武器")
         try:
             self.lib_weapon_box.set("")
             self.lib_filter_weapons()
             self._lib_refresh_variant_states()
+            self._lib_refresh_favorites()
         except Exception:
             pass
         if self.mount_list.curselection():
@@ -1122,9 +1456,12 @@ class App:
             bits.append(f"无现成模板，trigger 暂用 {tpl.get('trigger')}；可在挂载方案高级配置覆盖")
         self.lib_info_var.set(" · ".join(str(x) for x in bits))
         self.lib_nuke_var.set(False)
+        self.lib_field_edits = {}
+        self.lib_fav_dirty.clear()
         if self.lib_variant_var.get():
             self._lib_fill_defaults(force=True)
         self._lib_refresh_variant_states()
+        self._lib_refresh_favorites()
 
     def _lib_refresh_variant_states(self):
         on = bool(self.lib_variant_var.get())
@@ -1169,6 +1506,174 @@ class App:
             return
         self.lib_vdamage_var.set(str(auto_nuclear_damage(y)))
         self.lib_vicon_var.set(auto_nuclear_icon(y))
+
+    def _lib_base_member(self):
+        if self.lib_info and self.lib_existing_weapon:
+            return self.lib_existing_weapon
+        return ""
+
+    def _lib_fav_set(self, var, value):
+        self.lib_fav_suppress = True
+        try:
+            var.set(value)
+        finally:
+            self.lib_fav_suppress = False
+
+    def _lib_fav_changed(self, ident):
+        if self.lib_fav_suppress:
+            return
+        self.lib_fav_dirty.add(ident)
+
+    def _lib_remove_favorite(self, ident):
+        self.field_favorites = [x for x in self.field_favorites if x != ident]
+        save_field_favorites(self.field_favorites)
+        self.lib_fav_dirty.discard(ident)
+        self._lib_refresh_favorites()
+
+    def _lib_rebuild_fav_rows(self, update_values=True):
+        for child in self.lib_fav_inner.winfo_children():
+            child.destroy()
+        self.lib_fav_meta = {}
+        shown = 0
+        for ident in list(self.field_favorites):
+            base = self.lib_blk_baseline.get(ident)
+            eff = self.lib_blk_effective.get(ident)
+            if base is None and eff is None:
+                continue
+            var = self.lib_fav_vars.get(ident)
+            if var is None:
+                var = tk.StringVar(value="")
+                self.lib_fav_vars[ident] = var
+                var.trace_add("write", lambda *_args, p=ident: self._lib_fav_changed(p))
+            eff_exists = eff is not None
+            if eff_exists:
+                ftype = eff.get("type") or (base or {}).get("type") or "r"
+                if update_values and ident not in self.lib_fav_dirty:
+                    self._lib_fav_set(var, str(eff.get("value", "")))
+            else:
+                ftype = (base or {}).get("type") or "r"
+                self._lib_fav_set(var, "")
+                self.lib_fav_dirty.discard(ident)
+            row = ttk.Frame(self.lib_fav_inner)
+            row.pack(fill="x", pady=1)
+            ttk.Label(row, text=ident, width=42, anchor="w").pack(side="left")
+            ent = ttk.Entry(row, textvariable=var, width=32,
+                            state="normal" if eff_exists else "disabled")
+            ent.pack(side="left", fill="x", expand=True, padx=(4, 4))
+            ttk.Label(row, text=("已删除" if not eff_exists else ftype),
+                      foreground=("#999" if not eff_exists else "#555"), width=8).pack(side="left")
+            ttk.Button(row, text="取消收藏", command=lambda p=ident: self._lib_remove_favorite(p)).pack(side="left", padx=(4, 0))
+            self.lib_fav_meta[ident] = {
+                "effective_exists": eff_exists, "type": ftype,
+                "baseline": base, "effective": eff,
+            }
+            shown += 1
+        if shown == 0:
+            ttk.Label(
+                self.lib_fav_inner,
+                text="暂无匹配的收藏字段；在“完整 BLK 字段编辑”里点“收藏”可固定常用字段。",
+                foreground="#666", wraplength=760,
+            ).pack(anchor="w")
+
+    def _lib_refresh_favorites_data(self, variant):
+        base = self._lib_base_member()
+        if not base:
+            self.lib_blk_baseline = {}
+            self.lib_blk_effective = {}
+            self.lib_blk_blocks = []
+            self._lib_rebuild_fav_rows(update_values=True)
+            return False
+        try:
+            r = self.core("blk-fields", payload={
+                "baseWeapon": base, "name": self.lib_name_var.get().strip(), "variant": variant,
+            })
+        except Exception:
+            return False
+        if not r.get("ok"):
+            return False
+        self.lib_blk_baseline = {f["ident"]: f for f in (r.get("baseline") or [])}
+        self.lib_blk_effective = {f["ident"]: f for f in (r.get("fields") or [])}
+        self.lib_blk_blocks = r.get("blocks") or []
+        self._lib_rebuild_fav_rows(update_values=True)
+        return True
+
+    def _lib_apply_favorites_edits(self, variant):
+        edits = dict(variant.get("fieldEdits") or {})
+        for ident, meta in self.lib_fav_meta.items():
+            var = self.lib_fav_vars.get(ident)
+            if var is None or not meta.get("effective_exists"):
+                continue
+            val = var.get().strip()
+            base = meta.get("baseline")
+            if val == "":
+                edits.pop(ident, None)
+                continue
+            if base is not None and val == str(base.get("value", "")):
+                edits.pop(ident, None)
+            else:
+                edits[ident] = {"action": "set", "type": meta.get("type") or "r", "value": val}
+        variant["fieldEdits"] = edits
+
+    def _lib_refresh_favorites(self):
+        if not self._lib_base_member() or not self.lib_variant_var.get():
+            self.lib_blk_baseline = {}
+            self.lib_blk_effective = {}
+            self.lib_blk_blocks = []
+            self._lib_rebuild_fav_rows(update_values=True)
+            return False
+        try:
+            data = self._lib_collect(include_favorites=False)
+        except Exception:
+            return False
+        return self._lib_refresh_favorites_data(data["variant"])
+
+    def lib_blk_edit(self):
+        if self._block_if_background():
+            return
+        if not self._lib_base_member():
+            messagebox.showinfo("提示", "请先选择基础武器")
+            return
+        if not self.lib_variant_var.get():
+            self.lib_variant_var.set(True)
+            self._lib_fill_defaults(force=True)
+        if not self.lib_vname_var.get().strip():
+            self._lib_fill_defaults(force=False)
+        self._lib_refresh_variant_states()
+        try:
+            data = self._lib_collect()
+        except ValueError as e:
+            messagebox.showwarning("提示", str(e))
+            return
+        r = self.core("blk-fields", payload={
+            "baseWeapon": data["baseWeapon"],
+            "name": data["name"],
+            "variant": data["variant"],
+        })
+        if not r.get("ok"):
+            messagebox.showerror("字段读取失败", str(r.get("error", "未知错误")))
+            return
+        dlg = BlkFieldDialog(
+            self, data["baseWeapon"],
+            r.get("fields") or [], r.get("baseline") or [],
+            r.get("blocks") or [], self.field_favorites,
+        )
+        if dlg.result is None:
+            return
+        old_edits = json.loads(json.dumps(self.lib_field_edits, ensure_ascii=False))
+        old_favs = list(self.field_favorites)
+        self.lib_field_edits = json.loads(json.dumps(dlg.result.get("fieldEdits") or {}, ensure_ascii=False))
+        self.field_favorites = list(dlg.result.get("favorites") or [])
+        save_field_favorites(self.field_favorites)
+        self.lib_fav_dirty.clear()
+        if not self._lib_refresh_favorites():
+            self.lib_field_edits = old_edits
+            self.field_favorites = old_favs
+            save_field_favorites(self.field_favorites)
+            self._lib_refresh_favorites()
+            messagebox.showerror("字段应用失败", "修改后的字段无法写入 BLK，请检查字段路径/父子块关系。")
+            return
+        self.lib_blk_info_var.set(f"完整 BLK 字段已应用：{len(self.lib_field_edits)} 项覆盖")
+        self.log(f"完整 BLK 字段已更新: {self.lib_current_id or '(草稿)'}，覆盖 {len(self.lib_field_edits)} 项")
 
     def _lib_fill_defaults(self, force=False):
         i = self.lib_info or {}
@@ -1275,7 +1780,7 @@ class App:
         self.lib_bindings = []
         self._lib_refresh_bindings()
 
-    def _lib_collect(self):
+    def _lib_collect(self, include_favorites=True):
         if not self.lib_weapon_var.get().strip():
             raise ValueError("请先选择基础武器")
         idx = self.lib_weapon_box.current()
@@ -1321,6 +1826,13 @@ class App:
                     raise ValueError("核当量必须大于 0")
                 variant["weaponDamage"] = auto_nuclear_damage(yv)
                 variant["iconType"] = auto_nuclear_icon(yv)
+        if self.lib_field_edits and variant.get("enabled"):
+            variant["fieldEdits"] = json.loads(json.dumps(self.lib_field_edits, ensure_ascii=False))
+        if include_favorites and variant.get("enabled"):
+            self._lib_refresh_favorites_data(variant)
+            self._lib_apply_favorites_edits(variant)
+            self.lib_field_edits = json.loads(json.dumps(variant.get("fieldEdits") or {}, ensure_ascii=False))
+            self.lib_fav_dirty.clear()
         return {"id": self.lib_current_id or "", "name": name, "baseWeapon": w["member"],
                 "variant": variant, "bindings": self.lib_bindings}
 
@@ -1457,6 +1969,34 @@ class App:
             pass
         self.log(f"武器挂载 ID 已修改: {old} -> {new_id}")
         messagebox.showinfo("已修改", f"武器挂载 ID 已改为：\n{new_id}\n\n方案引用与队列已同步更新。")
+
+    def copy_current_mount(self):
+        if self._block_if_background():
+            return
+        old = self.lib_current_id
+        if not old:
+            messagebox.showinfo("提示", "请先在左侧选择一个已保存的武器挂载")
+            return
+        default_name = (self.lib_name_var.get().strip() or old) + " 副本"
+        new_name = simpledialog.askstring(
+            "复制武器挂载", "新名称（会生成新的 wm ID 和变体文件名，原件不变）：",
+            initialvalue=default_name, parent=self.root,
+        )
+        if new_name is None:
+            return
+        r = self.core("weapon-mount-copy", payload={"id": old, "name": new_name.strip()})
+        if not r.get("ok"):
+            messagebox.showerror("复制失败", str(r.get("error", "未知错误")))
+            return
+        m = r["mount"]
+        self.mount_tab_refresh(select_id=m["id"])
+        self._lib_apply_mount(m)
+        try:
+            self.refresh_queue_tab()
+        except Exception:
+            pass
+        self.log(f"武器挂载已复制: {old} -> {m['id']} (变体 {m.get('variantName') or '(无)'})")
+        messagebox.showinfo("已复制", f"已生成副本：\n{m['id']}\n变体：{m.get('variantName') or '(无)'}\n\n原件未改动。")
 
     def open_library_dir(self):
         r = self.core("library-info")
@@ -1606,6 +2146,36 @@ class App:
             pass
         self.log(f"挂载方案 ID 已修改: {old} -> {new_id}")
         messagebox.showinfo("已修改", f"挂载方案 ID 已改为：\n{new_id}\n\n方案库与队列已同步更新。")
+
+    def copy_current_scheme(self):
+        if self._block_if_background():
+            return
+        old = self.current_scheme_id
+        if not old:
+            messagebox.showinfo("提示", "请先加载或新建一个挂载方案")
+            return
+        default_name = (self.current_scheme_name or old) + " 副本"
+        new_name = simpledialog.askstring(
+            "复制挂载方案", "新名称（会生成新的 lo ID；挂点和选项复制，原件不变）：",
+            initialvalue=default_name, parent=self.root,
+        )
+        if new_name is None:
+            return
+        r = self.core("loadout-copy", payload={"id": old, "name": new_name.strip()})
+        if not r.get("ok"):
+            messagebox.showerror("复制失败", str(r.get("error", "未知错误")))
+            return
+        lo = r["loadout"]
+        # The copied scheme has the same mounts as the loaded one; switch editing to the copy.
+        self.current_scheme_id = lo["id"]
+        self.current_scheme_name = lo.get("name", "")
+        self.refresh_scheme_list(select_id=lo["id"])
+        try:
+            self.refresh_queue_tab()
+        except Exception:
+            pass
+        self.log(f"挂载方案已复制: {old} -> {lo['id']}")
+        messagebox.showinfo("已复制", f"已生成方案副本：\n{lo['id']}\n\n已切换到副本继续编辑；原件未改动。")
 
     def load_scheme_dialog(self):
         dlg = SchemeDialog(self)

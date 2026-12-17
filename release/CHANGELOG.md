@@ -1,3 +1,11 @@
+## 2026-12-17 12:45 — 工具 v1.3.12
+
+- 新增“完整 BLK 字段编辑”：列表 + 输入框编辑变体所有标量字段（含嵌套块），支持搜索、修改、删除、在现有父块新增字段；存为 `fieldEdits` 并应用到 BLK 副本，不改基础武器。
+- 新增“常用 BLK 字段收藏”：完整编辑里收藏字段后固定显示在主编辑器输入框；收藏存 `field-favorites.json`；默认预置 rocket/bomb 的 explosiveType/explosiveMass/warheadMass/explosionEffect。
+- 新增 wm/lo 副本：武器挂载“复制”与挂载方案“复制方案”，自动生成新 ID / 变体文件名，原件不变。
+- 字段编辑与核转换/常规变体字段兼容；fieldEdits 生效时按最终 BLK 解析 yield/nuclear/mass/icon，避免旧界面值覆盖。
+- 新增 `tests/test_field_edits.py`（5 项）；全部 28 项测试通过。AIM-54C TNT 字段编辑（explosiveMass=5000、删 explosiveType、加 hitPowerMult=1）生成补丁并通过 WOP verify（未安装）。
+
 ## 2026-12-17 07:55 — 工具 v1.3.11
 
 - 新增 wm/lo 资料库 ID 修改：自动补 `wm_`/`lo_` 前缀且不重复；同步方案 `libraryId`、队列与 applied 状态；保持 clean/dirty；失败回滚。

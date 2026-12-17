@@ -1469,6 +1469,210 @@ def _convert_to_nuclear_warhead(text: str, folder: str, variant: dict, yield_kt:
     return text, icon
 
 
+_BLK_EDITOR_TYPES = ("r", "i", "b", "t", "p2", "p3", "p4")
+
+
+def _blk_strip_comment(line: str) -> str:
+    out = []
+    in_string = False
+    escaped = False
+    i = 0
+    while i < len(line):
+        ch = line[i]
+        if in_string:
+            out.append(ch)
+            if escaped:
+                escaped = False
+            elif ch == "\\":
+                escaped = True
+            elif ch == '"':
+                in_string = False
+        elif ch == '"':
+            in_string = True
+            out.append(ch)
+        elif ch == "/" and i + 1 < len(line) and line[i + 1] == "/":
+            break
+        else:
+            out.append(ch)
+        i += 1
+    return "".join(out)
+
+
+def _blk_display_value(ftype: str, raw: str) -> str:
+    raw = str(raw).strip()
+    if ftype == "t":
+        try:
+            value = json.loads(raw)
+            return str(value)
+        except Exception:
+            return raw.strip('"')
+    return raw
+
+
+def validate_blk_field_value(ftype: str, value) -> str:
+    """Validate one BLK scalar value and return its normalized text form."""
+    ftype = str(ftype or "").strip()
+    val = str(value if value is not None else "").strip()
+    if ftype == "t":
+        return val
+    if ftype == "b":
+        low = val.lower()
+        if low in ("1", "true", "yes", "y", "on"):
+            return "true"
+        if low in ("0", "false", "no", "n", "off"):
+            return "false"
+        raise ValueError("布尔值只能是 true 或 false")
+    if ftype == "i":
+        try:
+            int(val, 0)
+        except Exception:
+            raise ValueError("整数字段值无效")
+        return val
+    if ftype == "r":
+        try:
+            float(val)
+        except Exception:
+            raise ValueError("浮点字段值无效")
+        return val
+    if ftype in ("p2", "p3", "p4"):
+        count = int(ftype[1])
+        parts = [p.strip() for p in val.split(",")]
+        if len(parts) != count:
+            raise ValueError(f"{ftype} 字段需要 {count} 个数值，用逗号分隔")
+        try:
+            for p in parts:
+                float(p)
+        except Exception:
+            raise ValueError(f"{ftype} 字段包含无效数值")
+        return ", ".join(parts)
+    raise ValueError(f"不支持的字段类型: {ftype}")
+
+
+def _blk_format_value(ftype: str, value) -> str:
+    if ftype == "t":
+        return json.dumps(validate_blk_field_value(ftype, value), ensure_ascii=False)
+    return validate_blk_field_value(ftype, value)
+
+
+def parse_blk_fields(text: str) -> dict:
+    """Parse a text BLK into scalar fields + block spans (for the field editor)."""
+    text = (text or "").replace("\r\n", "\n").replace("\r", "\n")
+    lines = text.split("\n")
+    stack = []
+    blocks = []
+    raw_fields = []
+    for idx, line in enumerate(lines):
+        clean = _blk_strip_comment(line)
+        stripped = clean.strip()
+        if not stripped:
+            continue
+        m_block = re.match(r'^"([^"]+)"\s*\{\s*$', stripped) or re.match(r'^([A-Za-z0-9_]+)\s*\{\s*$', stripped)
+        if m_block:
+            indent = clean[:len(clean) - len(clean.lstrip())]
+            stack.append({"key": m_block.group(1), "start": idx, "indent": indent})
+            continue
+        if stripped == "}":
+            if stack:
+                b = stack.pop()
+                path = tuple(x["key"] for x in stack) + (b["key"],)
+                blocks.append({
+                    "path": path, "start": b["start"], "end": idx, "indent": b["indent"],
+                })
+            continue
+        m = re.match(r'^"([^"]+)"\s*:\s*([A-Za-z0-9_]+)\s*=\s*(.*)$', stripped)
+        if m:
+            block_path = tuple(x["key"] for x in stack)
+            indent = clean[:len(clean) - len(clean.lstrip())]
+            raw_fields.append({
+                "block_path": block_path,
+                "key": m.group(1),
+                "type": m.group(2),
+                "value": _blk_display_value(m.group(2), m.group(3)),
+                "raw": m.group(3).strip(),
+                "line": idx,
+                "indent": indent,
+            })
+    counts = {}
+    for f in raw_fields:
+        base = (f["block_path"], f["key"])
+        occ = counts.get(base, 0)
+        counts[base] = occ + 1
+        f["occ"] = occ
+        f["path"] = f["block_path"] + (f["key"],)
+        f["ident"] = ".".join(f["path"]) + (f"#{occ + 1}" if occ else "")
+        f["block"] = ".".join(f["block_path"])
+    return {"lines": lines, "fields": raw_fields, "blocks": blocks}
+
+
+def _blk_ident_parts(ident: str) -> tuple[tuple[str, ...], str]:
+    ident = str(ident or "").strip()
+    if not ident:
+        raise ValueError("缺少字段路径")
+    base = ident.split("#", 1)[0]
+    parts = tuple(p for p in base.split(".") if p)
+    if not parts:
+        raise ValueError("字段路径无效")
+    return parts[:-1], parts[-1]
+
+
+def _blk_child_indent(block_path: tuple[str, ...], doc: dict) -> str:
+    for f in doc["fields"]:
+        if f["block_path"] == block_path:
+            return f["indent"]
+    for b in doc["blocks"]:
+        if b["path"] == block_path:
+            return b["indent"] + "  "
+    return ""
+
+
+def apply_field_edits(text: str, edits: dict) -> str:
+    """Apply fieldEdits (set/delete by BLK path) after normal variant edits."""
+    if not edits:
+        return text
+    if not isinstance(edits, dict):
+        raise ValueError("字段编辑数据无效")
+    current = text.replace("\r\n", "\n").replace("\r", "\n")
+    for ident, edit in edits.items():
+        if not isinstance(edit, dict):
+            raise ValueError(f"字段编辑数据无效: {ident}")
+        action = str(edit.get("action") or "set").lower()
+        doc = parse_blk_fields(current)
+        field = next((f for f in doc["fields"] if f["ident"] == ident), None)
+        lines = doc["lines"]
+        if action == "delete":
+            if field is not None:
+                del lines[field["line"]]
+                current = "\n".join(lines)
+            continue
+        if action != "set":
+            raise ValueError(f"未知字段编辑动作: {action}")
+        block_path, key = _blk_ident_parts(ident)
+        ftype = str(edit.get("type") or (field["type"] if field else "r")).strip()
+        if ftype not in _BLK_EDITOR_TYPES and field is None:
+            raise ValueError(f"不支持的字段类型: {ftype}")
+        value = edit.get("value", "")
+        if field is not None:
+            line = field["indent"] + f'"{key}":{ftype} = {_blk_format_value(ftype, value)}'
+            lines[field["line"]] = line
+            current = "\n".join(lines)
+            continue
+        # Add a new field: keep it inside an existing block (or at the root).
+        if any(f["block_path"] == block_path and f["key"] == key for f in doc["fields"]):
+            raise ValueError(f"字段已存在: {ident}")
+        if block_path:
+            block = next((b for b in doc["blocks"] if b["path"] == block_path), None)
+            if block is None:
+                raise ValueError(f"父块不存在: {'.'.join(block_path)}")
+            insert_at = block["end"]
+            indent = _blk_child_indent(block_path, doc) or (block["indent"] + "  ")
+        else:
+            insert_at = len(lines) - 1 if lines and lines[-1] == "" else len(lines)
+            indent = ""
+        lines.insert(insert_at, indent + f'"{key}":{ftype} = {_blk_format_value(ftype, value)}')
+        current = "\n".join(lines)
+    return current
+
+
 def apply_variant(base_text: str, folder: str, variant: dict):
     """Clone a weapon BLK and apply data edits. Returns (new_text, applied)."""
     text = base_text
@@ -1532,6 +1736,9 @@ def apply_variant(base_text: str, folder: str, variant: dict):
         if re.search(r'"mesh":t\s*=\s*"[^"]*"', text):
             text = replace_first_regex(text, r'"mesh":t\s*=\s*"([^"]*)"', str(variant["mesh"]))
             applied["mesh"] = variant["mesh"]
+    if variant.get("fieldEdits"):
+        text = apply_field_edits(text, variant["fieldEdits"])
+        applied["fieldEdits"] = len(variant["fieldEdits"])
     return text, applied
 
 
@@ -1641,22 +1848,23 @@ def normalize_plan(spec: dict):
             variant_member = vpath
             use_info = parse_weapon_text(new_text, folder, vname, vpath)
             # Explicit variant overrides for stats not in the BLK.
-            if variant.get("yield") not in (None, ""):
-                y = float(variant["yield"])
-                use_info["yield"] = y
-                use_info["totalNuclearYield"] = y
-                if not use_info.get("iconType") or "nuke" not in (use_info.get("iconType") or "").lower():
-                    use_info["iconType"] = "bombs_heavy_nuke" if y > 100 else "bombs_heavy_middle_nuke"
-                use_info["nuclear"] = True
-                use_info["weaponDamage"] = default_damage(y, folder)
-                use_info["image"] = variant.get("image") or default_image(y, folder)
-            for k in ("weaponDamage", "image", "iconType"):
-                if variant.get(k) not in (None, ""):
-                    if k == "weaponDamage" and variant.get("nuclearConversion"):
-                        continue
-                    use_info[k] = int(variant[k]) if k == "weaponDamage" else str(variant[k])
-            if variant.get("mass") not in (None, ""):
-                use_info["mass"] = float(variant["mass"])
+            if not variant.get("fieldEdits"):
+                if variant.get("yield") not in (None, ""):
+                    y = float(variant["yield"])
+                    use_info["yield"] = y
+                    use_info["totalNuclearYield"] = y
+                    if not use_info.get("iconType") or "nuke" not in (use_info.get("iconType") or "").lower():
+                        use_info["iconType"] = "bombs_heavy_nuke" if y > 100 else "bombs_heavy_middle_nuke"
+                    use_info["nuclear"] = True
+                    use_info["weaponDamage"] = default_damage(y, folder)
+                    use_info["image"] = variant.get("image") or default_image(y, folder)
+                for k in ("weaponDamage", "image", "iconType"):
+                    if variant.get(k) not in (None, ""):
+                        if k == "weaponDamage" and variant.get("nuclearConversion"):
+                            continue
+                        use_info[k] = int(variant[k]) if k == "weaponDamage" else str(variant[k])
+                if variant.get("mass") not in (None, ""):
+                    use_info["mass"] = float(variant["mass"])
             variant_applied = applied
             variant_label = str(variant.get("label") or "").strip()
         else:
@@ -2753,22 +2961,23 @@ def resolve_mount_weapon(mount: dict):
             raise ValueError(f"无法读取基础武器: {base}")
         new_text, applied = apply_variant(base_text, folder, variant)
         use_info = parse_weapon_text(new_text, folder, vname, vpath)
-        if variant.get("yield") not in (None, ""):
-            y = float(variant["yield"])
-            use_info["yield"] = y
-            use_info["totalNuclearYield"] = y
-            if not use_info.get("iconType") or "nuke" not in (use_info.get("iconType") or "").lower():
-                use_info["iconType"] = "bombs_heavy_nuke" if y > 100 else "bombs_heavy_middle_nuke"
-            use_info["nuclear"] = True
-            use_info["weaponDamage"] = default_damage(y, folder)
-            use_info["image"] = variant.get("image") or default_image(y, folder)
-        for k in ("weaponDamage", "image", "iconType"):
-            if variant.get(k) not in (None, ""):
-                if k == "weaponDamage" and variant.get("nuclearConversion"):
-                    continue
-                use_info[k] = int(variant[k]) if k == "weaponDamage" else str(variant[k])
-        if variant.get("mass") not in (None, ""):
-            use_info["mass"] = float(variant["mass"])
+        if not variant.get("fieldEdits"):
+            if variant.get("yield") not in (None, ""):
+                y = float(variant["yield"])
+                use_info["yield"] = y
+                use_info["totalNuclearYield"] = y
+                if not use_info.get("iconType") or "nuke" not in (use_info.get("iconType") or "").lower():
+                    use_info["iconType"] = "bombs_heavy_nuke" if y > 100 else "bombs_heavy_middle_nuke"
+                use_info["nuclear"] = True
+                use_info["weaponDamage"] = default_damage(y, folder)
+                use_info["image"] = variant.get("image") or default_image(y, folder)
+            for k in ("weaponDamage", "image", "iconType"):
+                if variant.get(k) not in (None, ""):
+                    if k == "weaponDamage" and variant.get("nuclearConversion"):
+                        continue
+                    use_info[k] = int(variant[k]) if k == "weaponDamage" else str(variant[k])
+            if variant.get("mass") not in (None, ""):
+                use_info["mass"] = float(variant["mass"])
         variant_member = vpath
         variant_text = new_text
     return {
@@ -2817,6 +3026,68 @@ def weapon_mount_get(mount_id: str):
     if not p.exists():
         raise ValueError(f"武器挂载不存在: {mount_id}")
     return {"ok": True, "mount": json.loads(p.read_text("utf-8"))}
+
+
+def blk_fields(data: dict):
+    """Return all scalar BLK fields of a mount's base+structured variant.
+
+    ``baseline`` is the BLK before fieldEdits; ``fields`` includes fieldEdits.
+    The GUI field editor edits ``fields`` and stores differences as fieldEdits.
+    """
+    base = str(data.get("baseWeapon") or "").strip()
+    if not base:
+        raise ValueError("请选择基础武器")
+    wi = weapon_info(base)
+    if not wi.get("ok"):
+        raise ValueError(wi.get("error", "基础武器不存在"))
+    info = wi["info"]
+    folder = info["folder"]
+    variant = dict(data.get("variant") or {})
+    vname = sanitize(variant.get("name") or (info["stem"] + "_variant"), "variant")
+    enabled = bool(variant.get("enabled"))
+    variant["name"] = vname
+    base_variant = {k: v for k, v in variant.items() if k != "fieldEdits"}
+    if enabled:
+        resolved = resolve_mount_weapon({
+            "baseWeapon": base, "variant": base_variant, "name": str(data.get("name") or ""),
+        })
+        baseline_text = resolved.get("variantText") or ""
+    else:
+        baseline_text = _aces_member_text(base.lower()) or ""
+    if not baseline_text:
+        raise ValueError("无法读取基础武器 BLK")
+    edits = variant.get("fieldEdits") or {}
+    effective_text = apply_field_edits(baseline_text, edits) if edits else baseline_text
+    baseline_doc = parse_blk_fields(baseline_text)
+    effective_doc = parse_blk_fields(effective_text)
+    use_info = parse_weapon_text(effective_text, folder, vname, "")
+    blocks = [{"path": "", "label": "(根)"}]
+    seen_blocks = set()
+    for block in sorted(baseline_doc["blocks"], key=lambda b: b["start"]):
+        path = ".".join(block["path"])
+        if path and path not in seen_blocks:
+            seen_blocks.add(path)
+            blocks.append({"path": path, "label": path})
+    def pack(fields):
+        return [{
+            "ident": f["ident"], "path": ".".join(f["path"]), "block": f["block"],
+            "key": f["key"], "type": f["type"], "value": f["value"],
+            "indent": f["indent"], "occ": f["occ"],
+        } for f in fields]
+    return {
+        "ok": True, "baseWeapon": base, "folder": folder,
+        "variantName": vname, "variantEnabled": enabled,
+        "baseline": pack(baseline_doc["fields"]),
+        "fields": pack(effective_doc["fields"]),
+        "blocks": blocks,
+        "fieldEdits": edits,
+        "info": {
+            "yield": use_info.get("yield"), "nuclear": use_info.get("nuclear"),
+            "totalNuclearYield": use_info.get("totalNuclearYield"),
+            "mass": use_info.get("mass"), "iconType": use_info.get("iconType"),
+            "weaponDamage": use_info.get("weaponDamage"),
+        },
+    }
 
 
 def weapon_mount_new(data: dict | None = None):
@@ -2984,6 +3255,41 @@ def weapon_mount_delete(mount_id: str):
     return {"ok": True, "deleted": mount_id, "queueRemoved": queue_removed, "variantFileRemoved": variant_removed}
 
 
+def weapon_mount_copy(mount_id: str, name: str = ""):
+    """Clone a saved wm into a new wm with unique id/variant filename + bindings."""
+    src = weapon_mount_get(mount_id)["mount"]
+    if not src.get("baseWeapon"):
+        raise ValueError("草稿武器挂载没有基础武器，不能复制")
+    new_name = str(name or "").strip() or (str(src.get("name") or "武器挂载") + " 副本")
+    base_id = _id_from_custom_name(new_name, "wm_")
+    new_id = base_id
+    n = 2
+    while (LIB_WEAPONS_DIR / f"{new_id}.json").exists():
+        new_id = f"{base_id}_{n}"
+        n += 1
+    variant = json.loads(json.dumps(src.get("variant") or {}, ensure_ascii=False))
+    if variant.get("enabled"):
+        old_vname = str(variant.get("name") or "").strip()
+        if old_vname:
+            used = {str(m.get("variantName") or "") for m in weapon_mount_list()["mounts"]}
+            base_vname = sanitize(old_vname + "_copy", "variant")
+            new_vname = base_vname
+            vn = 2
+            while new_vname in used:
+                new_vname = f"{base_vname}_{vn}"
+                vn += 1
+            variant["name"] = new_vname
+        variant["name"] = sanitize(variant.get("name") or "", "variant")
+    return weapon_mount_save({
+        "id": new_id,
+        "name": new_name,
+        "label": new_name,
+        "baseWeapon": src.get("baseWeapon"),
+        "variant": variant,
+        "bindings": json.loads(json.dumps(src.get("bindings") or [], ensure_ascii=False)),
+    })
+
+
 def loadout_list():
     _lib_dirs()
     rows = []
@@ -3110,6 +3416,28 @@ def loadout_delete(loadout_id: str):
     p.unlink()
     queue_removed = _remove_queue_reference("loadout", loadout_id)
     return {"ok": True, "deleted": loadout_id, "queueRemoved": queue_removed}
+
+
+def loadout_copy(loadout_id: str, name: str = ""):
+    """Clone a saved lo into a new lo (same mounts/options, new lo id/name)."""
+    src = loadout_get(loadout_id)["loadout"]
+    new_name = str(name or "").strip() or (str(src.get("name") or "挂载方案") + " 副本")
+    base_id = _id_from_custom_name(new_name, "lo_")
+    new_id = base_id
+    n = 2
+    while (LIB_LOADOUTS_DIR / f"{new_id}.json").exists():
+        new_id = f"{base_id}_{n}"
+        n += 1
+    data = {
+        "id": new_id,
+        "name": new_name,
+        "label": new_name,
+        "unit": src.get("unit", ""),
+        "row": src.get("row", ""),
+        "mounts": json.loads(json.dumps(src.get("mounts") or [], ensure_ascii=False)),
+        "_options": json.loads(json.dumps(src.get("options") or {"stripReqModification": True}, ensure_ascii=False)),
+    }
+    return loadout_save(data)
 
 
 def library_info():
@@ -5243,8 +5571,9 @@ def main():
                                         "weapon-template", "plan", "build", "install", "rollback",
                                         "status", "cache-info", "cache-clear", "cache-build-templates",
                                         "library-info", "weapon-mount-list", "weapon-mount-get",
-    "weapon-mount-new", "weapon-mount-save", "weapon-mount-delete", "weapon-mount-rename", "weapon-deploy",
-    "loadout-list", "loadout-get", "loadout-new", "loadout-save", "loadout-delete", "loadout-rename",
+    "weapon-mount-new", "weapon-mount-save", "weapon-mount-delete", "weapon-mount-rename", "weapon-mount-copy", "weapon-deploy",
+    "blk-fields",
+    "loadout-list", "loadout-get", "loadout-new", "loadout-save", "loadout-delete", "loadout-rename", "loadout-copy",
                                         "env-status", "backend-status", "backend-apply", "patch-status",
                                         "queue-get", "queue-save", "queue-capture-base",
                                         "queue-build", "queue-apply", "queue-status", "patch-restore-base"])
@@ -5292,6 +5621,11 @@ def main():
         elif args.command == "weapon-mount-rename":
             payload = read_stdin_json()
             emit(library_rename("mount", payload.get("id"), payload.get("newId")))
+        elif args.command == "weapon-mount-copy":
+            payload = read_stdin_json()
+            emit(weapon_mount_copy(str(payload.get("id") or ""), str(payload.get("name") or "")))
+        elif args.command == "blk-fields":
+            emit(blk_fields(read_stdin_json()))
         elif args.command == "weapon-deploy":
             payload = read_stdin_json()
             if args.install:
@@ -5310,6 +5644,9 @@ def main():
         elif args.command == "loadout-rename":
             payload = read_stdin_json()
             emit(library_rename("loadout", payload.get("id"), payload.get("newId")))
+        elif args.command == "loadout-copy":
+            payload = read_stdin_json()
+            emit(loadout_copy(str(payload.get("id") or ""), str(payload.get("name") or "")))
         elif args.command == "env-status":
             emit(env_status())
         elif args.command == "backend-status":

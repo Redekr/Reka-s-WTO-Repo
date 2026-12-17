@@ -1,8 +1,51 @@
-# 核弹/武器挂载工具 v1.3.11
+# 核弹/武器挂载工具 v1.3.12
 
 适用于 War Thunder Offline 0.9.6（客户端 2.61.0.11）的挂载编辑器：手动指定游戏根目录与 WOP-PatchLoader 目录，编辑/部署武器挂载与挂载方案，并在同一界面检测和维护 WOP 补丁与后端文件。
 
 > 首次使用先看界面第一个标签“**开始 / 使用说明**”。
+
+## v1.3.12：完整 BLK 字段编辑 + 常用字段收藏 + wm/lo 副本
+
+### 1) 完整 BLK 字段编辑（输入框，不是手改文本）
+
+- “① 武器挂载库”的“武器变体”区新增 **“完整 BLK 字段编辑…”**。
+- 打开后以列表 + 输入框显示当前变体的**所有标量字段**（含嵌套块，如 `rocket.explosiveMass`、`rocket.nested.radius`），可：
+  - 按路径/值搜索；
+  - 选中字段后在“值”输入框修改，点“更新选中字段”；
+  - 删除字段；
+  - 在现有父块下新增字段（字段名 + 类型 + 值；支持 `r / i / b / t / p2 / p3 / p4`）。
+- 修改保存为 `variant.fieldEdits`（按路径记录 set/delete），在核转换和常规变体字段之后应用到 BLK 副本；**不改基础武器**。
+- 字段编辑会参与 `plan` / 队列 / 直接生成 / WOP 补丁；变体 `.blk` 仍生成在 `library\weapons\files\`。
+- 生效后变体按最终 BLK 解析（`yield`/`nuclear`/`mass`/`iconType` 等以 BLK 为准），避免旧界面值与 BLK 冲突。
+
+### 2) 常用 BLK 字段收藏（快捷输入框）
+
+- 在完整字段编辑里选中字段 → 点 **“☆ 收藏 / 取消收藏”**；应用后该字段会固定显示在“常用 BLK 字段（收藏）”区，直接输入修改，不必每次打开完整编辑。
+- 收藏列表保存在工具目录 `field-favorites.json`，可跨 wm 使用；不同武器缺少该路径时自动跳过。
+- 默认预置常用 TNT/爆炸字段：
+  - `rocket.explosiveType`、`rocket.explosiveMass`、`rocket.warheadMass`、`rocket.explosionEffect`
+  - `bomb.explosiveType`、`bomb.explosiveMass`、`bomb.warheadMass`、`bomb.explosionEffect`
+- 收藏输入框与完整字段编辑共用同一份 `fieldEdits`；可直接取消收藏。
+
+### 3) 生成副本（wm 与 lo）
+
+- 武器挂载库新增 **“复制”**：复制当前 wm（基础武器、变体、`fieldEdits`、绑定、显示名），生成新的 wm ID 与不冲突的变体文件名；原件不变。
+- 挂载方案库新增 **“复制方案”**：复制当前 lo（机型、挂点、武器/库引用、选项），生成新的 lo ID；原件不变；复制后自动切换到副本继续编辑。
+- 仍支持修改 ID 与自动 `wm_`/`lo_` 前缀。
+
+### 4) 关于“改 TNT 当量代替核爆”
+
+- BLK 没有单独 `tntEquivalent` 字段；只有 `explosiveType`（如 `pbxn_104`、`hbx`）和 `explosiveMass`（kg）。实际 TNT 当量约为 `explosiveMass × strengthEquivalent`：
+  - AIM-54C：31.8kg × 1.05 ≈ 33kg TNT
+  - AIM-26B：8.7kg × 1.6 ≈ 14kg TNT
+- 改大 `explosiveMass` 会变成大当量**常规 HE**，不会走核爆的冲击波/热辐射/蘑菇云逻辑；是否满意需实机测试（数值过大可能影响性能/平衡）。
+- **蘑菇云**是引擎核爆效果（`nuclear_willson_cloud_fx` / `nuclear_volumetric_fx`）的一部分，武器 BLK 没有单独关闭蘑菇云又保留核冲击波的字段；只改武器 BLK 基本做不到。
+- 想试 TNT 路线：**新建一个 wm，基础武器选常规 AAM（不要勾“转换为核战斗部”）**，在“常用 BLK 字段”里改 `rocket.explosiveMass`（建议保留 `explosiveType`）；如果直接在全 BLK 里删掉 `yield`，也会退出核爆路径。已转换的核 AAM 在转换时移除了 `explosiveType`/`explosiveMass`，收藏区默认不显示这两个字段，可在完整编辑里重新添加。
+- 测试：AIM-54C 副本把 `rocket.explosiveMass` 改为 5000、删除 `rocket.explosiveType`、新增 `rocket.hitPowerMult=1`，生成补丁并通过 WOP verify（无 `yield`，质量不变）；未安装/未实机测试。
+
+### 5) 测试
+
+- 新增 `tests/test_field_edits.py`（BLK 解析/增删改/值校验/核转换后应用/lo 副本）；全部 28 项测试通过。
 
 ## v1.3.11：资料库 ID 改名 + 非核武器核战斗部转换
 
