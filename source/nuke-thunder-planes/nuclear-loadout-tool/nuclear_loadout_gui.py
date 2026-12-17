@@ -540,6 +540,7 @@ class App:
         self.weapons = []
         self.weapon_cache = {}
         self.mounts = []
+        self.whole = None
         self.plan = None
         self.last_out = ""
         self.check_only = check_only
@@ -548,6 +549,8 @@ class App:
         self._plan_request_id = 0
         self._plan_pending = False
         self._bg_result = None
+        self._cancel_path = TOOL_DIR / "tool-cancel.flag"
+        self._cancel_requested = False
         self.library_mounts = []
         self.library_loadouts = []
         self.scheme_rows = []
@@ -583,7 +586,7 @@ class App:
 
     # ---------------- UI ----------------
     def _build_ui(self):
-        self.root.title("核弹/武器挂载工具 v1.3.13 — WOP 0.9.6")
+        self.root.title("核弹/武器挂载工具 v1.3.14 — WOP 0.9.6")
         self.root.geometry("1280x860")
         self.root.minsize(1080, 720)
         style = ttk.Style()
@@ -602,6 +605,10 @@ class App:
         ttk.Button(row1, text="浏览...", command=self.browse_game).pack(side="left")
         self.status_var = tk.StringVar(value="未加载")
         ttk.Label(row1, textvariable=self.status_var, foreground="#555").pack(side="left", padx=10)
+        self.global_stop_btn = ttk.Button(
+            row1, text="停止（无损）", command=self.stop_current_operation, state="disabled",
+        )
+        self.global_stop_btn.pack(side="left")
         row2 = ttk.Frame(top)
         row2.pack(fill="x", pady=(4, 0))
         ttk.Label(row2, text="PatchLoader 目录:").pack(side="left")
@@ -878,7 +885,7 @@ class App:
 
     def _build_loadout_tab(self):
         hint = ttk.Label(self.loadout_tab, padding=(8, 6, 8, 0), foreground="#1a4a7a",
-                         text="挂载方案步骤：① 左侧搜索并选择机型  →  ② 点“添加挂点”选槽位/武器（可选“本地武器挂载”）  →  ③ 查看预览  →  ④ “保存方案”  →  ⑤ 退出游戏后“生成并安装”")
+                         text="挂载方案步骤：① 左侧选择机型  →  ② 外挂机型点“添加挂点”；Tu-4/B-29 等内置弹舱机型点“整机挂载”  →  ③ 查看预览  →  ④ “保存方案”  →  ⑤ 退出游戏后“生成并安装”")
         hint.pack(fill="x")
         body = ttk.Panedwindow(self.loadout_tab, orient="horizontal")
         body.pack(fill="both", expand=True, padx=8, pady=(0, 6))
@@ -934,6 +941,7 @@ class App:
         toolbar = ttk.Frame(right)
         toolbar.pack(fill="x", pady=(6, 4))
         ttk.Button(toolbar, text="＋ 添加挂点", command=self.add_mount).pack(side="left")
+        ttk.Button(toolbar, text="整机挂载…", command=self.edit_whole_loadout).pack(side="left", padx=(4, 0))
         ttk.Button(toolbar, text="编辑挂点", command=self.edit_mount).pack(side="left", padx=4)
         ttk.Button(toolbar, text="删除挂点", command=self.remove_mount).pack(side="left")
         ttk.Button(toolbar, text="刷新预览", command=self.refresh_plan).pack(side="left", padx=(16, 0))
@@ -1208,6 +1216,8 @@ class App:
         self.queue_build_btn.pack(side="left", padx=4)
         self.queue_apply_btn = ttk.Button(actions, text="应用队列（重建 ACES，约 1~2 分钟）", command=self.queue_apply_click)
         self.queue_apply_btn.pack(side="left", padx=4)
+        self.queue_stop_btn = ttk.Button(actions, text="停止（无损）", command=self.stop_current_operation, state="disabled")
+        self.queue_stop_btn.pack(side="left", padx=4)
         ttk.Button(actions, text="回滚最近备份", command=self.do_rollback).pack(side="left", padx=4)
         ttk.Label(actions, text="修改组成后只保存选择，不会自动重建；点“应用队列”才重新生成并安装。",
                   foreground="#a33").pack(side="right")
@@ -1318,6 +1328,10 @@ class App:
         self._run_core_progress("queue-build", {}, self._queue_build_done)
 
     def _queue_build_done(self, r):
+        if r.get("cancelled"):
+            self.log("已停止（无损）: " + str(r.get("error", "")))
+            messagebox.showinfo("已停止（无损）", "已停止生成合并补丁。\n未安装、未改动游戏文件；队列保持不变。")
+            return
         if not r.get("ok"):
             messagebox.showerror("生成失败", str(r.get("error")))
             self.log("队列生成失败: " + str(r.get("error")))
@@ -1346,6 +1360,18 @@ class App:
         self._run_core_progress("queue-apply", {}, self._queue_apply_done)
 
     def _queue_apply_done(self, r):
+        if r.get("cancelled"):
+            self.log("已停止（无损）: " + str(r.get("error", "")))
+            try:
+                self.refresh_env()
+                self.refresh_queue_tab()
+            except Exception:
+                pass
+            messagebox.showinfo(
+                "已停止（无损）",
+                "已停止应用队列。\n若已开始写入，已恢复应用前的备份；队列仍为待应用状态，游戏文件保持原样。",
+            )
+            return
         if not r.get("ok"):
             messagebox.showerror("应用失败", str(r.get("error")))
             self.log("队列应用失败: " + str(r.get("error")))
@@ -1358,10 +1384,45 @@ class App:
         self.refresh_queue_tab()
         messagebox.showinfo("安装完成", "当前队列已应用并重建归档。\n请完全重启游戏后测试。\n\n备份: " + str(ins.get("backup")))
 
-    def _run_core_progress(self, command, payload, done_callback):
+    def _set_stop_buttons(self, enabled):
+        state = "normal" if enabled else "disabled"
+        for b in (getattr(self, "global_stop_btn", None), getattr(self, "queue_stop_btn", None)):
+            if b is not None:
+                try:
+                    b.config(state=state)
+                except Exception:
+                    pass
+
+    def stop_current_operation(self):
+        if not getattr(self, "_queue_running", False):
+            return
+        if not getattr(self, "_stop_allowed", True):
+            return
+        if self._cancel_requested:
+            return
+        self._cancel_requested = True
+        try:
+            self._cancel_path.write_text("stop\n", encoding="utf-8")
+        except Exception as e:
+            self.log("写入停止信号失败: " + str(e))
+            self._cancel_requested = False
+            return
+        self._set_stop_buttons(False)
+        self.queue_progress_var.set("已请求停止：等待当前步骤结束，随后无损回滚…")
+        self.log("已请求停止：不会保留本次半成品；若已开始写入，将在当前 WOP 步骤结束后恢复备份。")
+
+    def _run_core_progress(self, command, payload, done_callback, allow_stop=True):
         if self._queue_running:
             return
         self._queue_running = True
+        self._stop_allowed = bool(allow_stop)
+        self._cancel_requested = False
+        try:
+            if self._cancel_path.exists():
+                self._cancel_path.unlink()
+        except Exception:
+            pass
+        self._set_stop_buttons(allow_stop)
         for b in (getattr(self, "queue_build_btn", None), getattr(self, "queue_apply_btn", None)):
             if b is not None:
                 b.config(state="disabled")
@@ -1380,6 +1441,7 @@ class App:
                 box["result"] = self._core_game(
                     game, command, payload=payload, progress_file=progress_path,
                     patchloader=patchloader,
+                    cancel_file=(self._cancel_path if allow_stop else None),
                 )
             except Exception as e:
                 box["result"] = {"ok": False, "error": str(e)}
@@ -1401,6 +1463,11 @@ class App:
                         self.log("进度: " + msg)
             except Exception:
                 pass
+            if allow_stop and not self._cancel_requested and self._cancel_path.exists():
+                self._cancel_requested = True
+                self._set_stop_buttons(False)
+                self.queue_progress_var.set("正在停止：等待当前步骤结束后无损回滚…")
+                self.log("核心已收到停止信号，等待当前步骤结束并回滚…")
             if t.is_alive():
                 self.root.after(120, poll)
                 return
@@ -1410,16 +1477,23 @@ class App:
                 pass
             self.queue_progressbar.stop()
             self._queue_running = False
+            self._stop_allowed = False
+            self._set_stop_buttons(False)
             for b in (getattr(self, "queue_build_btn", None), getattr(self, "queue_apply_btn", None)):
                 if b is not None:
                     b.config(state="normal")
             try:
                 if progress_path.exists():
                     progress_path.unlink()
+                if self._cancel_path.exists():
+                    self._cancel_path.unlink()
             except Exception:
                 pass
             r = box.get("result") or {"ok": False, "error": "核心没有返回结果"}
-            self.queue_progress_var.set("已完成" if r.get("ok") else "失败")
+            if r.get("cancelled"):
+                self.queue_progress_var.set("已停止（无损）")
+            else:
+                self.queue_progress_var.set("已完成" if r.get("ok") else "失败")
             self.idle()
             done_callback(r)
 
@@ -2210,6 +2284,14 @@ class App:
 
     def _mount_deploy_done(self, r, install):
         try:
+            if r.get("cancelled"):
+                self.log("已停止（无损）: " + str(r.get("error", "")))
+                self.set_status("已停止（无损）")
+                messagebox.showinfo(
+                    "已停止（无损）",
+                    "已停止自定义挂载部署/安装。\n若已开始安装，已恢复安装前备份。",
+                )
+                return
             if not r.get("ok"):
                 self.log("部署失败: " + str(r.get("error")))
                 messagebox.showerror("部署失败", str(r.get("error", "未知错误")))
@@ -2387,6 +2469,7 @@ class App:
         self.current_scheme_id = lo["id"]
         self.current_scheme_name = lo["name"]
         self.mounts = []
+        self.whole = None
         self.plan = None
         self.update_tree()
         self.row_var.set(lo.get("row") or f"{self.target['unit'].replace('-', '_')}_tool_nt")
@@ -2520,7 +2603,8 @@ class App:
             self.target_list.selection_set(idx)
             self.target_list.see(idx)
             self.on_target_select()
-        self.mounts = [dict(m) for m in (loadout.get("mounts") or [])]
+        self.whole = json.loads(json.dumps(loadout.get("whole"), ensure_ascii=False)) if loadout.get("whole") else None
+        self.mounts = [] if self.whole else [dict(m) for m in (loadout.get("mounts") or [])]
         self.row_var.set(loadout.get("row") or "")
         self.label_var.set(loadout.get("label") or "")
         self.current_scheme_id = loadout.get("id")
@@ -2528,7 +2612,10 @@ class App:
         self.refresh_plan()
         self.refresh_scheme_list(select_id=loadout.get("id"))
         self.tabs.select(self.loadout_tab)
-        self.log(f"已加载挂载方案: {loadout.get('name')} ({loadout.get('id')})，{len(self.mounts)} 个挂点")
+        if self.whole:
+            self.log(f"已加载挂载方案: {loadout.get('name')} ({loadout.get('id')})，整机预设 {self.whole.get('preset')}")
+        else:
+            self.log(f"已加载挂载方案: {loadout.get('name')} ({loadout.get('id')})，{len(self.mounts)} 个挂点")
 
     # ---------------- core calls ----------------
     def _runtime_python(self):
@@ -2536,7 +2623,7 @@ class App:
         return str(p)
 
     def _core_game(self, game, command, payload=None, extra=None,
-                   progress_file=None, patchloader=None):
+                   progress_file=None, patchloader=None, cancel_file=None):
         game = Path(game)
         patchloader = patchloader if patchloader is not None else self.patchloader_var.get().strip()
         core = CORE_PATH
@@ -2554,6 +2641,8 @@ class App:
         env = os.environ.copy()
         if progress_file:
             env["NUKE_TOOL_PROGRESS_FILE"] = str(progress_file)
+        if cancel_file:
+            env["NUKE_TOOL_CANCEL_FILE"] = str(cancel_file)
         try:
             p = subprocess.run(args, input=json.dumps(payload, ensure_ascii=False) if payload is not None else None,
                                capture_output=True, text=True, encoding="utf-8", errors="replace",
@@ -2760,6 +2849,7 @@ class App:
         self._plan_request_id += 1
         self._plan_pending = False
         self.mounts = []
+        self.whole = None
         self.plan = None
         self.set_preview("")
         self.update_tree()
@@ -2774,7 +2864,7 @@ class App:
                 messagebox.showerror("机型分析失败", r.get("error", "未知错误"))
                 return
             self.analysis = r
-            self.log(f"分析 {t['name']}: {len(r['slots'])} 个可挂载槽位")
+            self.log(f"分析 {t['name']}: {len(r['slots'])} 个可挂载槽位（内置弹舱机型可用“整机挂载”）")
             self.set_preview(self.preview_text())
         finally:
             self.idle()
@@ -2783,6 +2873,20 @@ class App:
     def add_mount(self):
         if not self.analysis:
             messagebox.showinfo("提示", "请先选择机型")
+            return
+        if self.whole:
+            if not messagebox.askyesno(
+                "切换为逐槽位挂载",
+                "当前方案使用“整机挂载”。添加逐槽位挂点会清除整机挂载，继续？",
+            ):
+                return
+            self.whole = None
+        if not (self.analysis.get("slots") or []):
+            messagebox.showinfo(
+                "无外挂槽位",
+                "该机型没有外挂槽位（WeaponSlots）。\n"
+                "Tu-4、B-29、B-17G、IL-28 等内置弹舱机型请使用“整机挂载…”。",
+            )
             return
         if not self.targets:
             return
@@ -2795,6 +2899,9 @@ class App:
             self.refresh_plan()
 
     def edit_mount(self):
+        if self.whole:
+            self.edit_whole_loadout()
+            return
         sel = self.tree.selection()
         if not sel:
             messagebox.showinfo("提示", "请先选中一个挂点")
@@ -2811,6 +2918,11 @@ class App:
             self.refresh_plan()
 
     def remove_mount(self):
+        if self.whole:
+            self.whole = None
+            self.plan = None
+            self.refresh_plan()
+            return
         sel = self.tree.selection()
         if not sel:
             return
@@ -2819,14 +2931,54 @@ class App:
             del self.mounts[idx]
             self.refresh_plan()
 
+    def edit_whole_loadout(self):
+        if not self.target:
+            messagebox.showinfo("提示", "请先选择机型")
+            return
+        if self.mounts and not self.whole:
+            if not messagebox.askyesno(
+                "切换为整机挂载",
+                "当前方案使用逐槽位挂点。编辑整机挂载会清除这些挂点，继续？",
+            ):
+                return
+        self.refresh_library_mounts()
+        dlg = WholeLoadoutDialog(self, self.whole)
+        if getattr(dlg, "top", None) is None:
+            return
+        if not dlg.result:
+            return
+        self.whole = dlg.result
+        self.mounts = []
+        preset = self.whole.get("preset") or ""
+        self.row_var.set(preset)
+        cur_label = self.label_var.get().strip()
+        if not cur_label or "自定义挂载" in cur_label or cur_label == preset:
+            self.label_var.set(f"{self.target['name']} {preset}")
+        self.log(f"已设置整机挂载: {self.target['unit']} / {preset}")
+        self.refresh_plan()
+
     def update_tree(self):
         for i in self.tree.get_children():
             self.tree.delete(i)
-        if self.plan and self.plan.get("ok"):
+        if self.plan and self.plan.get("ok") and self.plan.get("mode") == "whole":
+            for i, r in enumerate(self.plan.get("replacements") or []):
+                self.tree.insert("", "end", iid=f"row{i}", values=(
+                    "整机", Path(r.get("targetWeapon") or "").name,
+                    "是" if r.get("variant") else "",
+                    r.get("label") or "", self.plan.get("preset") or "",
+                    r.get("component") or "", r.get("count", 1)))
+        elif self.plan and self.plan.get("ok"):
             for i, m in enumerate(self.plan["mounts"]):
                 self.tree.insert("", "end", iid=f"row{i}", values=(
                     m["slot"], Path(m["weapon"]).name, "是" if m.get("variant") else "",
                     m.get("donor") or "(无)", m["preset"], m["component"], m["count"]))
+        elif self.whole:
+            for i, r in enumerate(self.whole.get("replacements") or []):
+                self.tree.insert("", "end", iid=f"row{i}", values=(
+                    "整机", Path(r.get("targetWeapon") or "").name,
+                    "是" if (r.get("variant") or {}).get("enabled") else "",
+                    r.get("label") or "", self.whole.get("preset") or "",
+                    "", r.get("count", 1)))
         else:
             for i, m in enumerate(self.mounts):
                 w = Path(m.get("weapon", "")).name
@@ -2837,6 +2989,15 @@ class App:
     # ---------------- planning ----------------
     def make_spec(self):
         unit = self.target["unit"] if self.target else ""
+        if self.whole:
+            return {
+                "unit": unit,
+                "row": self.whole.get("preset", ""),
+                "label": self.label_var.get().strip(),
+                "_options": {"stripReqModification": True},
+                "mounts": [],
+                "whole": self.whole,
+            }
         spec = {
             "unit": unit,
             "row": self.row_var.get().strip(),
@@ -2876,7 +3037,7 @@ class App:
         self._plan_job = None
         self._plan_request_id += 1
         request_id = self._plan_request_id
-        if not self.mounts:
+        if not self.mounts and not self.whole:
             self._plan_pending = False
             self.plan = None
             self.update_tree()
@@ -2936,13 +3097,38 @@ class App:
             lines.append("【错误】")
             lines.append(str(error))
             return "\n".join(lines)
-        if not self.mounts:
-            lines.append("尚未添加挂点。点击“添加挂点”选择槽位、武器，可勾选“生成新变体”修改当量等数据。")
+        if not self.mounts and not self.whole:
+            lines.append("尚未添加挂点。外挂机型点“添加挂点”；Tu-4/B-29 等内置弹舱机型点“整机挂载…”。")
             return "\n".join(lines)
         if not self.plan:
-            lines.append("挂点已添加，等待计算预览...")
+            lines.append("挂点/整机挂载已添加，等待计算预览...")
             return "\n".join(lines)
         p = self.plan
+        if p.get("mode") == "whole":
+            lines.append(f"模式: 整机挂载（覆盖机型现有预设）")
+            lines.append(f"整机预设: {p.get('preset')}")
+            lines.append(f"预设文件: {p.get('presetFile')}")
+            lines.append(f"显示名: {p.get('label')}")
+            lines.append(f"核当量合计: {p['totals']['totalNuclearYield']:g} kt   伤害合计: {p['totals']['weaponDamage']:,}   数量: {p['totals']['totalBombCount']}")
+            lines.append("")
+            lines.append("替换:")
+            for r in p.get("replacements") or []:
+                v = f" [新变体: {r['weapon']}]" if r.get("variant") else ""
+                lines.append(f"  {Path(r['targetWeapon']).name} ×{r['count']}  ->  {r['label']}  |  {r['weapon']}{v}")
+                lines.append(f"        组件={r.get('component')}  触发={r.get('trigger') or '(保留原值)'}  emitter={', '.join(r.get('emitters') or []) or '(保留原值)'}")
+            if p.get("warnings"):
+                lines.append("")
+                lines.append("警告:")
+                for w in p["warnings"]:
+                    lines.append("  - " + w)
+            lines.append("")
+            lines.append(f"后端 entitlement: 预设 {p['entitlement']['preset']} 保持已有行；如移除解锁要求则清空其要求列表。")
+            if p.get("variantFiles"):
+                lines.append("")
+                lines.append("新增武器变体文件: " + ", ".join(p["variantFiles"]))
+            lines.append("")
+            lines.append("生成补丁时会修改：ACES（机型 weapon_presets + 对应 weaponPresets/*.blk + 武器变体）、GUI（该预设显示名）、weapon-entitlements.json。")
+            return "\n".join(lines)
         lines.append(f"装载名: {p['row']}")
         lines.append(f"显示名: {p['label']}")
         lines.append(f"核当量合计: {p['totals']['totalNuclearYield']:g} kt   伤害合计: {p['totals']['weaponDamage']:,}   数量: {p['totals']['totalBombCount']}")
@@ -2984,8 +3170,8 @@ class App:
         if not self.target:
             messagebox.showinfo("提示", "请先选择机型")
             return
-        if not self.mounts:
-            messagebox.showinfo("提示", "请先添加至少一个挂点")
+        if not self.mounts and not self.whole:
+            messagebox.showinfo("提示", "请先添加至少一个挂点或整机挂载")
             return
         if self._prebuild_running:
             messagebox.showinfo("提示", "模板缓存预建正在进行中；请等待完成后再生成/安装（避免同时读写 ACES）")
@@ -3002,6 +3188,14 @@ class App:
 
     def _direct_build_done(self, r, install):
         try:
+            if r.get("cancelled"):
+                self.log("已停止（无损）: " + str(r.get("error", "")))
+                self.set_status("已停止（无损）")
+                messagebox.showinfo(
+                    "已停止（无损）",
+                    "已停止。\n若已开始安装，已恢复安装前备份；未保留半成品补丁。",
+                )
+                return
             if not r.get("ok"):
                 self.log("失败: " + str(r.get("error")))
                 messagebox.showerror("失败", str(r.get("error", "未知错误")))
@@ -3037,7 +3231,7 @@ class App:
         if not messagebox.askyesno("确认回滚", "将恢复最近一次 nuke-tool-* 备份中的 GUI/ACES/WOP 状态/entitlement。\n\n回滚前必须完全退出游戏。继续？"):
             return
         self.set_status("正在回滚...")
-        self._run_core_progress("rollback", {}, self._rollback_done)
+        self._run_core_progress("rollback", {}, self._rollback_done, allow_stop=False)
 
     def _rollback_done(self, r):
         if not r.get("ok"):
@@ -3139,6 +3333,223 @@ class App:
             self.log("模板缓存预建失败: " + str(r.get("error")))
             self.set_status("模板缓存预建失败")
             messagebox.showerror("预建失败", str(r.get("error", "未知错误")))
+
+
+class WholeLoadoutDialog:
+    """Edit a whole-aircraft loadout (model weapon_presets) by replacing a weapon type."""
+
+    def __init__(self, app, current=None):
+        self.app = app
+        self.current = current or {}
+        self.result = None
+        self.top = tk.Toplevel(app.root)
+        self.top.title("整机挂载编辑 — 核弹/武器挂载工具")
+        self.top.geometry("1040x700")
+        self.top.minsize(860, 560)
+        self.top.transient(app.root)
+        self.presets = []
+        self.weapons = []
+        self.mounts = [m for m in (app.library_mounts or []) if not m.get("draft")]
+        unit = app.target["unit"] if app.target else ""
+        r = app.core("whole-presets", extra=["--unit", unit])
+        if not r.get("ok"):
+            messagebox.showerror("整机挂载", str(r.get("error", "未知错误")))
+            self.top.destroy()
+            self.top = None
+            return
+        self.presets = r.get("presets") or []
+        if not self.presets:
+            messagebox.showinfo("整机挂载", "该机型没有整机预设（weapon_presets）。")
+            self.top.destroy()
+            self.top = None
+            return
+        self._build()
+        self._fill()
+        self.top.grab_set()
+        app.root.wait_window(self.top)
+
+    def _build(self):
+        top = self.top
+        ttk.Label(
+            top, padding=(10, 8, 10, 2), foreground="#1a4a7a", wraplength=980, justify="left",
+            text="整机挂载：选择该机型已有的整机预设（例如 Tu-4 的 4×FAB-3000），把其中一类武器整体替换为本地武器挂载。"
+                 "预设名保留，炸弹数量保留，并移除该预设的解锁要求；游戏内仍显示原预设名。",
+        ).pack(fill="x")
+        body = ttk.Frame(top, padding=8)
+        body.pack(fill="both", expand=True)
+        left = ttk.LabelFrame(body, text="整机预设", padding=6)
+        left.pack(side="left", fill="both", expand=True)
+        self.tree = ttk.Treeview(left, columns=("name", "weapons", "req"), show="headings", selectmode="browse", height=16)
+        for col, txt, w in (("name", "预设名", 250), ("weapons", "武器", 240), ("req", "解锁要求", 100)):
+            self.tree.heading(col, text=txt)
+            self.tree.column(col, width=w, anchor="w", stretch=(col != "req"))
+        sb = ttk.Scrollbar(left, orient="vertical", command=self.tree.yview)
+        self.tree.configure(yscrollcommand=sb.set)
+        self.tree.pack(side="left", fill="both", expand=True)
+        sb.pack(side="right", fill="y")
+        self.tree.bind("<<TreeviewSelect>>", self._on_preset)
+        right = ttk.LabelFrame(body, text="整机挂载替换", padding=8)
+        right.pack(side="left", fill="both", expand=False, padx=(8, 0))
+        ttk.Label(right, text="将预设中的武器替换为：", foreground="#333").grid(row=0, column=0, sticky="w")
+        self.target_var = tk.StringVar()
+        self.target_box = ttk.Combobox(right, textvariable=self.target_var, state="readonly", width=44)
+        self.target_box.grid(row=1, column=0, sticky="ew", pady=(2, 8))
+        self.target_box.bind("<<ComboboxSelected>>", self._on_target)
+        ttk.Label(right, text="替换为本地武器挂载：", foreground="#333").grid(row=2, column=0, sticky="w")
+        self.wm_var = tk.StringVar()
+        self.wm_box = ttk.Combobox(right, textvariable=self.wm_var, state="readonly", width=44)
+        self.wm_box.grid(row=3, column=0, sticky="ew", pady=(2, 8))
+        self.wm_box.bind("<<ComboboxSelected>>", self._on_wm)
+        self.info_var = tk.StringVar(value="")
+        ttk.Label(right, textvariable=self.info_var, wraplength=390, justify="left", foreground="#333").grid(row=4, column=0, sticky="w")
+        self.detail_var = tk.StringVar(value="")
+        ttk.Label(right, textvariable=self.detail_var, wraplength=390, justify="left", foreground="#555").grid(row=5, column=0, sticky="w", pady=(8, 0))
+        ttk.Label(
+            right, wraplength=390, justify="left", foreground="#a33",
+            text="注意：会替换该预设里所选武器的全部数量；当前仅支持本地武器挂载；预设原名称不变。",
+        ).grid(row=6, column=0, sticky="w", pady=(12, 0))
+        right.columnconfigure(0, weight=1)
+        btns = ttk.Frame(top, padding=(8, 0, 8, 8))
+        btns.pack(fill="x")
+        ttk.Button(btns, text="确定", command=self._ok).pack(side="right")
+        ttk.Button(btns, text="取消", command=self._cancel).pack(side="right", padx=6)
+        self.top.bind("<Escape>", lambda _e: self._cancel())
+
+    def _mount_label(self, m):
+        return f"{m.get('name') or m.get('id')} [{m.get('id')}] · {Path(str(m.get('baseWeapon') or '')).stem}"
+
+    def _fill(self):
+        for i, p in enumerate(self.presets):
+            ws = " + ".join(f"{w.get('name')}×{w.get('count', 1)}" for w in (p.get("weapons") or []) if w.get("replaceable"))
+            self.tree.insert("", "end", iid=str(i), values=(
+                p.get("name"), ws or "(无可用武器)", p.get("reqModification") or "无",
+            ))
+        if self.mounts:
+            vals = [self._mount_label(m) for m in self.mounts]
+        else:
+            vals = ["(武器挂载库为空，请先在①武器挂载库创建)"]
+        self.wm_box["values"] = vals
+        cur_preset = self.current.get("preset")
+        idx = next((i for i, p in enumerate(self.presets) if p.get("name") == cur_preset), 0)
+        self.tree.selection_set(str(idx))
+        self.tree.see(str(idx))
+        self._on_preset()
+        cur_lib = ""
+        reps = self.current.get("replacements") or []
+        if reps and len(reps) == 1:
+            cur_lib = str(reps[0].get("libraryId") or "")
+        if self.mounts and cur_lib:
+            for i, m in enumerate(self.mounts):
+                if m.get("id") == cur_lib:
+                    self.wm_box.current(i)
+                    self._on_wm()
+                    break
+
+    def _preset(self):
+        sel = self.tree.selection()
+        if not sel:
+            return None
+        try:
+            return self.presets[int(sel[0])]
+        except Exception:
+            return None
+
+    def _on_preset(self, _evt=None):
+        preset = self._preset()
+        if not preset:
+            return
+        self.weapons = [w for w in (preset.get("weapons") or []) if w.get("replaceable")]
+        self.target_box["values"] = [
+            f"{w.get('name')} ×{w.get('count', 1)} · {w.get('folder') or ''} [{Path(str(w.get('baseWeapon') or '')).stem}]"
+            for w in self.weapons
+        ]
+        if not self.weapons:
+            self.target_var.set("")
+            self.detail_var.set("该预设没有可替换的武器。")
+            return
+        self.target_box.current(0)
+        cur = self.current
+        if cur and cur.get("preset") == preset.get("name"):
+            reps = cur.get("replacements") or []
+            if reps:
+                target = reps[0].get("targetWeapon")
+                for i, w in enumerate(self.weapons):
+                    if w.get("baseWeapon") == target:
+                        self.target_box.current(i)
+                        break
+        self._on_target()
+        if self.mounts and not self.wm_var.get():
+            self.wm_box.current(0)
+            self._on_wm()
+
+    def _target(self):
+        try:
+            return self.weapons[self.target_box.current()]
+        except Exception:
+            return None
+
+    def _on_target(self, _evt=None):
+        w = self._target()
+        p = self._preset()
+        if not w or not p:
+            return
+        self.detail_var.set(
+            f"预设: {p.get('name')}\n"
+            f"预设文件: {p.get('presetFile')}\n"
+            f"将替换: {w.get('baseWeapon')} × {w.get('count', 1)}（保留数量）\n"
+            f"触发: {w.get('trigger') or '(未知)'}；emitter: {', '.join((w.get('emitters') or [])[:3]) or '(无)'}"
+        )
+
+    def _on_wm(self, _evt=None):
+        idx = self.wm_box.current()
+        if idx < 0 or idx >= len(self.mounts):
+            self.info_var.set("请先选择一个本地武器挂载。")
+            return
+        m = self.mounts[idx]
+        v = m.get("variant") or {}
+        self.info_var.set(
+            f"挂载: {m.get('name')} [{m.get('id')}]\n"
+            f"基础武器: {m.get('baseWeapon')}\n"
+            f"变体: {v.get('name') or '(不生成)'}；当量: {v.get('yield', '')}；"
+            f"显示名: {v.get('label') or m.get('name') or ''}"
+        )
+
+    def _ok(self):
+        preset = self._preset()
+        target = self._target()
+        if not preset or not target:
+            messagebox.showwarning("整机挂载", "请选择整机预设和要替换的武器", parent=self.top)
+            return
+        idx = self.wm_box.current()
+        if idx < 0 or idx >= len(self.mounts):
+            messagebox.showwarning("整机挂载", "当前没有可用的本地武器挂载；请先在①武器挂载库创建并保存一个挂载。", parent=self.top)
+            return
+        m = self.mounts[idx]
+        r = self.app.core("weapon-mount-get", extra=["--id", m.get("id")])
+        if not r.get("ok"):
+            messagebox.showerror("读取挂载失败", str(r.get("error", "未知错误")), parent=self.top)
+            return
+        mount = r["mount"]
+        variant = json.loads(json.dumps(mount.get("variant") or {}, ensure_ascii=False))
+        label = str(variant.get("label") or mount.get("name") or target.get("name") or "").strip()
+        replacement = {
+            "targetWeapon": target.get("baseWeapon"),
+            "weapon": mount.get("baseWeapon"),
+            "variant": variant,
+            "libraryId": mount.get("id"),
+            "name": mount.get("name") or "",
+            "label": label,
+        }
+        self.result = {
+            "preset": preset.get("name"),
+            "presetFile": preset.get("presetFile"),
+            "replacements": [replacement],
+        }
+        self.top.destroy()
+
+    def _cancel(self):
+        self.result = None
+        self.top.destroy()
 
 
 class MountDialog:

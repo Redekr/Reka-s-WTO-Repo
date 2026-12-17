@@ -1,3 +1,11 @@
+## 2026-12-17 13:55 — 工具 v1.3.14
+
+- 挂载方案编辑器新增“整机挂载”：支持 Tu-4/B-29/B-17G/IL-28/nt_b_52h/tu_4_killstreak 等只靠模型 `weapon_presets` 定义挂载的机型；选择现有整机预设→目标武器→本地 wm，整体替换预设文件与模型 weaponConfig 中的对应武器，保留数量/原预设名，移除解锁要求并清空 entitlement 要求；方案可保存、复制、生成补丁、安装、入队。
+- 修正对 B-52H 的说明：B-52H 的 2–4 号内置弹舱本身是 `WeaponSlot`（external:false），继续使用“添加挂点”。
+- 新增“停止（无损）”：顶部与队列页按钮；覆盖队列生成/应用、方案生成/安装、自定义挂载部署/安装。生成阶段快速中止；应用阶段在当前 WOP 步骤结束后自动恢复备份，不保留半成品，队列保持待应用。CLI 支持 `--cancel-file`/`NUKE_TOOL_CANCEL_FILE`。
+- 验证：Tu-4 China `tu-4_china_4xfab3000` ×4 替换 `wm_b41` 的整机队列生成/应用成功并回滚；预置取消与 ACES 重建中取消均验证游戏哈希/WOP 状态恢复；GUI 队列生成取消 1.1s 返回 cancelled。
+- 新增 `tests/test_whole_and_cancel.py`（4 项）；全部 35 项测试通过。
+
 ## 2026-12-17 13:15 — 工具 v1.3.13
 
 - 新增字段值目录（可搜索选择 + 手动兜底）：首批武器当量（yield）、炸药类型（explosiveType）、炸药装药量（explosiveMass）、引导方式（guidanceType）、爆炸效果（explosionEffect）、地面/水面碰撞爆炸效果（groundCollisionEffect/waterCollisionEffect）。

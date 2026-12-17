@@ -48,6 +48,7 @@ ACTIVE_PATCH_DIR = None
 BACKUP_DIR = None
 OUTPUT_OVERRIDE = None
 PROGRESS_FILE = None
+CANCEL_FILE = None
 _CACHE_SIG_OVERRIDE = None
 COMPOSE_MODE = False
 WOP = None
@@ -55,6 +56,16 @@ CA = None
 B = None
 UNIT_NAMES = {}
 COUNTRY_NAMES = {}
+
+
+class Cancelled(Exception):
+    """Raised when the user requests a lossless stop."""
+
+
+def check_cancel():
+    path = str(CANCEL_FILE or os.environ.get("NUKE_TOOL_CANCEL_FILE") or "").strip()
+    if path and Path(path).is_file():
+        raise Cancelled("已按请求停止；当前操作已安全回滚/未改动")
 WEAPON_DIRS = {
     "bombguns": "bombguns",
     "rocketguns": "rocketguns",
@@ -125,6 +136,7 @@ def _progress(phase: str, message: str, current=None, total=None):
     global PROGRESS_FILE
     if PROGRESS_FILE is None:
         return
+    check_cancel()
     try:
         p = Path(PROGRESS_FILE)
         data = {"phase": phase, "message": message, "current": current,
@@ -1310,6 +1322,115 @@ def analyze(unit: str):
     return data
 
 
+def whole_presets(unit: str):
+    """List model-level whole-aircraft loadouts (``weapon_presets``).
+
+    Strategic bombers such as Tu-4/B-29/B-17G/IL-28 do not expose
+    ``WeaponSlots``; their loadouts are whole-aircraft presets whose bombs are
+    listed in ``gamedata/flightModels/weaponPresets/<name>.blk``.  This is a
+    separate mechanism from per-slot editing.
+    """
+    members, _a = aces_member_map()
+    model_member = model_for_unit(unit, members)
+    if not model_member:
+        return {"ok": False, "error": f"未找到机型模型: {unit}"}
+    text = read_aces_model(unit, model_member)
+    if text is None:
+        return {"ok": False, "error": f"模型无法解码: {unit}"}
+    wp = find_block(text, "weapon_presets")
+    if not wp:
+        return {"ok": True, "unit": unit, "model": model_member, "presets": []}
+    out = []
+    for pb in all_blocks(wp, "preset"):
+        nm = re.search(r'"name":t\s*=\s*"([^"]+)"', pb)
+        if not nm:
+            continue
+        name = nm.group(1)
+        blk_m = re.search(r'"blk":t\s*=\s*"([^"]+)"', pb)
+        preset_file = blk_m.group(1) if blk_m else ""
+        req_m = re.search(r'"reqModification":t\s*=\s*"([^"]+)"', pb)
+        wc = find_block(pb, "weaponConfig") or ""
+        wc_icon = ""
+        m_icon = re.search(r'"iconType":t\s*=\s*"([^"]+)"', wc)
+        if m_icon:
+            wc_icon = m_icon.group(1)
+        # Weapon types described by the model's weaponConfig.
+        cfg = {}
+        for wb in all_blocks(wc, "Weapon"):
+            bm = re.search(r'"blk":t\s*=\s*"([^"]+)"', wb)
+            if not bm:
+                continue
+            base = bm.group(1)
+            im = re.search(r'"iconType":t\s*=\s*"([^"]+)"', wb)
+            cfg.setdefault(base, {"iconType": im.group(1) if im else wc_icon})
+        # Actual dropped weapons/emitters are in the preset file.
+        preset_text = _aces_member_text(preset_file.lower()) or "" if preset_file else ""
+        entries = {}
+        order = []
+        for wb in all_blocks(preset_text, "Weapon"):
+            bm = re.search(r'"blk":t\s*=\s*"([^"]+)"', wb)
+            if not bm:
+                continue
+            base = bm.group(1)
+            if base not in entries:
+                folder = ""
+                for f in WEAPON_LABELS:
+                    if base.lower().startswith(f"gamedata/weapons/{f}/"):
+                        folder = f
+                        break
+                stem = Path(base).stem
+                tm = re.search(r'"trigger":t\s*=\s*"([^"]+)"', wb)
+                em = re.search(r'"emitter":t\s*=\s*"([^"]+)"', wb)
+                entries[base] = {
+                    "baseWeapon": base,
+                    "folder": folder,
+                    "stem": stem,
+                    "name": pretty_name(stem),
+                    "count": 0,
+                    "trigger": tm.group(1) if tm else "",
+                    "emitters": [],
+                    "iconType": (cfg.get(base) or {}).get("iconType") or "",
+                    "inWeaponConfig": base in cfg,
+                    "inPresetFile": True,
+                    "replaceable": True,
+                }
+                order.append(base)
+            entries[base]["count"] += 1
+            em = re.search(r'"emitter":t\s*=\s*"([^"]+)"', wb)
+            if em and em.group(1) not in entries[base]["emitters"]:
+                entries[base]["emitters"].append(em.group(1))
+        # weaponConfig entries not present in the preset file (e.g. default row).
+        for base, meta in cfg.items():
+            if base in entries:
+                continue
+            folder = ""
+            for f in WEAPON_LABELS:
+                if base.lower().startswith(f"gamedata/weapons/{f}/"):
+                    folder = f
+                    break
+            stem = Path(base).stem
+            entries[base] = {
+                "baseWeapon": base, "folder": folder, "stem": stem,
+                "name": pretty_name(stem), "count": 1,
+                "trigger": "", "emitters": [], "iconType": meta.get("iconType") or wc_icon,
+                "inWeaponConfig": True, "inPresetFile": False,
+                "replaceable": False,
+            }
+            order.append(base)
+        weapons = [entries[b] for b in order]
+        out.append({
+            "name": name,
+            "label": pretty_name(name),
+            "presetFile": preset_file,
+            "presetFileExists": bool(preset_text),
+            "reqModification": req_m.group(1) if req_m else "",
+            "iconType": wc_icon,
+            "weapons": weapons,
+            "totalCount": sum(w["count"] for w in weapons),
+        })
+    return {"ok": True, "unit": unit, "model": model_member, "presets": out}
+
+
 # ---------------------------------------------------------------------------
 # Plan / build
 # ---------------------------------------------------------------------------
@@ -1934,7 +2055,158 @@ def _parse_nodes(value):
     return [x for x in re.split(r"[\s,;]+", str(value).strip()) if x]
 
 
+def normalize_whole_plan(spec: dict):
+    """Normalize a whole-aircraft (weapon_presets) loadout edit."""
+    unit = str(spec.get("unit") or "").strip()
+    if not unit:
+        raise ValueError("未选择机型")
+    whole = spec.get("whole") or {}
+    preset_name = str(whole.get("preset") or "").strip()
+    if not preset_name:
+        raise ValueError("整机挂载缺少预设名")
+    members, _a = aces_member_map()
+    model_member = model_for_unit(unit, members)
+    if not model_member:
+        raise ValueError(f"机型没有可用模型: {unit}")
+    W = whole_presets(unit)
+    if not W.get("ok"):
+        raise ValueError(W.get("error", "整机挂载分析失败"))
+    preset = next((p for p in (W.get("presets") or []) if p.get("name") == preset_name), None)
+    if not preset:
+        raise ValueError(f"机型 {unit} 没有整机预设: {preset_name}")
+    preset_file = preset.get("presetFile") or ""
+    preset_text = _aces_member_text(preset_file.lower()) if preset_file else None
+    if not preset_text:
+        raise ValueError(f"整机预设文件无法读取: {preset_file}")
+    replacements_raw = whole.get("replacements")
+    if not isinstance(replacements_raw, list) or not replacements_raw:
+        raise ValueError("整机挂载至少需要一个武器替换项")
+    opts = spec.get("_options") or {}
+    strip_req = bool(opts.get("stripReqModification", True))
+    variant_files = {}
+    planned = []
+    warnings = []
+    target_by_blk = {w["baseWeapon"]: w for w in (preset.get("weapons") or [])}
+    seen_targets = set()
+    for idx, raw in enumerate(replacements_raw):
+        if not isinstance(raw, dict):
+            raise ValueError(f"第 {idx + 1} 个整机替换项无效")
+        target = str(raw.get("targetWeapon") or raw.get("target") or "").strip()
+        if not target:
+            raise ValueError(f"第 {idx + 1} 个整机替换项未选择目标武器")
+        if target in seen_targets:
+            raise ValueError(f"整机预设中的武器被重复替换: {Path(target).name}")
+        seen_targets.add(target)
+        tmeta = target_by_blk.get(target)
+        if not tmeta or not tmeta.get("replaceable"):
+            raise ValueError(f"整机预设文件里没有该武器: {Path(target).name}")
+        chosen = str(raw.get("weapon") or raw.get("baseWeapon") or "").strip()
+        if not chosen:
+            raise ValueError(f"第 {idx + 1} 个整机替换项未选择替换武器")
+        variant = raw.get("variant") or {}
+        resolved = resolve_mount_weapon({
+            "baseWeapon": chosen,
+            "variant": variant,
+            "name": raw.get("name") or raw.get("label") or "",
+        })
+        variant_member = resolved["variantMember"] or chosen
+        if resolved["variantEnabled"]:
+            vpath = resolved["variantMember"]
+            vtext = resolved["variantText"]
+            if vpath in variant_files:
+                raise ValueError(f"多个替换项使用了同名变体: {Path(vpath).name}")
+            if vpath.lower() in members:
+                ex = _aces_member_text(vpath.lower())
+                if ex is None or ex.strip() != vtext.strip():
+                    raise ValueError(f"变体武器已存在且内容不同: {vpath}；请改名或先回滚")
+            else:
+                variant_files[vpath] = vtext
+        use_info = resolved["info"]
+        count = int(tmeta.get("count") or 1)
+        if not 1 <= count <= 200:
+            raise ValueError("整机预设武器数量超出范围")
+        variant_label = str((variant or {}).get("label") or "").strip()
+        label = str(raw.get("label") or variant_label or resolved.get("name") or use_info.get("name") or "").strip()
+        preset_icon = str((variant or {}).get("iconType") or "").strip() or use_info.get("iconType") or tmeta.get("iconType") or ""
+        stats = {
+            "weaponDamage": int(use_info.get("weaponDamage") or 0),
+            "totalNuclearYield": float(use_info.get("totalNuclearYield") or 0.0),
+            "totalBombRocketMass": float(use_info.get("mass") or 0.0),
+            "totalBombCount": count,
+            "image": use_info.get("image") or default_image(use_info.get("yield"), resolved["folder"]),
+            "iconType": preset_icon,
+            "weaponmask": int(use_info.get("weaponmask") or 8),
+        }
+        planned.append({
+            "targetWeapon": target,
+            "weapon": variant_member,
+            "baseWeapon": chosen,
+            "folder": resolved["folder"],
+            "count": count,
+            "label": label,
+            "variant": resolved["variantEnabled"],
+            "variantMember": variant_member,
+            "variantLabel": variant_label,
+            "info": use_info,
+            "stats": stats,
+            "component": resolved["component"],
+            "trigger": tmeta.get("trigger") or "",
+            "emitters": list(tmeta.get("emitters") or []),
+            "presetIcon": preset_icon,
+            "libraryId": str(raw.get("libraryId") or ""),
+        })
+    if strip_req and preset.get("reqModification"):
+        warnings.append(f"将移除预设 {preset_name} 的解锁要求 {preset['reqModification']}")
+    warnings.append(f"将覆盖整机预设 {preset_name} 的原有武器；游戏内仍使用原预设名")
+    total_damage = sum(p["stats"]["weaponDamage"] * p["count"] for p in planned)
+    total_yield = sum(p["stats"]["totalNuclearYield"] * p["count"] for p in planned)
+    total_mass = sum(p["stats"]["totalBombRocketMass"] * p["count"] for p in planned)
+    total_count = sum(p["count"] for p in planned)
+    row = preset_name
+    label = str(spec.get("label") or "").strip()
+    if not label:
+        label = " + ".join(p["label"] for p in planned if p["label"]) or preset.get("label") or preset_name
+    row_image = planned[0]["stats"]["image"]
+    # Entitlement: existing preset row; clear modification gate when requested.
+    ent_path = GAME / "data" / "weapon-entitlements.json"
+    ent = json.loads(ent_path.read_text("utf-8"))
+    units = ent.setdefault("units", {})
+    ur = units.setdefault(unit, {"moveType": "air", "presets": {}, "slots": {}})
+    ur.setdefault("presets", {})
+    ur.setdefault("slots", {})
+    if strip_req:
+        ur["presets"][preset_name] = []
+    ent_text = json.dumps(ent, ensure_ascii=False, separators=(",", ":"))
+    return {
+        "ok": True, "mode": "whole",
+        "unit": unit, "unitName": UNIT_NAMES.get(unit, unit),
+        "preset": preset_name, "presetFile": preset_file,
+        "row": row, "label": label, "rowImage": row_image,
+        "mounts": [],
+        "whole": {
+            "preset": preset_name, "presetFile": preset_file,
+            "replacements": planned,
+        },
+        "replacements": planned,
+        "totals": {
+            "weaponDamage": total_damage,
+            "totalNuclearYield": total_yield,
+            "totalBombRocketMass": total_mass,
+            "totalBombCount": total_count,
+        },
+        "warnings": warnings,
+        "entitlement": {"preset": preset_name, "slots": {}},
+        "variantFiles": sorted(variant_files.keys()),
+        "options": {"stripReqModification": strip_req},
+        "_variantTexts": variant_files,
+        "_entText": ent_text,
+        "_entPath": str(ent_path),
+    }
+
+
 def normalize_plan(spec: dict):
+    if isinstance(spec, dict) and isinstance(spec.get("whole"), dict) and spec["whole"].get("preset"):
+        return normalize_whole_plan(spec)
     if not isinstance(spec, dict):
         raise ValueError("无效的配置")
     unit = str(spec.get("unit") or "").strip()
@@ -2537,7 +2809,224 @@ def make_preset_block(m: dict, tpl: dict | None, donor: str | None) -> str:
     return "\n".join(lines)
 
 
+def _build_whole_gui_members(base_members: dict, preset: str, label: str):
+    wv = base_members["scripts/weaponry/weaponryvisual.nut"].decode("utf-8")
+    anchor = "  if (isBulletsWithoutTracer(unit, visualItem))"
+    if wv.count(anchor) != 1:
+        raise ValueError("weaponryvisual marker not unique")
+    if label:
+        snippet = f'  if (visualItem?.name == "{preset}")\n    res.nameText = "{_nut_escape(label)}"\n'
+        wv = wv.replace(anchor, snippet + anchor, 1)
+    return wv
+
+
+def build_whole_patches(plan: dict, out_dir: Path, spec: dict):
+    """Build a patch replacing weapons inside an existing whole-aircraft preset."""
+    check_cancel()
+    unit = plan["unit"]
+    preset = plan["preset"]
+    preset_file = plan["presetFile"]
+    replacements = plan["whole"]["replacements"]
+    strip_req = bool((plan.get("options") or {}).get("stripReqModification", True))
+    members, _a = aces_member_map()
+    model_member = model_for_unit(unit, members)
+    model_text = read_aces_model(unit, model_member)
+    if model_text is None:
+        raise ValueError("无法读取模型")
+    preset_text = _aces_member_text(preset_file.lower())
+    if preset_text is None:
+        raise ValueError(f"无法读取整机预设文件: {preset_file}")
+
+    # --- model preset entry ---
+    wp = find_block(model_text, "weapon_presets")
+    if not wp:
+        raise ValueError("模型缺少 weapon_presets")
+    target_block = None
+    for pb in all_blocks(wp, "preset"):
+        nm = re.search(r'"name":t\s*=\s*"([^"]+)"', pb)
+        if nm and nm.group(1) == preset:
+            target_block = pb
+            break
+    if target_block is None:
+        raise ValueError(f"模型缺少整机预设: {preset}")
+    new_block = target_block
+    icons = [r.get("presetIcon") for r in replacements if r.get("presetIcon")]
+    for rep in replacements:
+        target = rep["targetWeapon"]
+        new_weapon = rep["weapon"]
+        icon = rep.get("presetIcon") or ""
+        wc = find_block(new_block, "weaponConfig")
+        if not wc:
+            continue
+        new_wc = wc
+        for wb in all_blocks(wc, "Weapon"):
+            bm = re.search(r'"blk":t\s*=\s*"([^"]+)"', wb)
+            if not bm or bm.group(1) != target:
+                continue
+            nb = re.sub(r'"blk":t\s*=\s*"[^"]*"', f'"blk":t = "{new_weapon}"', wb, count=1)
+            if icon:
+                nb = re.sub(r'"iconType":t\s*=\s*"[^"]*"', f'"iconType":t = "{icon}"', nb)
+            new_wc = new_wc.replace(wb, nb, 1)
+        new_block = new_block.replace(wc, new_wc, 1)
+        if icon:
+            wc2 = find_block(new_block, "weaponConfig")
+            if wc2:
+                new_wc2 = re.sub(
+                    r'("iconType":t\s*=\s*")bombs_[^"]*(")',
+                    lambda m, _icon=icon: m.group(1) + _icon + m.group(2),
+                    wc2,
+                )
+                new_block = new_block.replace(wc2, new_wc2, 1)
+    if strip_req:
+        new_block = strip_reqmod(new_block)
+    if brace_balance(new_block) != 0:
+        raise ValueError("整机预设块花括号不平衡")
+    model_text = model_text.replace(target_block, new_block, 1)
+    if brace_balance(model_text) != 0:
+        raise ValueError("ACES 模型花括号不平衡")
+
+    # --- weapon preset file (actual dropped weapons/emitters) ---
+    new_preset = preset_text
+    for rep in replacements:
+        target = rep["targetWeapon"]
+        new_weapon = rep["weapon"]
+        changed = 0
+        for wb in list(all_blocks(new_preset, "Weapon")):
+            bm = re.search(r'"blk":t\s*=\s*"([^"]+)"', wb)
+            if not bm or bm.group(1) != target:
+                continue
+            nb = re.sub(r'"blk":t\s*=\s*"[^"]*"', f'"blk":t = "{new_weapon}"', wb, count=1)
+            new_preset = new_preset.replace(wb, nb, 1)
+            changed += 1
+        if changed == 0:
+            raise ValueError(f"整机预设文件里找不到要替换的武器: {Path(target).name}")
+    if brace_balance(new_preset) != 0:
+        raise ValueError("整机预设文件花括号不平衡")
+
+    # --- GUI label for the existing preset row ---
+    check_cancel()
+    base_gui = WOP.read_archive(GAME / "client" / "gui.vromfs.bin")
+    gui_members = dict(base_gui.members)
+    wv2 = _build_whole_gui_members(base_gui.members, preset, plan.get("label") or "")
+    gui_members["scripts/weaponry/weaponryvisual.nut"] = wv2.encode("utf-8")
+
+    # --- ACES target ---
+    base_aces = WOP.read_archive(GAME / "client" / "aces.vromfs.bin")
+    aces_members = dict(base_aces.members)
+    l2k = {n.lower(): n for n in aces_members}
+    key = l2k.get(f"gamedata/flightmodels/{unit}.blk".lower()) or model_member
+    aces_members[key] = model_text.encode("utf-8")
+    pkey = l2k.get(preset_file.lower()) or preset_file
+    aces_members[pkey] = new_preset.encode("utf-8")
+    added = []
+    for vpath, vtext in (plan.get("_variantTexts") or {}).items():
+        if vpath.lower() in l2k:
+            ex = aces_members.get(l2k[vpath.lower()])
+            if ex is not None and ex.decode("utf-8", errors="replace").strip() != vtext.strip():
+                raise ValueError(f"变体武器已存在且内容不同: {vpath}")
+            continue
+        aces_members[vpath] = vtext.encode("utf-8")
+        l2k[vpath.lower()] = vpath
+        added.append(vpath)
+
+    # --- entitlement ---
+    ent_text = plan["_entText"]
+    out_dir.mkdir(parents=True, exist_ok=True)
+    src = out_dir / "sources"
+    src.mkdir(exist_ok=True)
+    (src / f"{unit}.blk").write_text(model_text, encoding="utf-8", newline="\n")
+    (src / f"preset-{preset.replace('/', '_')}.blk").write_text(new_preset, encoding="utf-8", newline="\n")
+    for vpath, vtext in (plan.get("_variantTexts") or {}).items():
+        (src / vpath.replace("/", "__")).write_text(vtext, encoding="utf-8", newline="\n")
+    (src / "weaponryvisual.nut").write_text(wv2, encoding="utf-8", newline="\n")
+    (out_dir / "weapon-entitlements.json").write_text(ent_text, encoding="utf-8")
+
+    aces_target = out_dir / "aces.target.vromfs.bin"
+    gui_target = out_dir / "gui.target.vromfs.bin"
+    aces_target_img = gui_target_img = None
+    if COMPOSE_MODE:
+        aces_target_img = WOP.pack_archive(base_aces, aces_members, aces_target, archive_name="aces")
+        gui_target_img = WOP.pack_archive(base_gui, gui_members, gui_target, archive_name="gui")
+    check_cancel()
+
+    tag = hashlib.sha1(f"{unit}|whole|{preset}|{time.time()}".encode("utf-8")).hexdigest()[:10]
+    pid_aces = f"nuclear-loadout-tool-{tag}-aces"
+    pid_gui = f"nuclear-loadout-tool-{tag}-gui"
+    aces_patch = out_dir / f"nuclear-loadout-tool-{tag}-aces-1.0.0.woppatch"
+    gui_patch = out_dir / f"nuclear-loadout-tool-{tag}-gui-1.0.0.woppatch"
+    readme = out_dir / "patch-README.md"
+    readme.write_text(
+        "Nuclear Loadout Tool generated whole-aircraft patch\n"
+        f"Unit: {unit} ({UNIT_NAMES.get(unit, unit)})\n"
+        f"Whole preset: {preset}\nLabel: {plan.get('label')}\nReplacements:\n" +
+        "\n".join(
+            f"- {Path(r['targetWeapon']).name} x{r['count']} -> {r['weapon']} "
+            f"(variant={r['variant']}, component={r['component']}, label={r['label']})"
+            for r in replacements
+        ) + "\n",
+        encoding="utf-8", newline="\n",
+    )
+    aces_manifest = gui_manifest = None
+    if not COMPOSE_MODE:
+        aces_manifest = _build_patch_from_state(
+            GAME / "client" / "aces.vromfs.bin", base_aces, aces_members, aces_patch,
+            patch_id=pid_aces, name="Nuclear Loadout Tool (ACES / whole loadout)",
+            version="1.0.0", description=f"{unit}: whole {preset}",
+            readme_path=readme, archive_name="aces",
+        )
+        gui_manifest = _build_patch_from_state(
+            GAME / "client" / "gui.vromfs.bin", base_gui, gui_members, gui_patch,
+            patch_id=pid_gui, name="Nuclear Loadout Tool (GUI / whole loadout)",
+            version="1.0.0", description=f"{unit}: whole {preset}",
+            readme_path=readme, archive_name="gui",
+        )
+    info = {
+        "ok": True, "manifestSchema": 2, "mode": "whole",
+        "unit": unit, "preset": preset, "presetFile": preset_file,
+        "row": preset, "label": plan.get("label"),
+        "replacements": [
+            {k: r.get(k) for k in ("targetWeapon", "weapon", "count", "variant", "component", "label", "libraryId")}
+            for r in replacements
+        ],
+        "mounts": [],
+        "totals": plan["totals"],
+        "warnings": plan.get("warnings") or [],
+        "outDir": portable_path(out_dir),
+        "acesPatch": aces_patch.name,
+        "guiPatch": gui_patch.name,
+        "entitlement": "weapon-entitlements.json",
+        "acesTargetSHA256": (aces_target_img.sha256 if aces_target_img else
+                             ((aces_manifest or {}).get("result") or {}).get("archiveSHA256", "")),
+        "guiTargetSHA256": (gui_target_img.sha256 if gui_target_img else
+                            ((gui_manifest or {}).get("result") or {}).get("archiveSHA256", "")),
+        "acesPatchSHA256": sha256_file(aces_patch) if aces_patch and aces_patch.exists() else "",
+        "guiPatchSHA256": sha256_file(gui_patch) if gui_patch and gui_patch.exists() else "",
+        "entitlementSHA256": sha256_bytes(ent_text.encode("utf-8")),
+        "addedAces": added,
+    }
+    lang_names = {}
+    for r in replacements:
+        if r.get("variant") and r.get("variantMember"):
+            stem = Path(r["variantMember"]).stem
+            label = str(r.get("variantLabel") or r.get("label") or plan.get("label") or "").strip()
+            if label:
+                lang_names[stem] = label
+    info["langNames"] = lang_names
+    if COMPOSE_MODE:
+        info["_composeAcesTarget"] = str(aces_target)
+        info["_composeGuiTarget"] = str(gui_target)
+    (out_dir / "tool-manifest.json").write_text(json.dumps(info, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    if not COMPOSE_MODE:
+        _ensure_info_lang_patch(info)
+    if bool(spec.get("_install")):
+        info["install"] = install_built(info)
+    return info
+
+
 def build_patches(plan: dict, out_dir: Path, spec: dict):
+    if plan.get("mode") == "whole":
+        return build_whole_patches(plan, out_dir, spec)
+    check_cancel()
     unit = plan["unit"]
     members, _a = aces_member_map()
     model_member = model_for_unit(unit, members)
@@ -2629,6 +3118,7 @@ def build_patches(plan: dict, out_dir: Path, spec: dict):
     if COMPOSE_MODE:
         aces_target_img = WOP.pack_archive(base_aces, aces_members, aces_target, archive_name="aces")
         gui_target_img = WOP.pack_archive(base_gui, gui_members, gui_target, archive_name="gui")
+    check_cancel()
 
     tag = hashlib.sha1(f"{unit}|{plan['row']}|{time.time()}".encode("utf-8")).hexdigest()[:10]
     pid_aces = f"nuclear-loadout-tool-{tag}-aces"
@@ -2937,18 +3427,22 @@ def _stage_patch_for_wop(patch: Path) -> Path:
 def install_built(info: dict):
     if game_running():
         raise RuntimeError("游戏正在运行，请先完全退出游戏再安装。")
+    check_cancel()
     backup = create_backup()
     entitlement = _file_from_info(info, "entitlement")
     aces_patch = _file_from_info(info, "acesPatch")
     gui_patch = _file_from_info(info, "guiPatch")
     try:
+        check_cancel()
         shutil.copy2(entitlement, GAME / "data" / "weapon-entitlements.json")
         aces_patch = _stage_patch_for_wop(aces_patch)
         gui_patch = _stage_patch_for_wop(gui_patch)
         run_wop(["enable", "--archive", "aces", "--patch", str(aces_patch)])
         run_wop(["enable", "--archive", "gui", "--patch", str(gui_patch)])
         run_wop(["sync", "--archive", "aces", "--install", "--game-root", str(GAME)])
+        check_cancel()
         run_wop(["sync", "--archive", "gui", "--install", "--game-root", str(GAME)])
+        check_cancel()
         lang_patch = _ensure_info_lang_patch(info)
         if lang_patch:
             lang_patch = _stage_patch_for_wop(lang_patch)
@@ -2964,6 +3458,7 @@ def install_built(info: dict):
             non_tool.append(lang_patch)
             _set_wop_state("lang", non_tool)
             run_wop(["sync", "--archive", "lang", "--install", "--game-root", str(GAME)])
+            check_cancel()
         else:
             state_now = _load_wop_state()
             if any(_is_tool_patch(e) for e in _enabled(state_now, "lang")):
@@ -3473,7 +3968,9 @@ def loadout_list():
             "id": d.get("id", p.stem), "name": d.get("name", p.stem),
             "unit": d.get("unit", ""), "row": d.get("row", ""),
             "draft": bool(d.get("draft")),
-            "mountCount": len(d.get("mounts") or []),
+            "mountCount": len(d.get("mounts") or []) or (1 if d.get("whole") else 0),
+            "whole": bool(d.get("whole")),
+            "wholePreset": (d.get("whole") or {}).get("preset", ""),
             "updatedAt": d.get("updatedAt", ""),
         })
     return {"ok": True, "loadouts": rows, "dir": str(LIB_LOADOUTS_DIR)}
@@ -3543,17 +4040,26 @@ def loadout_save(data: dict):
     if not unit:
         raise ValueError("挂载方案缺少机型")
     mounts = data.get("mounts")
-    if not isinstance(mounts, list) or not mounts:
-        raise ValueError("挂载方案至少需要一个挂点")
-    for m in mounts:
-        if not isinstance(m, dict):
-            raise ValueError("挂载方案包含无效挂点")
-        try:
-            int(m.get("slot"))
-        except Exception:
-            raise ValueError("挂载方案包含缺少有效槽位的挂点")
-        if not str(m.get("weapon") or "").strip():
-            raise ValueError("挂载方案包含缺少武器的挂点")
+    whole = data.get("whole") if isinstance(data.get("whole"), dict) else None
+    if whole and whole.get("preset"):
+        if not isinstance(whole.get("replacements"), list) or not whole["replacements"]:
+            raise ValueError("整机挂载至少需要一个武器替换项")
+        if mounts:
+            raise ValueError("整机挂载与逐槽位挂点不能同时保存")
+        mounts = []
+    else:
+        whole = None
+        if not isinstance(mounts, list) or not mounts:
+            raise ValueError("挂载方案至少需要一个挂点或整机挂载")
+        for m in mounts:
+            if not isinstance(m, dict):
+                raise ValueError("挂载方案包含无效挂点")
+            try:
+                int(m.get("slot"))
+            except Exception:
+                raise ValueError("挂载方案包含缺少有效槽位的挂点")
+            if not str(m.get("weapon") or "").strip():
+                raise ValueError("挂载方案包含缺少武器的挂点")
     lid = sanitize(data.get("id") or "", "")
     existing = None
     if lid and (LIB_LOADOUTS_DIR / f"{lid}.json").exists():
@@ -3574,6 +4080,8 @@ def loadout_save(data: dict):
         "createdAt": (existing or {}).get("createdAt") or _now_iso(),
         "updatedAt": _now_iso(),
     }
+    if whole:
+        scheme["whole"] = json.loads(json.dumps(whole, ensure_ascii=False))
     (LIB_LOADOUTS_DIR / f"{lid}.json").write_text(
         json.dumps(scheme, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return {"ok": True, "loadout": scheme, "dir": str(LIB_LOADOUTS_DIR)}
@@ -3608,6 +4116,8 @@ def loadout_copy(loadout_id: str, name: str = ""):
         "mounts": json.loads(json.dumps(src.get("mounts") or [], ensure_ascii=False)),
         "_options": json.loads(json.dumps(src.get("options") or {"stripReqModification": True}, ensure_ascii=False)),
     }
+    if src.get("whole"):
+        data["whole"] = json.loads(json.dumps(src["whole"], ensure_ascii=False))
     return loadout_save(data)
 
 
@@ -4968,6 +5478,8 @@ def _item_spec(item: dict):
             "_options": lo.get("options") or (lo.get("_options") or {"stripReqModification": True}),
             "mounts": lo.get("mounts") or [],
         }
+        if lo.get("whole"):
+            spec["whole"] = lo["whole"]
         return kind, iid, spec
     raise ValueError("未知队列项类型")
 
@@ -5293,6 +5805,12 @@ def _queue_localization_names(items: list) -> dict:
                     fallback,
                     Path(str(mount.get("weapon") or "")).stem,
                 ))
+            for rep in ((spec.get("whole") or {}).get("replacements") or []):
+                entries.append((
+                    rep.get("variant") or {},
+                    str(rep.get("label") or rep.get("name") or fallback),
+                    Path(str(rep.get("weapon") or "")).stem,
+                ))
         for variant, fallback, base_stem in entries:
             if not variant.get("enabled"):
                 continue
@@ -5561,12 +6079,14 @@ def queue_apply(payload: dict | None = None) -> dict:
     payload = payload or {}
     if game_running():
         raise RuntimeError("游戏正在运行，请先完全退出游戏再应用队列。")
+    check_cancel()
     items = payload.get("items") if payload.get("items") is not None else queue_get()["items"]
     # Build first (read-only) so a bad queue never touches the game.
     # Apply through WOP directly; WOP may add metadata members (for example
     # scripts/offline/installed_patches.nut in WOP 2.2.0), so a pre-packed
     # target archive hash is not a valid post-install expectation.
     info = _build_queue(items, pack_final=False, stage=False)
+    check_cancel()
     lang_names = _base_localization_names()
     lang_names.update(_queue_localization_names(items))
     lang_patch = _build_queue_lang_patch(
@@ -5576,14 +6096,17 @@ def queue_apply(payload: dict | None = None) -> dict:
         info["langPatch"] = lang_patch.name
         info["langPatchSHA256"] = sha256_file(lang_patch)
         _progress("apply", "已生成自定义武器显示名语言补丁")
+    check_cancel()
     _progress("apply", "正在备份当前游戏/WOP 状态...")
     backup = create_backup()
     state = _load_wop_state()
     try:
+        check_cancel()
         if items:
             for name in (info.get("acesPatch"), info.get("guiPatch")):
                 if name:
                     _stage_patch_for_wop(TOOL_DIR / info["outDir"] / name)
+        check_cancel()
         if lang_patch:
             _stage_patch_for_wop(lang_patch)
         for archive, tool_id, patch_file in (
@@ -5601,6 +6124,7 @@ def queue_apply(payload: dict | None = None) -> dict:
             if items:
                 non_tool.append(patch_file)
             _set_wop_state(archive, non_tool)
+            check_cancel()
         if lang_patch:
             non_tool = []
             for e in _enabled(state, "lang"):
@@ -5612,19 +6136,24 @@ def queue_apply(payload: dict | None = None) -> dict:
                 non_tool.append(p)
             non_tool.append(ACTIVE_PATCH_DIR / lang_patch.name)
             _set_wop_state("lang", non_tool)
+            check_cancel()
         else:
             state_now = _load_wop_state()
             if any(_is_tool_patch(e) for e in _enabled(state_now, "lang")):
                 _reset_lang_to_base()
         _progress("apply", "正在重建 ACES（WOP 官方重建，约 1~2 分钟）...")
         run_wop(["sync", "--archive", "aces", "--install", "--game-root", str(GAME)])
+        check_cancel()
         _progress("apply", "正在重建 GUI 并写入 entitlement...")
         run_wop(["sync", "--archive", "gui", "--install", "--game-root", str(GAME)])
+        check_cancel()
         if lang_patch:
             _progress("apply", "正在写入自定义武器显示名...")
             run_wop(["sync", "--archive", "lang", "--install", "--game-root", str(GAME)])
+            check_cancel()
         ent = TOOL_DIR / info["outDir"] / "weapon-entitlements.json"
         shutil.copy2(ent, GAME / "data" / "weapon-entitlements.json")
+        check_cancel()
         # WOP is authoritative: it may inject GUI metadata members during sync.
         # Verify current archives against WOP's recorded lastOutput.
         state_after = _load_wop_state()
@@ -5646,6 +6175,7 @@ def queue_apply(payload: dict | None = None) -> dict:
             "targetHashes": info.get("targetHashes") or {},
             "info": {k: v for k, v in info.items() if k not in ("active",)},
         }
+        check_cancel()
         _queue_applied_path().write_text(
             json.dumps(applied, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
         )
@@ -5734,7 +6264,7 @@ def read_stdin_json_optional():
 
 
 def main():
-    global PROGRESS_FILE
+    global PROGRESS_FILE, CANCEL_FILE
     ap = argparse.ArgumentParser()
     ap.add_argument("--game-root", required=True)
     ap.add_argument("--patchloader-dir", default="")
@@ -5743,7 +6273,7 @@ def main():
                                         "status", "cache-info", "cache-clear", "cache-build-templates",
                                         "library-info", "weapon-mount-list", "weapon-mount-get",
     "weapon-mount-new", "weapon-mount-save", "weapon-mount-delete", "weapon-mount-rename", "weapon-mount-copy", "weapon-deploy",
-    "blk-fields", "field-catalog",
+    "blk-fields", "field-catalog", "whole-presets",
     "loadout-list", "loadout-get", "loadout-new", "loadout-save", "loadout-delete", "loadout-rename", "loadout-copy",
                                         "env-status", "backend-status", "backend-apply", "patch-status",
                                         "queue-get", "queue-save", "queue-capture-base",
@@ -5754,10 +6284,14 @@ def main():
     ap.add_argument("--id", default="")
     ap.add_argument("--install", action="store_true")
     ap.add_argument("--max-models", type=int, default=None)
+    ap.add_argument("--cancel-file", default="")
     args = ap.parse_args()
     progress_path = os.environ.get("NUKE_TOOL_PROGRESS_FILE")
     if progress_path:
         PROGRESS_FILE = Path(progress_path)
+    cancel_path = args.cancel_file or os.environ.get("NUKE_TOOL_CANCEL_FILE") or ""
+    if cancel_path:
+        CANCEL_FILE = Path(cancel_path)
     try:
         init(Path(args.game_root), args.patchloader_dir or None)
         if args.command == "list-targets":
@@ -5800,6 +6334,10 @@ def main():
         elif args.command == "field-catalog":
             payload = read_stdin_json()
             emit(field_catalog(bool(payload.get("refresh"))))
+        elif args.command == "whole-presets":
+            if not args.unit:
+                raise ValueError("--unit required")
+            emit(whole_presets(args.unit))
         elif args.command == "weapon-deploy":
             payload = read_stdin_json()
             if args.install:
@@ -5870,6 +6408,9 @@ def main():
             emit(info)
         elif args.command == "rollback":
             emit(rollback(args.backup))
+    except Cancelled as e:
+        emit({"ok": False, "cancelled": True, "error": str(e)})
+        sys.exit(1)
     except Exception as e:
         emit({"ok": False, "error": str(e)})
         sys.exit(1)
