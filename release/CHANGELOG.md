@@ -1,3 +1,10 @@
+## 2026-12-17 17:45 — 后端热修：陆战历史自定义挂载 Unknown custom spawn weapon
+
+- `backend/ai_loadout_compat.py`：`install_spawn` 包装 `weapon_multiplier`，从 `weapon-entitlements.json` 读取该机型已登记的自定义武器组件，为 custom loadout 补最小合成定义与容量；未登记组件仍报 `Unknown custom spawn weapon`。修复 F/A-18E 等自制 B61 挂载在陆战历史无法重新出战（空战正常）；F-15EX 同样适用。
+- 同步 live backend、`data/ai-loadout-compat.json` hash、控制器 4.11.20 `payload`/`release`/zip（备份 `.bak-custom-spawn-20261217`，sha256 更新）；新增 `tests/check_custom_spawn_weapons.py`。
+- F-15EX 存档：`custom9` 名为 `B61` 实为 30kt；`custom10`（0.5kt）原“编组方案 #11”已改名为 `B-61 0.5kt`（备份 `f_15ex.blk.bak-name-b61-20261217`）。
+- 详见 `HOTFIX-custom-spawn-20261217.md`；工具 1.3.14 本身无需重装，重启游戏/控制器后生效。
+
 ## 2026-12-17 13:55 — 工具 v1.3.14
 
 - 挂载方案编辑器新增“整机挂载”：支持 Tu-4/B-29/B-17G/IL-28/nt_b_52h/tu_4_killstreak 等只靠模型 `weapon_presets` 定义挂载的机型；选择现有整机预设→目标武器→本地 wm，整体替换预设文件与模型 weaponConfig 中的对应武器，保留数量/原预设名，移除解锁要求并清空 entitlement 要求；方案可保存、复制、生成补丁、安装、入队。
