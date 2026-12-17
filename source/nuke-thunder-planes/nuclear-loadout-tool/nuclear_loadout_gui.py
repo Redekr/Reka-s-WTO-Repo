@@ -46,8 +46,10 @@ TRIGGER_VALUES = [
 
 NUCLEAR_CONVERT_FOLDERS = ("bombguns", "rocketguns")
 DEFAULT_FIELD_FAVORITES = [
-    "rocket.explosiveType", "rocket.explosiveMass", "rocket.warheadMass", "rocket.explosionEffect",
-    "bomb.explosiveType", "bomb.explosiveMass", "bomb.warheadMass", "bomb.explosionEffect",
+    "rocket.yield", "rocket.explosiveType", "rocket.explosiveMass", "rocket.guidanceType",
+    "rocket.explosionEffect", "rocket.groundCollisionEffect", "rocket.waterCollisionEffect",
+    "bomb.yield", "bomb.explosiveType", "bomb.explosiveMass",
+    "bomb.explosionEffect", "bomb.groundCollisionEffect", "bomb.waterCollisionEffect",
 ]
 
 
@@ -75,13 +77,31 @@ def load_field_favorites():
     try:
         if FAVORITES_PATH.exists():
             data = json.loads(FAVORITES_PATH.read_text("utf-8-sig"))
+            migrated = False
             if isinstance(data, list):
+                # v1.3.12 format: one-time migration, add newly built-in fields.
                 out = []
-                for item in data:
+                for item in list(data) + list(DEFAULT_FIELD_FAVORITES):
                     s = str(item).strip()
                     if s and s not in out:
                         out.append(s)
-                return out
+                migrated = True
+                try:
+                    FAVORITES_PATH.write_text(
+                        json.dumps({"schema": 2, "favorites": out}, ensure_ascii=False, indent=2) + "\n",
+                        encoding="utf-8",
+                    )
+                except Exception:
+                    pass
+            elif isinstance(data, dict):
+                out = []
+                for item in data.get("favorites") or []:
+                    s = str(item).strip()
+                    if s and s not in out:
+                        out.append(s)
+            else:
+                out = list(DEFAULT_FIELD_FAVORITES)
+            return out
     except Exception:
         pass
     return list(DEFAULT_FIELD_FAVORITES)
@@ -94,7 +114,10 @@ def save_field_favorites(items):
             s = str(item).strip()
             if s and s not in values:
                 values.append(s)
-        FAVORITES_PATH.write_text(json.dumps(values, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        FAVORITES_PATH.write_text(
+            json.dumps({"schema": 2, "favorites": values}, ensure_ascii=False, indent=2) + "\n",
+            encoding="utf-8",
+        )
     except Exception:
         pass
 
@@ -156,6 +179,105 @@ def validate_gui_blk_value(ftype, value):
     raise ValueError(f"不支持的字段类型: {ftype}")
 
 
+class ValuePickerDialog:
+    """Searchable dropdown for a BLK field value catalog."""
+
+    def __init__(self, app, title, field_label, values, current=""):
+        self.app = app
+        self.title = title
+        self.field_label = field_label
+        self.values = list(values or [])
+        self.current = str(current or "")
+        self.result = None
+        self.top = tk.Toplevel(app.root)
+        self.top.title(f"{title} — {field_label}")
+        self.top.geometry("760x560")
+        self.top.minsize(620, 420)
+        self.top.transient(app.root)
+        self._build()
+        self._refresh()
+        self.top.grab_set()
+        app.root.wait_window(self.top)
+
+    def _build(self):
+        top = self.top
+        bar = ttk.Frame(top, padding=(8, 6))
+        bar.pack(fill="x")
+        ttk.Label(bar, text="搜索:").pack(side="left")
+        self.search_var = tk.StringVar()
+        search_entry = ttk.Entry(bar, textvariable=self.search_var, width=40)
+        search_entry.pack(side="left", padx=6)
+        self.search_var.trace_add("write", lambda *_: self._refresh())
+        ttk.Label(bar, text=f"{self.field_label} · 共 {len(self.values)} 个目录值；也可取消后手动输入").pack(side="left", padx=8)
+        ttk.Button(bar, text="取消", command=self._cancel).pack(side="right")
+        ttk.Button(bar, text="使用选中值", command=self._pick).pack(side="right", padx=6)
+        frame = ttk.Frame(top, padding=(8, 0, 8, 8))
+        frame.pack(fill="both", expand=True)
+        self.tree = ttk.Treeview(frame, columns=("value", "count", "example"), show="headings", selectmode="browse")
+        for col, text, width in (("value", "值", 360), ("count", "使用次数", 80), ("example", "示例武器", 260)):
+            self.tree.heading(col, text=text)
+            self.tree.column(col, width=width, anchor="w", stretch=(col in ("value", "example")))
+        vsb = ttk.Scrollbar(frame, orient="vertical", command=self.tree.yview)
+        hsb = ttk.Scrollbar(frame, orient="horizontal", command=self.tree.xview)
+        self.tree.configure(yscrollcommand=vsb.set, xscrollcommand=hsb.set)
+        self.tree.grid(row=0, column=0, sticky="nsew")
+        vsb.grid(row=0, column=1, sticky="ns")
+        hsb.grid(row=1, column=0, sticky="ew")
+        frame.rowconfigure(0, weight=1)
+        frame.columnconfigure(0, weight=1)
+        self.tree.bind("<Double-1>", lambda _e: self._pick())
+        self.tree.bind("<Return>", lambda _e: self._pick())
+        self.top.bind("<Escape>", lambda _e: self._cancel())
+        self.top.after_idle(search_entry.focus_set)
+
+    def _match(self, row):
+        q = (self.search_var.get() or "").strip().lower()
+        if not q:
+            return True
+        value = str(row.get("value", ""))
+        examples = " ".join(str(x) for x in (row.get("examples") or []))
+        return q in value.lower() or q in examples.lower()
+
+    def _refresh(self):
+        self.tree.delete(*self.tree.get_children())
+        chosen = None
+        for row in self.values:
+            if not self._match(row):
+                continue
+            value = str(row.get("value", ""))
+            iid = value
+            n = 2
+            while self.tree.exists(iid):
+                iid = f"{value}#{n}"
+                n += 1
+            display = value if value != "" else "(空)"
+            examples = ", ".join(str(x) for x in (row.get("examples") or [])[:3])
+            self.tree.insert("", "end", iid=iid, values=(display, row.get("count", 0), examples))
+            if value == self.current and chosen is None:
+                chosen = iid
+        children = self.tree.get_children()
+        if chosen and self.tree.exists(chosen):
+            self.tree.selection_set(chosen)
+            self.tree.see(chosen)
+        elif children:
+            self.tree.selection_set(children[0])
+
+    def _pick(self):
+        sel = self.tree.selection()
+        if not sel:
+            return
+        vals = self.tree.item(sel[0], "values")
+        value = str(vals[0]) if vals else ""
+        if value == "(空)":
+            value = ""
+        self.result = value
+        self.top.destroy()
+
+    def _cancel(self):
+        self.result = None
+        self.top.destroy()
+
+
 class BlkFieldDialog:
     """Edit every scalar BLK field with input boxes; returns fieldEdits."""
 
@@ -167,6 +289,7 @@ class BlkFieldDialog:
         self.blocks = list(blocks or [{"path": "", "label": "(根)"}])
         self.favorites = [str(x) for x in (favorites or [])]
         self.result = None
+        self._catalog_values = []
         self.order = [f["ident"] for f in (fields or [])]
         self.top = tk.Toplevel(app.root)
         self.top.title("完整 BLK 字段编辑 — 核弹/武器挂载工具")
@@ -228,6 +351,8 @@ class BlkFieldDialog:
         btns = ttk.Frame(edit)
         btns.grid(row=1, column=0, columnspan=6, sticky="w", pady=(6, 0))
         ttk.Button(btns, text="更新选中字段", command=self._update_selected).pack(side="left")
+        self.pick_btn = ttk.Button(btns, text="选择目录值…", command=self._pick_selected_value, state="disabled")
+        self.pick_btn.pack(side="left", padx=6)
         ttk.Button(btns, text="删除选中字段", command=self._delete_selected).pack(side="left", padx=6)
         self.fav_btn = ttk.Button(btns, text="☆ 收藏 / 取消收藏", command=self._toggle_favorite)
         self.fav_btn.pack(side="left", padx=6)
@@ -270,7 +395,24 @@ class BlkFieldDialog:
         self.sel_path_var.set(ident)
         self.sel_type_var.set(f.get("type") or "r")
         self.sel_value_var.set(f.get("value") or "")
+        _spec, values = self.app._catalog_values_for(ident)
+        self._catalog_values = values
+        self.pick_btn.config(state="normal" if values else "disabled")
         self.top.after_idle(self.sel_value_entry.focus_set)
+
+    def _pick_selected_value(self):
+        ident = self._selected()
+        if not ident or not getattr(self, "_catalog_values", None):
+            return
+        spec, values = self.app._catalog_values_for(ident)
+        label = f"{spec['label']} · {ident}" if spec else ident
+        dlg = ValuePickerDialog(
+            self.app, "选择字段值", label, values, self.sel_value_var.get().strip(),
+        )
+        if dlg.result is None:
+            return
+        self.sel_value_var.set(dlg.result)
+        self._update_selected()
 
     def _refresh(self, keep=None):
         keep = keep or self._selected()
@@ -421,6 +563,11 @@ class App:
         self.lib_fav_meta = {}
         self.lib_fav_dirty = set()
         self.lib_fav_suppress = False
+        self.field_catalog = None
+        self.field_catalog_specs = []
+        self.field_catalog_stale = False
+        self._catalog_running = False
+        self._catalog_result = None
         self.lib_weapon_list = []
         self.lib_existing_weapon = None
         self.current_scheme_id = None
@@ -436,7 +583,7 @@ class App:
 
     # ---------------- UI ----------------
     def _build_ui(self):
-        self.root.title("核弹/武器挂载工具 v1.3.12 — WOP 0.9.6")
+        self.root.title("核弹/武器挂载工具 v1.3.13 — WOP 0.9.6")
         self.root.geometry("1280x860")
         self.root.minsize(1080, 720)
         style = ttk.Style()
@@ -684,11 +831,17 @@ class App:
         rawbar.grid(row=6, column=0, columnspan=4, sticky="w", pady=(6, 0))
         self.lib_blk_btn = ttk.Button(rawbar, text="完整 BLK 字段编辑…", command=self.lib_blk_edit)
         self.lib_blk_btn.pack(side="left")
+        ttk.Button(rawbar, text="选择当量…", command=self.pick_yield_value).pack(side="left", padx=(6, 0))
         self.lib_blk_info_var = tk.StringVar(value="可编辑所有 BLK 字段；常用字段可收藏到下方")
         ttk.Label(rawbar, textvariable=self.lib_blk_info_var, foreground="#555").pack(side="left", padx=8)
 
         self.lib_fav_lf = ttk.LabelFrame(right, text="常用 BLK 字段（收藏；可直接在输入框修改）", padding=8)
         self.lib_fav_lf.pack(fill="x", pady=(0, 6))
+        fav_top = ttk.Frame(self.lib_fav_lf)
+        fav_top.pack(fill="x", pady=(0, 4))
+        ttk.Button(fav_top, text="刷新字段值目录", command=self.refresh_field_catalog).pack(side="left")
+        self.lib_catalog_info_var = tk.StringVar(value="")
+        ttk.Label(fav_top, textvariable=self.lib_catalog_info_var, foreground="#555").pack(side="left", padx=8)
         self.lib_fav_inner = ttk.Frame(self.lib_fav_lf)
         self.lib_fav_inner.pack(fill="x")
         self.lib_fav_empty = ttk.Label(
@@ -1493,6 +1646,10 @@ class App:
             self.lib_vicon_var.set(i.get("iconType") or "")
             self.lib_vimage_var.set(i.get("image") or "")
         self._lib_refresh_variant_states()
+        try:
+            self._lib_refresh_favorites()
+        except Exception:
+            pass
 
     def _lib_yield_changed(self):
         try:
@@ -1511,6 +1668,163 @@ class App:
         if self.lib_info and self.lib_existing_weapon:
             return self.lib_existing_weapon
         return ""
+
+    def _ensure_field_catalog(self, force=False):
+        if self.field_catalog is not None and not force:
+            return True
+        try:
+            r = self.core("field-catalog", payload={"refresh": bool(force)})
+        except Exception as e:
+            self.log("字段值目录读取失败: " + str(e))
+            return False
+        if not r.get("ok"):
+            self.log("字段值目录读取失败: " + str(r.get("error", "未知错误")))
+            return False
+        self.field_catalog = r
+        self.field_catalog_specs = r.get("specs") or []
+        self.field_catalog_stale = bool(r.get("stale"))
+        self._update_catalog_info()
+        return True
+
+    def _update_catalog_info(self):
+        if not hasattr(self, "lib_catalog_info_var"):
+            return
+        if self._catalog_running:
+            self.lib_catalog_info_var.set("值目录：正在扫描所有弹药 BLK…")
+            return
+        if self.field_catalog:
+            fields = self.field_catalog.get("fields") or {}
+            count = sum(len(f.get("values") or []) for f in fields.values())
+            suffix = "（可能过期，点“刷新字段值目录”）" if self.field_catalog_stale else ""
+            self.lib_catalog_info_var.set(f"值目录：{len(fields)} 个字段 / {count} 个值{suffix}")
+        else:
+            self.lib_catalog_info_var.set("值目录：未加载")
+
+    def _catalog_spec_for(self, ident):
+        ident = str(ident or "")
+        key = ident.split(".")[-1]
+        for spec in (self.field_catalog_specs or []):
+            if ident in (spec.get("paths") or []) or key in (spec.get("keys") or []):
+                return spec
+        return None
+
+    def _catalog_values_for(self, ident):
+        spec = self._catalog_spec_for(ident)
+        if not self._ensure_field_catalog():
+            return spec, []
+        fields = (self.field_catalog or {}).get("fields") or {}
+        def merged(spec_obj):
+            merged_counts = {}
+            merged_examples = {}
+            for path in spec_obj.get("paths") or []:
+                for row in (fields.get(path) or {}).get("values") or []:
+                    value = str(row.get("value", ""))
+                    merged_counts[value] = merged_counts.get(value, 0) + int(row.get("count") or 0)
+                    ex = merged_examples.setdefault(value, [])
+                    for item in row.get("examples") or []:
+                        if item not in ex and len(ex) < 4:
+                            ex.append(item)
+            out = [{"value": v, "count": c, "examples": merged_examples.get(v, [])}
+                   for v, c in merged_counts.items()]
+            if spec_obj.get("kind") == "numeric":
+                def num_key(item):
+                    try:
+                        return (0, float(item["value"]), item["value"])
+                    except Exception:
+                        return (1, 0.0, item["value"])
+                out.sort(key=num_key)
+            else:
+                out.sort(key=lambda item: item["value"].lower())
+            return out
+        if spec and spec.get("mergePaths"):
+            values = merged(spec)
+            if values:
+                return spec, values
+        exact = fields.get(ident)
+        if exact:
+            return spec, exact.get("values") or []
+        if spec:
+            values = merged(spec)
+            if values:
+                return spec, values
+        return spec, []
+
+    def _pick_catalog_value(self, ident, current="", title="选择字段值"):
+        spec, values = self._catalog_values_for(ident)
+        if not values:
+            messagebox.showinfo("字段值目录", "当前字段在目录中没有匹配值；可直接在输入框手动填写。")
+            return None
+        label = f"{spec['label']} · {ident}" if spec else ident
+        dlg = ValuePickerDialog(self, title, label, values, current)
+        return dlg.result
+
+    def _pick_fav_value(self, ident):
+        var = self.lib_fav_vars.get(ident)
+        if var is None:
+            return
+        spec, _values = self._catalog_values_for(ident)
+        title = f"选择{spec['label']}" if spec else "选择字段值"
+        value = self._pick_catalog_value(ident, var.get().strip(), title=title)
+        if value is None:
+            return
+        self._lib_fav_set(var, value)
+        self.lib_fav_dirty.add(ident)
+
+    def pick_yield_value(self):
+        if not self._lib_base_member():
+            messagebox.showinfo("提示", "请先选择基础武器")
+            return
+        folder = (self.lib_info or {}).get("folder")
+        ident = "rocket.yield" if folder == "rocketguns" else "bomb.yield" if folder == "bombguns" else "yield"
+        value = self._pick_catalog_value(ident, self.lib_vyield_var.get().strip(), title="选择武器当量 (kt)")
+        if value is None or not str(value).strip():
+            return
+        self.lib_variant_var.set(True)
+        if not self.lib_vname_var.get().strip():
+            self._lib_fill_defaults(force=False)
+        if (self.lib_info or {}).get("yield") is None:
+            self.lib_nuke_var.set(True)
+        self.lib_vyield_var.set(str(value))
+        self._lib_refresh_variant_states()
+        self._lib_refresh_favorites()
+
+    def refresh_field_catalog(self):
+        if self._catalog_running:
+            return
+        self._catalog_running = True
+        self._catalog_result = None
+        self._update_catalog_info()
+        self.log("开始扫描所有武器 BLK 生成字段值目录（约 1-2 分钟）…")
+        game = self.game_var.get().strip() or str(self.game_root)
+        patchloader = self.patchloader_var.get().strip()
+        def worker():
+            try:
+                r = self._core_game(game, "field-catalog", payload={"refresh": True}, patchloader=patchloader)
+            except Exception as e:
+                r = {"ok": False, "error": str(e)}
+            self._catalog_result = r
+        threading.Thread(target=worker, daemon=True).start()
+        self.root.after(300, self._catalog_poll)
+
+    def _catalog_poll(self):
+        if self._catalog_result is None:
+            self.root.after(300, self._catalog_poll)
+            return
+        r = self._catalog_result
+        self._catalog_result = None
+        self._catalog_running = False
+        if not r.get("ok"):
+            self.log("字段值目录刷新失败: " + str(r.get("error", "未知错误")))
+            self._update_catalog_info()
+            messagebox.showerror("目录刷新失败", str(r.get("error", "未知错误")))
+            return
+        self.field_catalog = r
+        self.field_catalog_specs = r.get("specs") or []
+        self.field_catalog_stale = bool(r.get("stale"))
+        self._update_catalog_info()
+        self._lib_refresh_favorites()
+        self.log(f"字段值目录已刷新：{len(r.get('fields') or {})} 个字段")
+        messagebox.showinfo("目录已刷新", f"已重建字段值目录：{len(r.get('fields') or {})} 个字段。")
 
     def _lib_fav_set(self, var, value):
         self.lib_fav_suppress = True
@@ -1556,12 +1870,16 @@ class App:
                 self.lib_fav_dirty.discard(ident)
             row = ttk.Frame(self.lib_fav_inner)
             row.pack(fill="x", pady=1)
-            ttk.Label(row, text=ident, width=42, anchor="w").pack(side="left")
+            spec, catalog_values = self._catalog_values_for(ident)
+            row_label = f"{spec['label']} · {ident}" if spec else ident
+            ttk.Label(row, text=row_label, width=42, anchor="w").pack(side="left")
             ent = ttk.Entry(row, textvariable=var, width=32,
                             state="normal" if eff_exists else "disabled")
             ent.pack(side="left", fill="x", expand=True, padx=(4, 4))
             ttk.Label(row, text=("已删除" if not eff_exists else ftype),
                       foreground=("#999" if not eff_exists else "#555"), width=8).pack(side="left")
+            if catalog_values and eff_exists:
+                ttk.Button(row, text="选择", command=lambda p=ident: self._pick_fav_value(p)).pack(side="left", padx=(4, 0))
             ttk.Button(row, text="取消收藏", command=lambda p=ident: self._lib_remove_favorite(p)).pack(side="left", padx=(4, 0))
             self.lib_fav_meta[ident] = {
                 "effective_exists": eff_exists, "type": ftype,
@@ -1574,6 +1892,7 @@ class App:
                 text="暂无匹配的收藏字段；在“完整 BLK 字段编辑”里点“收藏”可固定常用字段。",
                 foreground="#666", wraplength=760,
             ).pack(anchor="w")
+        self._update_catalog_info()
 
     def _lib_refresh_favorites_data(self, variant):
         base = self._lib_base_member()

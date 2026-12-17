@@ -1,3 +1,11 @@
+## 2026-12-17 13:15 — 工具 v1.3.13
+
+- 新增字段值目录（可搜索选择 + 手动兜底）：首批武器当量（yield）、炸药类型（explosiveType）、炸药装药量（explosiveMass）、引导方式（guidanceType）、爆炸效果（explosionEffect）、地面/水面碰撞爆炸效果（groundCollisionEffect/waterCollisionEffect）。
+- 目录扫描当前 ACES 4,650 个武器 BLK，按字段域归并为 28 字段 / 1,398 值，缓存 `field-catalog.json`（~265KB）；后台刷新、签名过期提示。
+- 收藏区目录字段带“选择”按钮（搜索/次数/示例武器）；变体区新增“选择当量…”；完整字段编辑支持“选择目录值…”；仍可手动输入。
+- 新增 `VALUE_CATALOG_SPECS` 注册表作为后期扩充接口；默认收藏扩充并自动迁移旧列表格式。
+- 新增 `tests/test_field_catalog.py`（3 项）；全部 31 项测试通过。
+
 ## 2026-12-17 12:45 — 工具 v1.3.12
 
 - 新增“完整 BLK 字段编辑”：列表 + 输入框编辑变体所有标量字段（含嵌套块），支持搜索、修改、删除、在现有父块新增字段；存为 `fieldEdits` 并应用到 BLK 副本，不改基础武器。

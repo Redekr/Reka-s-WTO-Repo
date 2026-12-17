@@ -24,6 +24,9 @@ if ($LASTEXITCODE -ne 0) { throw "PyInstaller build failed" }
 # onefile bootloader's temporary-directory extraction issues on some systems.
 Copy-Item -LiteralPath (Join-Path $tool "nuclear_loadout_core.py") -Destination $outDir -Force
 Copy-Item -LiteralPath (Join-Path $tool "README.md") -Destination $outDir -Force
+if (Test-Path -LiteralPath (Join-Path $tool "field-catalog.json")) {
+  Copy-Item -LiteralPath (Join-Path $tool "field-catalog.json") -Destination $outDir -Force
+}
 Copy-Item -LiteralPath (Join-Path $tool "data") -Destination (Join-Path $outDir "data") -Recurse -Force
 if (Test-Path -LiteralPath (Join-Path $tool "cache")) {
   Copy-Item -LiteralPath (Join-Path $tool "cache") -Destination (Join-Path $outDir "cache") -Recurse -Force
@@ -35,7 +38,7 @@ if (Test-Path -LiteralPath (Join-Path $tool "payload")) {
   Copy-Item -LiteralPath (Join-Path $tool "payload") -Destination (Join-Path $outDir "payload") -Recurse -Force
 }
 
-$zip = Join-Path $distRoot "NuclearLoadoutTool-1.3.12.zip"
+$zip = Join-Path $distRoot "NuclearLoadoutTool-1.3.13.zip"
 if (Test-Path -LiteralPath $zip) { Remove-Item -LiteralPath $zip -Force }
 Compress-Archive -Path (Join-Path $outDir "*") -DestinationPath $zip -CompressionLevel Optimal
 Write-Host "Built:" (Join-Path $outDir "NuclearLoadoutTool.exe")

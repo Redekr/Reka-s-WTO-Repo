@@ -1361,6 +1361,51 @@ def replace_first_regex(text: str, pattern: str, value: str) -> str:
 
 NUCLEAR_CONVERSION_FOLDERS = ("bombguns", "rocketguns")
 
+# Value-catalog registry.  Add one entry here to make another BLK field
+# searchable/selectable in the GUI catalog; then rebuild field-catalog.json
+# (field-catalog refresh) and optionally add defaultFavorites.
+VALUE_CATALOG_SPECS = [
+    {
+        "id": "yield", "label": "武器当量 (kt)", "keys": ["yield"], "kind": "numeric",
+        "paths": ["rocket.yield", "bomb.yield"],
+        "mergePaths": True,
+        "defaultFavorites": ["rocket.yield", "bomb.yield"],
+    },
+    {
+        "id": "explosiveType", "label": "炸药类型", "keys": ["explosiveType"], "kind": "text",
+        "paths": ["rocket.explosiveType", "bomb.explosiveType", "bullet.explosiveType", "torpedo.explosiveType"],
+        "defaultFavorites": ["rocket.explosiveType", "bomb.explosiveType"],
+    },
+    {
+        "id": "explosiveMass", "label": "炸药装药量 (kg)", "keys": ["explosiveMass"], "kind": "numeric",
+        "paths": ["rocket.explosiveMass", "bomb.explosiveMass", "bullet.explosiveMass", "torpedo.explosiveMass"],
+        "defaultFavorites": ["rocket.explosiveMass", "bomb.explosiveMass"],
+    },
+    {
+        "id": "guidanceType", "label": "引导方式", "keys": ["guidanceType"], "kind": "text",
+        "paths": ["rocket.guidanceType", "bomb.guidanceType", "bullet.guidanceType", "torpedo.guidanceType"],
+        "defaultFavorites": ["rocket.guidanceType"],
+    },
+    {
+        "id": "explosionEffect", "label": "爆炸效果", "keys": ["explosionEffect"], "kind": "text",
+        "paths": ["rocket.explosionEffect", "bomb.explosionEffect", "bullet.explosionEffect", "torpedo.explosionEffect"],
+        "mergePaths": True,
+        "defaultFavorites": ["rocket.explosionEffect", "bomb.explosionEffect"],
+    },
+    {
+        "id": "groundCollisionEffect", "label": "地面爆炸/碰撞效果",
+        "keys": ["groundCollisionEffect"], "kind": "text",
+        "paths": ["rocket.groundCollisionEffect", "bomb.groundCollisionEffect", "bullet.groundCollisionEffect", "torpedo.groundCollisionEffect"],
+        "defaultFavorites": ["rocket.groundCollisionEffect", "bomb.groundCollisionEffect"],
+    },
+    {
+        "id": "waterCollisionEffect", "label": "水面爆炸/碰撞效果",
+        "keys": ["waterCollisionEffect"], "kind": "text",
+        "paths": ["rocket.waterCollisionEffect", "bomb.waterCollisionEffect", "bullet.waterCollisionEffect", "torpedo.waterCollisionEffect"],
+        "defaultFavorites": ["rocket.waterCollisionEffect", "bomb.waterCollisionEffect"],
+    },
+]
+
 
 def nuclear_icon_for(yield_kt: float) -> str:
     if yield_kt <= 10:
@@ -1671,6 +1716,132 @@ def apply_field_edits(text: str, edits: dict) -> str:
         lines.insert(insert_at, indent + f'"{key}":{ftype} = {_blk_format_value(ftype, value)}')
         current = "\n".join(lines)
     return current
+
+
+def _field_catalog_path() -> Path:
+    return Path(NUCLEAR_HOME or TOOL_DIR) / "field-catalog.json"
+
+
+def _field_catalog_signature() -> str:
+    try:
+        p = GAME / "client" / "aces.vromfs.bin"
+        st = p.stat()
+        return f"{st.st_size}:{st.st_mtime_ns}"
+    except Exception:
+        return "unknown"
+
+
+def _field_catalog_spec_hash() -> str:
+    raw = json.dumps(VALUE_CATALOG_SPECS, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(raw.encode("utf-8")).hexdigest()
+
+
+_CATALOG_BLOCKS = ("rocket", "bomb", "bullet", "torpedo", "payload", "shell", "gun", "missile")
+
+
+def _catalog_canonical_path(path: str) -> str:
+    """Collapse per-weapon/nested paths to a stable field domain.
+
+    e.g. ``37mm_xxx.bullet.explosiveType`` -> ``bullet.explosiveType``;
+    ``rocket.strikingPart.explosiveMass`` -> ``rocket.explosiveMass``.
+    """
+    parts = [p for p in str(path or "").split(".") if p]
+    if not parts:
+        return ""
+    key = parts[-1]
+    for part in reversed(parts[:-1]):
+        if part in _CATALOG_BLOCKS:
+            return f"{part}.{key}"
+    return key
+
+
+def build_field_catalog():
+    """Scan all weapon BLKs for the configured catalog fields (slow: cache it)."""
+    target = {}
+    for spec in VALUE_CATALOG_SPECS:
+        for key in spec.get("keys") or []:
+            target[str(key)] = spec
+    members, _ = aces_member_map()
+    counts = {}
+    examples = {}
+    started = time.time()
+    with open_aces() as (arc, table):
+        for low, real in members.items():
+            if not low.startswith("gamedata/weapons/") or not low.endswith(".blk"):
+                continue
+            try:
+                text = decode_member(arc, table, low)
+            except Exception:
+                continue
+            if not text:
+                continue
+            doc = parse_blk_fields(text)
+            stem = Path(real).stem
+            for f in doc["fields"]:
+                spec = target.get(f["key"])
+                if spec is None:
+                    continue
+                path = _catalog_canonical_path(".".join(f["path"]))
+                value = str(f["value"])
+                counts.setdefault(path, {})
+                counts[path][value] = counts[path].get(value, 0) + 1
+                ex = examples.setdefault(path, {}).setdefault(value, [])
+                if stem not in ex and len(ex) < 3:
+                    ex.append(stem)
+    fields = {}
+    for path, counter in counts.items():
+        kind = target.get(path.split(".")[-1], {}).get("kind", "text")
+        values = []
+        for value, count in counter.items():
+            values.append({
+                "value": value, "count": count,
+                "examples": sorted(examples.get(path, {}).get(value, [])),
+            })
+        if kind == "numeric":
+            def num_key(item):
+                try:
+                    return (0, float(item["value"]), item["value"])
+                except Exception:
+                    return (1, 0.0, item["value"])
+            values.sort(key=num_key)
+        else:
+            values.sort(key=lambda item: item["value"].lower())
+        fields[path] = {"kind": kind, "values": values}
+    return {
+        "schema": 1,
+        "generatedAt": _now_iso(),
+        "signature": _field_catalog_signature(),
+        "specHash": _field_catalog_spec_hash(),
+        "elapsedSeconds": round(time.time() - started, 1),
+        "specs": VALUE_CATALOG_SPECS,
+        "fields": fields,
+    }
+
+
+def field_catalog(force: bool = False):
+    """Return the cached weapon field-value catalog; rebuild only when asked."""
+    path = _field_catalog_path()
+    spec_hash = _field_catalog_spec_hash()
+    cached = None
+    if path.is_file():
+        try:
+            cached = json.loads(path.read_text("utf-8"))
+        except Exception:
+            cached = None
+    if cached and not force and cached.get("specHash") == spec_hash:
+        cached["stale"] = cached.get("signature") != _field_catalog_signature()
+        cached["cached"] = True
+        cached["ok"] = True
+        return cached
+    data = build_field_catalog()
+    try:
+        _atomic_write_json(path, data)
+    except Exception:
+        pass
+    data["stale"] = False
+    data["cached"] = False
+    data["ok"] = True
+    return data
 
 
 def apply_variant(base_text: str, folder: str, variant: dict):
@@ -5572,7 +5743,7 @@ def main():
                                         "status", "cache-info", "cache-clear", "cache-build-templates",
                                         "library-info", "weapon-mount-list", "weapon-mount-get",
     "weapon-mount-new", "weapon-mount-save", "weapon-mount-delete", "weapon-mount-rename", "weapon-mount-copy", "weapon-deploy",
-    "blk-fields",
+    "blk-fields", "field-catalog",
     "loadout-list", "loadout-get", "loadout-new", "loadout-save", "loadout-delete", "loadout-rename", "loadout-copy",
                                         "env-status", "backend-status", "backend-apply", "patch-status",
                                         "queue-get", "queue-save", "queue-capture-base",
@@ -5626,6 +5797,9 @@ def main():
             emit(weapon_mount_copy(str(payload.get("id") or ""), str(payload.get("name") or "")))
         elif args.command == "blk-fields":
             emit(blk_fields(read_stdin_json()))
+        elif args.command == "field-catalog":
+            payload = read_stdin_json()
+            emit(field_catalog(bool(payload.get("refresh"))))
         elif args.command == "weapon-deploy":
             payload = read_stdin_json()
             if args.install:

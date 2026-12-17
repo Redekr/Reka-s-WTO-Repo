@@ -1,8 +1,35 @@
-# 核弹/武器挂载工具 v1.3.12
+# 核弹/武器挂载工具 v1.3.13
 
 适用于 War Thunder Offline 0.9.6（客户端 2.61.0.11）的挂载编辑器：手动指定游戏根目录与 WOP-PatchLoader 目录，编辑/部署武器挂载与挂载方案，并在同一界面检测和维护 WOP 补丁与后端文件。
 
 > 首次使用先看界面第一个标签“**开始 / 使用说明**”。
+
+## v1.3.13：字段值目录（搜索选择）+ 后期可扩充
+
+### 首批接入的字段（可搜索选择，也可手动填写）
+
+| 类别 | 字段路径 | 目录值数量（示例） |
+|---|---|---|
+| 武器当量 | `rocket.yield` / `bomb.yield`（合并） | 12：0.5、5、10、30、35、100、400、1200、1450、1600、25000、50000 |
+| 炸药类型 | `rocket.explosiveType` / `bomb.explosiveType` / `bullet.explosiveType` / `torpedo.explosiveType` | 火箭 55、炸弹 43、子弹 58、鱼雷 8 |
+| 炸药装药量 | `rocket.explosiveMass` / `bomb.explosiveMass` / `bullet.explosiveMass` / `torpedo.explosiveMass` | 火箭 248、炸弹 218、子弹 541、鱼雷 56 |
+| 引导方式 | `rocket.guidanceType` / `bomb.guidanceType` / `bullet.guidanceType` / `torpedo.guidanceType` | 火箭 6：ir/laser/optical/radar/saclos/sns；炸弹 3 |
+| 爆炸效果 | `rocket.explosionEffect` / `bomb.explosionEffect` / `bullet.explosionEffect` / `torpedo.explosionEffect` | 火箭 12、炸弹 3、鱼雷 2（火箭/炸弹合并选择） |
+| 地面碰撞/爆炸效果 | `*.groundCollisionEffect` | 火箭 23、炸弹 7、子弹 39、鱼雷 1 |
+| 水面碰撞/爆炸效果 | `*.waterCollisionEffect` | 火箭 16、炸弹 7、子弹 21、鱼雷 1 |
+
+- 目录从当前合并 ACES 的全部武器 BLK 扫描生成：4,650 个文件；按字段域归并后 **28 个字段 / 1,398 个值**，缓存为工具目录 `field-catalog.json`（约 265KB）。
+- 生成一次约 2 分钟；已随包附带缓存。游戏/Mod 更新后可点“刷新字段值目录”后台重建；缓存过期会提示。
+- 使用方式：
+  - 主编辑器“常用 BLK 字段（收藏）”里，目录字段行带 **“选择”** 按钮（如 炸药类型 / 装药量 / 引导方式 / 爆炸效果 / 地面/水面效果），点开为**搜索 + 列表**，显示值、使用次数、示例武器；选中后填入。
+  - 变体区新增 **“选择当量…”**：打开目录选择当量；常规武器选择后会自动勾选“转换为核战斗部”。
+  - 完整 BLK 字段编辑里，选中目录字段后“选择目录值…”可用。
+  - 所有选择都可手动覆盖；目录只是建议，不阻止自定义/新 Mod 值。
+  - **爆炸效果相关**首批包含 `explosionEffect`、`groundCollisionEffect`、`waterCollisionEffect`；其他如 `ricochetEffect` 可在注册表里加一行后刷新。
+- 默认收藏同步扩充：`rocket.yield/explosiveType/explosiveMass/guidanceType/explosionEffect/groundCollisionEffect/waterCollisionEffect` 与 `bomb.*` 对应项；旧 `field-favorites.json`（列表格式）会自动迁移并补齐新默认项（一次性）。
+- **后期扩充接口**：核心 `VALUE_CATALOG_SPECS` 是唯一注册表；新增字段只需加一条 `{id,label,keys,kind,paths,mergePaths?,defaultFavorites?}`，再刷新目录（`field-catalog refresh` / GUI 按钮）并重启 GUI；完整字段编辑的“选择目录值”与收藏区的“选择”会自动支持该字段。
+- **说明**：已转换的核 AAM 在转换时移除了 `explosiveType`/`explosiveMass`，收藏区默认不显示；若要做 TNT 实验，请新建 wm 选常规 AAM（不勾核转换）。`rocket.yield`/`bomb.yield` 合并目录只含游戏现有/常见核当量，自定义当量仍可手输。
+- 测试：新增 `tests/test_field_catalog.py`（3 项）；全部 31 项测试通过。
 
 ## v1.3.12：完整 BLK 字段编辑 + 常用字段收藏 + wm/lo 副本
 
