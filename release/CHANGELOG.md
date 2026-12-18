@@ -1,3 +1,9 @@
+## 2026-12-18 22:40 — 工具 v1.3.15
+
+- 标准行冲突处理：`_strip_tool_entitlement` 自动清理残留的 `_tool_`/`_tool_nt` 行与 applied 记录行（修复 `q_5a_tool_o27_nt` 这类 entitlement 冲突）；真正冲突返回结构化 `conflict`。
+- GUI 在队列应用/生成、方案生成/安装时弹出“标准行冲突”，允许手动强制覆盖；强制重试会覆盖 entitlement 行、模型 `weapon_presets` 同名行与 `weaponPresets/<row>.blk`，仍走备份/回滚；拒绝则不改游戏。支持 `forceStandardRow` CLI/队列参数。
+- 验证：无 force 返回 conflict；force 构建/WOP verify 通过；15 项队列 apply 152s 成功并回滚；GUI 弹窗/重试冒烟；38 项测试通过。
+
 ## 2026-12-17 17:45 — 后端热修：陆战历史自定义挂载 Unknown custom spawn weapon
 
 - `backend/ai_loadout_compat.py`：`install_spawn` 包装 `weapon_multiplier`，从 `weapon-entitlements.json` 读取该机型已登记的自定义武器组件，为 custom loadout 补最小合成定义与容量；未登记组件仍报 `Unknown custom spawn weapon`。修复 F/A-18E 等自制 B61 挂载在陆战历史无法重新出战（空战正常）；F-15EX 同样适用。

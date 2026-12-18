@@ -1,8 +1,38 @@
-# 核弹/武器挂载工具 v1.3.14
+# 核弹/武器挂载工具 v1.3.15
 
 适用于 War Thunder Offline 0.9.6（客户端 2.61.0.11）的挂载编辑器：手动指定游戏根目录与 WOP-PatchLoader 目录，编辑/部署武器挂载与挂载方案，并在同一界面检测和维护 WOP 补丁与后端文件。
 
 > 首次使用先看界面第一个标签“**开始 / 使用说明**”。
+
+## v1.3.15：标准行冲突清理 + 手动强制覆盖
+
+### 问题
+
+- 应用队列时可能报：`entitlement 已存在标准行: q_5a_tool_o27_nt`（或 `标准挂载行已存在` / `装载预设文件已存在`）。
+- 原因有两类：
+  1. 旧工具行/旧队列行残留在基线 entitlement 中（例如名字含 `_tool_` 但不以 `_tool_nt` 结尾，旧清理规则漏掉）；
+  2. 真正与模型 `weapon_presets` 的标准行或 `weaponPresets/<row>.blk` 冲突。
+
+### 修复
+
+1. **自动清理旧工具行**：`_strip_tool_entitlement()` 现在同时移除 `_tool_` 行、`_tool_nt` 行，以及 applied 记录中对应的 `unit/row`；`q_5a_tool_o27_nt` 这类残留会在合成队列时自动从沙盒 entitlement 清理，不再阻断队列应用。
+2. **真正冲突时手动强制覆盖**：
+   - 核心在 entitlement / 模型标准行 / 装载文件冲突时返回结构化 `conflict`（`type/unit/row`），不再只是普通错误；
+   - GUI 在队列应用、队列生成、方案生成/安装收到 `conflict` 时弹出“**标准行冲突**”提示，说明机型/行名/冲突类型；
+   - 点“是”会以 `forceStandardRow=true` 重试：
+     - 覆盖 entitlement 中的该行与旧 slot 映射；
+     - 替换模型 `weapon_presets` 中同名 `preset` 条目；
+     - 覆盖/新增 `gamedata/flightmodels/weaponPresets/<row>.blk`；
+     - 仍按正常流程创建备份，失败可回滚；
+   - 点“否”则取消，不改游戏、不改队列；如果强制重试后仍冲突，显示原始错误，不会循环弹窗。
+3. CLI 也支持：`build`/`install` 的 spec 可带 `"forceStandardRow": true` 或 `_options.forceOverwriteStandardRow`；`queue-build`/`queue-apply` payload 可带 `"forceStandardRow": true`。
+
+### 验证
+
+- 当前 `lo_q_5a_o27` / `q_5a_tool_o27_nt` 冲突：直接规划无 force 时返回 `conflict.type=entitlement_standard_row`；force 时规划/构建成功，补丁包含模型行、loadout 文件与 entitlement 更新，WOP verify 通过。
+- 当前 15 项队列 `queue-apply`：自动清理旧 `q_5a_tool_o27_nt` 后成功（152.0s），随后已 `rollback` 恢复测试前哈希。
+- 新增 `tests/test_conflict_force.py`（3 项）；全部 **38 项测试通过**。
+- GUI 冒烟：冲突时弹窗、确认后以 `forceStandardRow` 重试、拒绝时不重试、已 force 后不循环弹窗。
 
 ## v1.3.14：挂载方案编辑器支持“整机挂载” + 应用补丁无损停止
 

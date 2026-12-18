@@ -551,6 +551,8 @@ class App:
         self._bg_result = None
         self._cancel_path = TOOL_DIR / "tool-cancel.flag"
         self._cancel_requested = False
+        self._async_command = None
+        self._async_payload = None
         self.library_mounts = []
         self.library_loadouts = []
         self.scheme_rows = []
@@ -586,7 +588,7 @@ class App:
 
     # ---------------- UI ----------------
     def _build_ui(self):
-        self.root.title("核弹/武器挂载工具 v1.3.14 — WOP 0.9.6")
+        self.root.title("核弹/武器挂载工具 v1.3.15 — WOP 0.9.6")
         self.root.geometry("1280x860")
         self.root.minsize(1080, 720)
         style = ttk.Style()
@@ -1328,6 +1330,8 @@ class App:
         self._run_core_progress("queue-build", {}, self._queue_build_done)
 
     def _queue_build_done(self, r):
+        if self._maybe_handle_conflict(r, self._queue_build_done):
+            return
         if r.get("cancelled"):
             self.log("已停止（无损）: " + str(r.get("error", "")))
             messagebox.showinfo("已停止（无损）", "已停止生成合并补丁。\n未安装、未改动游戏文件；队列保持不变。")
@@ -1360,6 +1364,8 @@ class App:
         self._run_core_progress("queue-apply", {}, self._queue_apply_done)
 
     def _queue_apply_done(self, r):
+        if self._maybe_handle_conflict(r, self._queue_apply_done):
+            return
         if r.get("cancelled"):
             self.log("已停止（无损）: " + str(r.get("error", "")))
             try:
@@ -1411,10 +1417,55 @@ class App:
         self.queue_progress_var.set("已请求停止：等待当前步骤结束，随后无损回滚…")
         self.log("已请求停止：不会保留本次半成品；若已开始写入，将在当前 WOP 步骤结束后恢复备份。")
 
+    def _maybe_handle_conflict(self, r, done_callback):
+        """Offer a manual force-overwrite when a standard row already exists."""
+        if not isinstance(r, dict):
+            return False
+        conflict = r.get("conflict")
+        if not conflict or r.get("ok"):
+            return False
+        # If this run was already the force-retry and still conflicts, let the
+        # normal error path surface it instead of prompting in a loop.
+        if (self._async_payload or {}).get("forceStandardRow"):
+            return False
+        labels = {
+            "entitlement_standard_row": "entitlement 中已存在该行",
+            "standard_row": "模型 weapon_presets 中已存在该行",
+            "loadout_member": "weaponPresets 装载文件已存在",
+        }
+        ctype = str(conflict.get("type") or "")
+        row = str(conflict.get("row") or "")
+        unit = str(conflict.get("unit") or "")
+        detail = labels.get(ctype, ctype or "标准行冲突")
+        msg = (
+            "检测到标准行冲突：\n\n"
+            f"机型: {unit}\n"
+            f"行名: {row}\n"
+            f"类型: {detail}\n\n"
+            "该行已存在于标准装载/entitlement 中。是否强制覆盖并继续？\n\n"
+            "强制覆盖会替换该行在模型 weapon_presets、weaponPresets/<row>.blk "
+            "与 entitlement 中的内容；写入前仍会按正常流程创建备份，失败可回滚。"
+        )
+        if not messagebox.askyesno("标准行冲突", msg, parent=self.root):
+            self.log(f"已取消强制覆盖标准行: {unit}/{row}")
+            self.set_status("已取消（标准行冲突）")
+            self.queue_progress_var.set("已取消（标准行冲突）")
+            return "declined"
+        payload = dict(self._async_payload or {})
+        payload["forceStandardRow"] = True
+        self.log(f"用户确认强制覆盖标准行: {unit}/{row}（{detail}）")
+        self._run_core_progress(self._async_command, payload, done_callback)
+        return "retry"
+
     def _run_core_progress(self, command, payload, done_callback, allow_stop=True):
         if self._queue_running:
             return
         self._queue_running = True
+        self._async_command = command
+        try:
+            self._async_payload = json.loads(json.dumps(payload or {}, ensure_ascii=False))
+        except Exception:
+            self._async_payload = payload
         self._stop_allowed = bool(allow_stop)
         self._cancel_requested = False
         try:
@@ -3187,6 +3238,14 @@ class App:
         self._run_core_progress(cmd, spec, lambda r: self._direct_build_done(r, install))
 
     def _direct_build_done(self, r, install):
+        conflict_result = self._maybe_handle_conflict(r, lambda rr: self._direct_build_done(rr, install))
+        if conflict_result == "retry":
+            return
+        if conflict_result == "declined":
+            self.build_btn.config(state="normal")
+            self.install_btn.config(state="normal")
+            self.idle()
+            return
         try:
             if r.get("cancelled"):
                 self.log("已停止（无损）: " + str(r.get("error", "")))

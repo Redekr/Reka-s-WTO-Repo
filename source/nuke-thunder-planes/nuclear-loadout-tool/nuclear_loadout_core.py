@@ -62,6 +62,14 @@ class Cancelled(Exception):
     """Raised when the user requests a lossless stop."""
 
 
+class ConflictError(ValueError):
+    """A standard row/loadout conflict that may be force-overwritten by the user."""
+
+    def __init__(self, message, conflict=None):
+        super().__init__(message)
+        self.conflict = dict(conflict or {})
+
+
 def check_cancel():
     path = str(CANCEL_FILE or os.environ.get("NUKE_TOOL_CANCEL_FILE") or "").strip()
     if path and Path(path).is_file():
@@ -2174,6 +2182,7 @@ def normalize_whole_plan(spec: dict):
     ur = units.setdefault(unit, {"moveType": "air", "presets": {}, "slots": {}})
     ur.setdefault("presets", {})
     ur.setdefault("slots", {})
+    existing_entitlement_row = row in ur["presets"]
     if strip_req:
         ur["presets"][preset_name] = []
     ent_text = json.dumps(ent, ensure_ascii=False, separators=(",", ":"))
@@ -2221,6 +2230,11 @@ def normalize_plan(spec: dict):
         raise ValueError(f"机型没有可用模型: {unit}")
     opts = spec.get("_options") or {}
     strip_req = bool(opts.get("stripReqModification", True))
+    force_standard = bool(
+        opts.get("forceOverwriteStandardRow")
+        or spec.get("forceOverwriteStandardRow")
+        or spec.get("forceStandardRow")
+    )
 
     A = analyze(unit)
     if not A.get("ok"):
@@ -2487,11 +2501,22 @@ def normalize_plan(spec: dict):
     if not row.endswith("_nt"):
         row = row + "_nt"
     model_text = read_aces_model(unit, model_member)
-    if any(n == row for n, _ in weapon_preset_entries(model_text)):
-        raise ValueError(f"标准挂载行已存在: {row}")
+    existing_model_row = any(n == row for n, _ in weapon_preset_entries(model_text))
     loadout_member = f"gamedata/flightmodels/weaponpresets/{row}.blk"
-    if loadout_member.lower() in members:
-        raise ValueError(f"装载预设文件已存在: {loadout_member}")
+    existing_loadout_member = loadout_member.lower() in members
+    if not force_standard:
+        if existing_model_row:
+            raise ConflictError(
+                f"标准挂载行已存在: {row}",
+                {"type": "standard_row", "unit": unit, "row": row,
+                 "model": True, "loadout": existing_loadout_member},
+            )
+        if existing_loadout_member:
+            raise ConflictError(
+                f"装载预设文件已存在: {loadout_member}",
+                {"type": "loadout_member", "unit": unit, "row": row,
+                 "model": existing_model_row, "loadout": True},
+            )
     row_label = str(spec.get("label") or "").strip()
     if not row_label:
         row_label = " + ".join(p["label"] for p in planned)
@@ -2513,8 +2538,25 @@ def normalize_plan(spec: dict):
     ur = units.setdefault(unit, {"moveType": "air", "presets": {}, "slots": {}})
     ur.setdefault("presets", {})
     ur.setdefault("slots", {})
+    existing_entitlement_row = row in ur["presets"]
     if row in ur["presets"] and not str(row).endswith("_tool_nt"):
-        raise ValueError(f"entitlement 已存在标准行: {row}")
+        if not force_standard:
+            raise ConflictError(
+                f"entitlement 已存在标准行: {row}",
+                {"type": "entitlement_standard_row", "unit": unit, "row": row,
+                 "model": existing_model_row, "loadout": existing_loadout_member},
+            )
+    if force_standard and (existing_model_row or existing_loadout_member):
+        old_text = _aces_member_text(loadout_member.lower()) or ""
+        old_pairs = re.findall(
+            r'"slot":i\s*=\s*(\d+)\s*\n\s*"preset":t\s*=\s*"([^"]+)"', old_text
+        )
+        new_pairs = {(int(p["slot"]), p["preset"]) for p in planned}
+        for old_slot, old_preset in old_pairs:
+            if (int(old_slot), old_preset) not in new_pairs:
+                sl = ur["slots"].get(str(old_slot)) or {}
+                if old_preset in sl:
+                    sl.pop(old_preset, None)
     ur["presets"][row] = []
     for p in planned:
         sl = ur["slots"].setdefault(str(p["slot"]), {})
@@ -2543,6 +2585,8 @@ def normalize_plan(spec: dict):
         },
         "variantFiles": sorted(variant_files.keys()),
         "options": {"stripReqModification": strip_req},
+        "forceOverwriteStandardRow": force_standard,
+        "overwriteStandardRow": bool(force_standard and (existing_model_row or existing_loadout_member or existing_entitlement_row)),
         "_variantTexts": variant_files,
         "_entText": ent_text,
         "_entPath": str(ent_path),
@@ -3052,10 +3096,30 @@ def build_patches(plan: dict, out_dir: Path, spec: dict):
     wp = find_block(text, "weapon_presets")
     if not wp:
         raise ValueError("模型缺少 weapon_presets")
+    force_standard = bool(plan.get("forceOverwriteStandardRow"))
     entry = make_preset_entry(plan["row"], f"gamedata/flightmodels/weaponpresets/{plan['row']}.blk")
-    if f'"name":t = "{plan["row"]}"' in text:
-        raise ValueError("模型已存在同名装载行")
-    text = replace_once(text, wp, insert_children(wp, [entry], "preset"))
+    existing_entry = None
+    for pb in all_blocks(wp, "preset"):
+        nm = re.search(r'"name":t\s*=\s*"([^"]+)"', pb)
+        if nm and nm.group(1) == plan["row"]:
+            existing_entry = pb
+            break
+    if existing_entry is not None:
+        if not force_standard:
+            raise ConflictError(
+                f"标准挂载行已存在: {plan['row']}",
+                {"type": "standard_row", "unit": unit, "row": plan["row"],
+                 "model": True, "loadout": True},
+            )
+        text = text.replace(existing_entry, reindent(entry, child_indent(wp, "preset")), 1)
+    else:
+        if f'"name":t = "{plan["row"]}"' in text and not force_standard:
+            raise ConflictError(
+                "模型已存在同名装载行",
+                {"type": "standard_row", "unit": unit, "row": plan["row"],
+                 "model": True, "loadout": False},
+            )
+        text = replace_once(text, wp, insert_children(wp, [entry], "preset"))
     # CCIP flags for any bomb/rocket/container mount
     if any(m["folder"] in ("bombguns", "rocketguns", "containers", "torpedoes", "mines") for m in plan["mounts"]):
         if '"haveCCIPForBombs"' not in text:
@@ -4661,6 +4725,14 @@ def _strip_tool_entitlement(ent: dict, applied: dict | None = None) -> list:
                 if isinstance(it, dict):
                     infos.append(it)
     for info in infos:
+        iunit = str(info.get("unit") or "")
+        irow = str(info.get("row") or "")
+        if iunit and irow:
+            iur = units.get(iunit) or {}
+            ipresets = iur.get("presets") or {}
+            if irow in ipresets:
+                ipresets.pop(irow, None)
+                removed.append(f"{iunit}:{irow}")
         for m in info.get("mounts") or []:
             unit = str(m.get("unit") or "")
             row = str(m.get("row") or "")
@@ -4688,7 +4760,7 @@ def _strip_tool_entitlement(ent: dict, applied: dict | None = None) -> list:
                     removed.append(f"{unit}:{slot}:{preset}")
     for unit, ur in units.items():
         presets = ur.get("presets") or {}
-        for row in [r for r in list(presets) if str(r).endswith("_tool_nt")]:
+        for row in [r for r in list(presets) if str(r).endswith("_tool_nt") or "_tool_" in str(r)]:
             presets.pop(row, None)
             removed.append(f"{unit}:{row}")
     return removed
@@ -5465,17 +5537,20 @@ def queue_status() -> dict:
     }
 
 
-def _item_spec(item: dict):
+def _item_spec(item: dict, force_standard: bool = False):
     kind = item.get("kind")
     iid = item.get("id")
     if kind == "mount":
         return kind, iid, {"mountId": iid, "install": False}
     if kind == "loadout":
         lo = loadout_get(iid)["loadout"]
+        opts = dict(lo.get("options") or (lo.get("_options") or {"stripReqModification": True}))
+        if force_standard:
+            opts["forceOverwriteStandardRow"] = True
         spec = {
             "unit": lo.get("unit", ""), "row": lo.get("row", ""),
             "label": lo.get("label", ""),
-            "_options": lo.get("options") or (lo.get("_options") or {"stripReqModification": True}),
+            "_options": opts,
             "mounts": lo.get("mounts") or [],
         }
         if lo.get("whole"):
@@ -5510,7 +5585,7 @@ def _apply_built_to_sandbox(info: dict) -> None:
     shutil.copy2(ent, GAME / "data" / "weapon-entitlements.json")
 
 
-def _compose_queue(items: list):
+def _compose_queue(items: list, force_standard: bool = False):
     global GAME, OUTPUT_OVERRIDE, _CACHE_SIG_OVERRIDE, COMPOSE_MODE
     sandbox = Path(tempfile.mkdtemp(prefix="queue-", dir=str(TOOL_DIR)))
     (sandbox / "client").mkdir(parents=True, exist_ok=True)
@@ -5547,7 +5622,7 @@ def _compose_queue(items: list):
         GAME = sandbox
         _progress("compose", f"正在准备队列（{len(items)} 项）...", 0, len(items))
         for idx, item in enumerate(items):
-            kind, iid, spec = _item_spec(item)
+            kind, iid, spec = _item_spec(item, force_standard=force_standard)
             label = f"{'挂载' if kind == 'mount' else '方案'} {iid}"
             _progress("compose", f"正在合成 {idx + 1}/{len(items)}：{label}", idx + 1, len(items))
             item_out = sandbox / f"item-{idx}"
@@ -5628,8 +5703,10 @@ def _build_patch_from_state(base_path: Path, base_img, final_members: dict, out_
         WOP.read_archive = orig_read
 
 
-def _build_queue(items: list, pack_final: bool = False, stage: bool = True) -> dict:
-    sandbox, base_meta, results, warnings, overlay_state = _compose_queue(items)
+def _build_queue(items: list, pack_final: bool = False, stage: bool = True,
+                 force_standard: bool = False) -> dict:
+    sandbox, base_meta, results, warnings, overlay_state = _compose_queue(
+        items, force_standard=force_standard)
     try:
         if pack_final and items:
             _progress("build", "正在打包最终归档（应用队列需要，约数十秒）...")
@@ -5727,7 +5804,8 @@ def queue_build(payload: dict | None = None) -> dict:
         items = payload["items"]
     else:
         items = queue_get()["items"]
-    info = _build_queue(items, pack_final=False, stage=False)
+    info = _build_queue(items, pack_final=False, stage=False,
+                        force_standard=bool(payload.get("forceStandardRow")))
     lang_names = _base_localization_names()
     lang_names.update(_queue_localization_names(items))
     lang_patch = _build_queue_lang_patch(lang_names, TOOL_DIR / info["outDir"])
@@ -6085,7 +6163,8 @@ def queue_apply(payload: dict | None = None) -> dict:
     # Apply through WOP directly; WOP may add metadata members (for example
     # scripts/offline/installed_patches.nut in WOP 2.2.0), so a pre-packed
     # target archive hash is not a valid post-install expectation.
-    info = _build_queue(items, pack_final=False, stage=False)
+    info = _build_queue(items, pack_final=False, stage=False,
+                        force_standard=bool(payload.get("forceStandardRow")))
     check_cancel()
     lang_names = _base_localization_names()
     lang_names.update(_queue_localization_names(items))
@@ -6408,6 +6487,9 @@ def main():
             emit(info)
         elif args.command == "rollback":
             emit(rollback(args.backup))
+    except ConflictError as e:
+        emit({"ok": False, "conflict": e.conflict, "error": str(e)})
+        sys.exit(1)
     except Cancelled as e:
         emit({"ok": False, "cancelled": True, "error": str(e)})
         sys.exit(1)
