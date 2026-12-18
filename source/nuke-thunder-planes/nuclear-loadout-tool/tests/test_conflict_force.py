@@ -64,5 +64,36 @@ class QueueForcePlumbingTests(unittest.TestCase):
         self.assertFalse(normal["_options"].get("forceOverwriteStandardRow"))
 
 
+class CacheRecoveryTests(unittest.TestCase):
+    def test_corrupt_sqlite_cache_is_moved_and_rebuilt(self):
+        tmp = tempfile.TemporaryDirectory()
+        saved = (core.CACHE_DIR, core.CACHE_DB, core._CACHE_CONN,
+                 core._CACHE_SIG, core._CACHE_SIG_OVERRIDE)
+        try:
+            core.CACHE_DIR = Path(tmp.name)
+            core.CACHE_DB = core.CACHE_DIR / "loadout-cache.sqlite"
+            core.CACHE_DB.write_bytes(b"this is not a sqlite database" * 256)
+            core._CACHE_CONN = None
+            core._CACHE_SIG = None
+            core._CACHE_SIG_OVERRIDE = "test-sig"
+            db = core._cache_connect()
+            db.execute("SELECT 1").fetchone()
+            self.assertTrue(core.CACHE_DB.is_file())
+            corrupt = list(core.CACHE_DIR.glob("loadout-cache.sqlite.corrupt-*"))
+            self.assertTrue(corrupt, "corrupt cache should be kept as .corrupt-*")
+            self.assertTrue((core.CACHE_DIR / "recovery.log").is_file())
+            core.cache_meta_set("probe", "ok")
+            self.assertEqual(core.cache_meta_get("probe"), "ok")
+        finally:
+            try:
+                if core._CACHE_CONN is not None:
+                    core._CACHE_CONN.close()
+            except Exception:
+                pass
+            (core.CACHE_DIR, core.CACHE_DB, core._CACHE_CONN,
+             core._CACHE_SIG, core._CACHE_SIG_OVERRIDE) = saved
+            tmp.cleanup()
+
+
 if __name__ == "__main__":
     unittest.main()

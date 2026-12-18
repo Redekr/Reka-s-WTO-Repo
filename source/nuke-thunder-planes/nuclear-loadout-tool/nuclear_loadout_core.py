@@ -722,7 +722,7 @@ def _cache_file_sig():
     return "|".join(parts)
 
 
-def _cache_connect():
+def _cache_open():
     global _CACHE_CONN, _CACHE_SIG
     sig = _cache_file_sig()
     if _CACHE_CONN is not None and _CACHE_SIG == sig:
@@ -735,6 +735,14 @@ def _cache_connect():
         _CACHE_CONN = None
     CACHE_DIR.mkdir(parents=True, exist_ok=True)
     db = sqlite3.connect(str(CACHE_DB), timeout=60)
+    try:
+        qc = db.execute("PRAGMA quick_check").fetchone()
+    except Exception:
+        db.close()
+        raise
+    if not qc or str(qc[0]).lower() != "ok":
+        db.close()
+        raise sqlite3.DatabaseError("SQLite cache quick_check failed")
     db.execute("PRAGMA journal_mode=WAL")
     db.execute("PRAGMA synchronous=NORMAL")
     for table, col in (("meta", "key TEXT PRIMARY KEY, value TEXT"),
@@ -781,6 +789,57 @@ def _cache_connect():
     _CACHE_CONN = db
     _CACHE_SIG = sig
     return db
+
+
+def _cache_recover(reason=""):
+    """Move a malformed cache DB aside and start fresh; user data is separate."""
+    global _CACHE_CONN, _CACHE_SIG
+    if _CACHE_CONN is not None:
+        try:
+            _CACHE_CONN.close()
+        except Exception:
+            pass
+    _CACHE_CONN = None
+    _CACHE_SIG = None
+    stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+    moved = []
+    for suffix in ("", "-wal", "-shm"):
+        p = Path(str(CACHE_DB) + suffix)
+        if not p.exists():
+            continue
+        dst = p.with_name(p.name + f".corrupt-{stamp}")
+        try:
+            p.replace(dst)
+            moved.append(str(dst))
+        except Exception:
+            try:
+                p.unlink()
+                moved.append(str(p))
+            except Exception:
+                pass
+    try:
+        CACHE_DIR.mkdir(parents=True, exist_ok=True)
+        with (CACHE_DIR / "recovery.log").open("a", encoding="utf-8") as fh:
+            fh.write(
+                f"{datetime.now().isoformat(timespec='seconds')} cache recovered"
+                f" reason={reason or 'malformed'} moved={moved}\n"
+            )
+    except Exception:
+        pass
+    return moved
+
+
+def _cache_connect():
+    """Open the cache; auto-recover once if the SQLite image is malformed."""
+    global _CACHE_CONN, _CACHE_SIG
+    sig = _cache_file_sig()
+    if _CACHE_CONN is not None and _CACHE_SIG == sig:
+        return _CACHE_CONN
+    try:
+        return _cache_open()
+    except sqlite3.DatabaseError as e:
+        _cache_recover(str(e))
+        return _cache_open()
 
 
 def cache_meta_get(key, default=None):

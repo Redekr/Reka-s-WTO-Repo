@@ -1,8 +1,31 @@
-# 核弹/武器挂载工具 v1.3.15
+# 核弹/武器挂载工具 v1.3.16
 
 适用于 War Thunder Offline 0.9.6（客户端 2.61.0.11）的挂载编辑器：手动指定游戏根目录与 WOP-PatchLoader 目录，编辑/部署武器挂载与挂载方案，并在同一界面检测和维护 WOP 补丁与后端文件。
 
 > 首次使用先看界面第一个标签“**开始 / 使用说明**”。
+
+## v1.3.16：SQLite 缓存损坏自动恢复
+
+### “database disk image is malformed”是什么
+
+- 这是 **SQLite 缓存数据库**损坏的报错，不是游戏、武器/挂载库或方案数据损坏。
+- 文件位置：工具目录 `cache\loadout-cache.sqlite`（加速 ACES 模型/武器/模板查询的缓存）。
+- 常见诱因：在旧工具运行、SQLite/WAL 尚未关闭时复制 `cache` 目录（如便携包打包/拷贝），或异常退出、断电、磁盘故障。
+- 该缓存可以完全重建；你的 `library\`（wm/lo）、`deployment.json`、`runtime\`（基线/备份）、游戏文件不受影响。
+
+### v1.3.16 修复
+
+- `_cache_connect()` 增加 **打开时 `PRAGMA quick_check`**；如果损坏或查询报 `sqlite3.DatabaseError`：
+  - 将损坏的 `loadout-cache.sqlite`（以及 `-wal`/`-shm`）改名为 `loadout-cache.sqlite.corrupt-<时间>` 备份；
+  - 记录到 `cache\recovery.log`；
+  - 自动新建空缓存，后续命令正常重建，不再弹“加载失败”。
+- 你的旧损坏缓存不会被删除，会保留为 `.corrupt-*` 供排查（确认无用后可手动删除）。
+- 新便携包不再复制 `cache` 目录（避免把未关闭的 SQLite/WAL 直接拷出）；首次启动会自动重建缓存（目标/武器列表约 2–3 秒，模板缓存按需重建）。
+
+### 已验证
+
+- 用真实损坏的 12.5MB `loadout-cache.sqlite` 复制测试：`cache-info` 0.58s 自动恢复并成功；`list-targets` 2.52s 成功；生成了 `.corrupt-20261219-060550` 与 `recovery.log`。
+- 之前的 v1.3.15 标准行冲突、v1.3.14 整机挂载/无损停止、v1.3.13 字段目录等功能不变。
 
 ## v1.3.15：标准行冲突清理 + 手动强制覆盖
 

@@ -1,3 +1,10 @@
+## 2026-12-19 06:10 — 工具 v1.3.16
+
+- 修复 `database disk image is malformed`（SQLite 缓存损坏）：`_cache_connect` 打开时 `PRAGMA quick_check`，损坏时自动将 `cache/loadout-cache.sqlite` (+wal/shm) 改名为 `.corrupt-<时间>` 并重建缓存，写 `cache/recovery.log`；不再弹“加载失败”。
+- 损坏缓存仅影响查询加速，wm/lo/基线/备份/游戏文件不受影响。
+- 新便携包不复制 `cache` 目录，避免旧工具/SQLite 打开时拷贝造成 WAL 不一致。
+- 验证：真实损坏 12.5MB 缓存自动恢复，`cache-info` 0.58s、`list-targets` 2.52s 成功；生成 `.corrupt-20261219-060550` 与 `recovery.log`。
+
 ## 2026-12-18 22:40 — 工具 v1.3.15
 
 - 标准行冲突处理：`_strip_tool_entitlement` 自动清理残留的 `_tool_`/`_tool_nt` 行与 applied 记录行（修复 `q_5a_tool_o27_nt` 这类 entitlement 冲突）；真正冲突返回结构化 `conflict`。
