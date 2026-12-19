@@ -588,7 +588,7 @@ class App:
 
     # ---------------- UI ----------------
     def _build_ui(self):
-        self.root.title("核弹/武器挂载工具 v1.3.17 — WOP 0.9.6")
+        self.root.title("核弹/武器挂载工具 v1.3.18 — WOP 0.9.6")
         self.root.geometry("1280x860")
         self.root.minsize(1080, 720)
         style = ttk.Style()
@@ -3165,9 +3165,15 @@ class App:
             return "\n".join(lines)
         p = self.plan
         if p.get("mode") == "whole":
-            lines.append(f"模式: 整机挂载（覆盖机型现有预设）")
-            lines.append(f"整机预设: {p.get('preset')}")
-            lines.append(f"预设文件: {p.get('presetFile')}")
+            if p.get("wholeMode") == "new":
+                lines.append("模式: 新建整机预设（保留原预设）")
+                lines.append(f"基准整机预设: {p.get('basePreset')}（保留不变）")
+                lines.append(f"新整机预设: {p.get('preset')}")
+                lines.append(f"新预设文件: {p.get('presetFile')}")
+            else:
+                lines.append("模式: 整机挂载（覆盖机型现有预设）")
+                lines.append(f"整机预设: {p.get('preset')}")
+                lines.append(f"预设文件: {p.get('presetFile')}")
             lines.append(f"显示名: {p.get('label')}")
             lines.append(f"核当量合计: {p['totals']['totalNuclearYield']:g} kt   伤害合计: {p['totals']['weaponDamage']:,}   数量: {p['totals']['totalBombCount']}")
             lines.append("")
@@ -3182,7 +3188,10 @@ class App:
                 for w in p["warnings"]:
                     lines.append("  - " + w)
             lines.append("")
-            lines.append(f"后端 entitlement: 预设 {p['entitlement']['preset']} 保持已有行；如移除解锁要求则清空其要求列表。")
+            if p.get("wholeMode") == "new":
+                lines.append(f"后端 entitlement: 新增整机预设行 {p['entitlement']['preset']}；原预设行保持不变。")
+            else:
+                lines.append(f"后端 entitlement: 预设 {p['entitlement']['preset']} 保持已有行；如移除解锁要求则清空其要求列表。")
             if p.get("variantFiles"):
                 lines.append("")
                 lines.append("新增武器变体文件: " + ", ".join(p["variantFiles"]))
@@ -3412,11 +3421,12 @@ class WholeLoadoutDialog:
         self.result = None
         self.top = tk.Toplevel(app.root)
         self.top.title("整机挂载编辑 — 核弹/武器挂载工具")
-        self.top.geometry("1040x700")
-        self.top.minsize(860, 560)
+        self.top.geometry("1040x760")
+        self.top.minsize(860, 620)
         self.top.transient(app.root)
         self.presets = []
         self.weapons = []
+        self._last_suggestion = ""
         self.mounts = [m for m in (app.library_mounts or []) if not m.get("draft")]
         unit = app.target["unit"] if app.target else ""
         r = app.core("whole-presets", extra=["--unit", unit])
@@ -3440,8 +3450,8 @@ class WholeLoadoutDialog:
         top = self.top
         ttk.Label(
             top, padding=(10, 8, 10, 2), foreground="#1a4a7a", wraplength=980, justify="left",
-            text="整机挂载：选择该机型已有的整机预设（例如 Tu-4 的 4×FAB-3000），把其中一类武器整体替换为本地武器挂载。"
-                 "预设名保留，炸弹数量保留，并移除该预设的解锁要求；游戏内仍显示原预设名。",
+            text="整机挂载：选择该机型已有的整机预设（例如 Tu-4 的 4×FAB-3000 或 I-153 的 8×RBS-82），把其中一类武器整体替换为本地武器挂载。"
+                 "默认新建一个整机预设行（保留原预设）；也可选择覆盖原预设。武器数量与挂点/发射器结构保留。",
         ).pack(fill="x")
         body = ttk.Frame(top, padding=8)
         body.pack(fill="both", expand=True)
@@ -3458,24 +3468,41 @@ class WholeLoadoutDialog:
         self.tree.bind("<<TreeviewSelect>>", self._on_preset)
         right = ttk.LabelFrame(body, text="整机挂载替换", padding=8)
         right.pack(side="left", fill="both", expand=False, padx=(8, 0))
-        ttk.Label(right, text="将预设中的武器替换为：", foreground="#333").grid(row=0, column=0, sticky="w")
+        mode_frame = ttk.Frame(right)
+        mode_frame.grid(row=0, column=0, sticky="w", pady=(0, 6))
+        self.mode_var = tk.StringVar(value="new")
+        ttk.Radiobutton(
+            mode_frame, text="新建整机预设（保留所选预设）", variable=self.mode_var,
+            value="new", command=self._on_mode,
+        ).pack(side="left")
+        ttk.Radiobutton(
+            mode_frame, text="覆盖所选现有预设", variable=self.mode_var,
+            value="overwrite", command=self._on_mode,
+        ).pack(side="left", padx=(12, 0))
+        self.name_frame = ttk.Frame(right)
+        self.name_frame.grid(row=1, column=0, sticky="ew", pady=(0, 8))
+        ttk.Label(self.name_frame, text="新整机预设名：", foreground="#333").pack(side="left")
+        self.new_name_var = tk.StringVar()
+        self.new_name_entry = ttk.Entry(self.name_frame, textvariable=self.new_name_var, width=34)
+        self.new_name_entry.pack(side="left", padx=(4, 0), fill="x", expand=True)
+        ttk.Label(right, text="将预设中的武器替换为：", foreground="#333").grid(row=2, column=0, sticky="w")
         self.target_var = tk.StringVar()
         self.target_box = ttk.Combobox(right, textvariable=self.target_var, state="readonly", width=44)
-        self.target_box.grid(row=1, column=0, sticky="ew", pady=(2, 8))
+        self.target_box.grid(row=3, column=0, sticky="ew", pady=(2, 8))
         self.target_box.bind("<<ComboboxSelected>>", self._on_target)
-        ttk.Label(right, text="替换为本地武器挂载：", foreground="#333").grid(row=2, column=0, sticky="w")
+        ttk.Label(right, text="替换为本地武器挂载：", foreground="#333").grid(row=4, column=0, sticky="w")
         self.wm_var = tk.StringVar()
         self.wm_box = ttk.Combobox(right, textvariable=self.wm_var, state="readonly", width=44)
-        self.wm_box.grid(row=3, column=0, sticky="ew", pady=(2, 8))
+        self.wm_box.grid(row=5, column=0, sticky="ew", pady=(2, 8))
         self.wm_box.bind("<<ComboboxSelected>>", self._on_wm)
         self.info_var = tk.StringVar(value="")
-        ttk.Label(right, textvariable=self.info_var, wraplength=390, justify="left", foreground="#333").grid(row=4, column=0, sticky="w")
+        ttk.Label(right, textvariable=self.info_var, wraplength=390, justify="left", foreground="#333").grid(row=6, column=0, sticky="w")
         self.detail_var = tk.StringVar(value="")
-        ttk.Label(right, textvariable=self.detail_var, wraplength=390, justify="left", foreground="#555").grid(row=5, column=0, sticky="w", pady=(8, 0))
+        ttk.Label(right, textvariable=self.detail_var, wraplength=390, justify="left", foreground="#555").grid(row=7, column=0, sticky="w", pady=(8, 0))
         ttk.Label(
             right, wraplength=390, justify="left", foreground="#a33",
-            text="注意：会替换该预设里所选武器的全部数量；当前仅支持本地武器挂载；预设原名称不变。",
-        ).grid(row=6, column=0, sticky="w", pady=(12, 0))
+            text="注意：会替换所选武器的全部数量；当前仅支持本地武器挂载。新建模式会复制基准预设的武器/挂点结构并保留原预设；覆盖模式会替换原预设内容。",
+        ).grid(row=8, column=0, sticky="w", pady=(12, 0))
         right.columnconfigure(0, weight=1)
         btns = ttk.Frame(top, padding=(8, 0, 8, 8))
         btns.pack(fill="x")
@@ -3487,6 +3514,14 @@ class WholeLoadoutDialog:
         return f"{m.get('name') or m.get('id')} [{m.get('id')}] · {Path(str(m.get('baseWeapon') or '')).stem}"
 
     def _fill(self):
+        cur_mode = str(self.current.get("mode") or "overwrite")
+        default_mode = "new" if (not self.current or cur_mode == "new") else "overwrite"
+        self.mode_var.set(default_mode)
+        if default_mode == "new":
+            self.name_frame.grid()
+        else:
+            self.name_frame.grid_remove()
+        self._current_base = self.current.get("basePreset") if cur_mode == "new" else self.current.get("preset")
         for i, p in enumerate(self.presets):
             ws = " + ".join(f"{w.get('name')}×{w.get('count', 1)}" for w in (p.get("weapons") or []) if w.get("replaceable"))
             self.tree.insert("", "end", iid=str(i), values=(
@@ -3497,11 +3532,27 @@ class WholeLoadoutDialog:
         else:
             vals = ["(武器挂载库为空，请先在①武器挂载库创建)"]
         self.wm_box["values"] = vals
-        cur_preset = self.current.get("preset")
-        idx = next((i for i, p in enumerate(self.presets) if p.get("name") == cur_preset), 0)
+        cur_preset = self._current_base
+        idx = next((i for i, p in enumerate(self.presets) if p.get("name") == cur_preset), None)
+        if idx is None:
+            idx = next((
+                i for i, p in enumerate(self.presets)
+                if any(w.get("replaceable") for w in (p.get("weapons") or []))
+            ), 0)
         self.tree.selection_set(str(idx))
         self.tree.see(str(idx))
         self._on_preset()
+        if default_mode == "new":
+            if cur_mode == "new" and self.current.get("preset"):
+                self.new_name_var.set(self.current.get("preset"))
+                self._last_suggestion = ""
+            else:
+                self._last_suggestion = self._suggest_name()
+                self.new_name_var.set(self._last_suggestion)
+            self._on_target()
+        else:
+            self._last_suggestion = self._suggest_name()
+            self.new_name_var.set(self._last_suggestion)
         cur_lib = ""
         reps = self.current.get("replacements") or []
         if reps and len(reps) == 1:
@@ -3512,6 +3563,32 @@ class WholeLoadoutDialog:
                     self.wm_box.current(i)
                     self._on_wm()
                     break
+
+    def _suggest_name(self):
+        p = self._preset()
+        t = self._target()
+        base = p.get("name") if p else "preset"
+        stem = Path(str(t.get("baseWeapon") or "")).stem if t else ""
+        raw = f"{base}_{stem}" if stem else f"{base}_custom"
+        s = "".join(ch if (ch.isalnum() or ch in "_-") else "_" for ch in raw)
+        names = {x.get("name") for x in self.presets}
+        candidate = s
+        n = 2
+        while candidate in names:
+            candidate = f"{s}_{n}"
+            n += 1
+        return candidate
+
+    def _on_mode(self, _evt=None):
+        if self.mode_var.get() == "new":
+            self.name_frame.grid()
+            cur_name = self.new_name_var.get().strip()
+            if not cur_name or cur_name == self._last_suggestion:
+                self._last_suggestion = self._suggest_name()
+                self.new_name_var.set(self._last_suggestion)
+        else:
+            self.name_frame.grid_remove()
+        self._on_target()
 
     def _preset(self):
         sel = self.tree.selection()
@@ -3537,7 +3614,7 @@ class WholeLoadoutDialog:
             return
         self.target_box.current(0)
         cur = self.current
-        if cur and cur.get("preset") == preset.get("name"):
+        if cur and self._current_base == preset.get("name"):
             reps = cur.get("replacements") or []
             if reps:
                 target = reps[0].get("targetWeapon")
@@ -3561,12 +3638,27 @@ class WholeLoadoutDialog:
         p = self._preset()
         if not w or not p:
             return
-        self.detail_var.set(
-            f"预设: {p.get('name')}\n"
-            f"预设文件: {p.get('presetFile')}\n"
-            f"将替换: {w.get('baseWeapon')} × {w.get('count', 1)}（保留数量）\n"
-            f"触发: {w.get('trigger') or '(未知)'}；emitter: {', '.join((w.get('emitters') or [])[:3]) or '(无)'}"
-        )
+        if self.mode_var.get() == "new":
+            cur_name = self.new_name_var.get().strip()
+            if not cur_name or cur_name == self._last_suggestion:
+                self._last_suggestion = self._suggest_name()
+                self.new_name_var.set(self._last_suggestion)
+        if self.mode_var.get() == "new":
+            new_name = self.new_name_var.get().strip() or "(未填写)"
+            self.detail_var.set(
+                f"基准预设（保留不变）: {p.get('name')}\n"
+                f"新整机预设: {new_name}\n"
+                f"新预设文件: gamedata/flightModels/weaponPresets/{new_name}.blk\n"
+                f"将替换: {w.get('baseWeapon')} × {w.get('count', 1)}（保留数量）\n"
+                f"触发: {w.get('trigger') or '(未知)'}；emitter: {', '.join((w.get('emitters') or [])[:3]) or '(无)'}"
+            )
+        else:
+            self.detail_var.set(
+                f"预设（将被覆盖）: {p.get('name')}\n"
+                f"预设文件: {p.get('presetFile')}\n"
+                f"将替换: {w.get('baseWeapon')} × {w.get('count', 1)}（保留数量）\n"
+                f"触发: {w.get('trigger') or '(未知)'}；emitter: {', '.join((w.get('emitters') or [])[:3]) or '(无)'}"
+            )
 
     def _on_wm(self, _evt=None):
         idx = self.wm_box.current()
@@ -3608,11 +3700,30 @@ class WholeLoadoutDialog:
             "name": mount.get("name") or "",
             "label": label,
         }
-        self.result = {
-            "preset": preset.get("name"),
-            "presetFile": preset.get("presetFile"),
-            "replacements": [replacement],
-        }
+        if self.mode_var.get() == "new":
+            new_name = self.new_name_var.get().strip()
+            if not new_name:
+                messagebox.showwarning("整机挂载", "请填写新整机预设名", parent=self.top)
+                return
+            if any(not (ch.isalnum() or ch in "_-") for ch in new_name):
+                messagebox.showwarning("整机挂载", "新整机预设名只能包含字母、数字、下划线和连字符", parent=self.top)
+                return
+            if new_name.lower() in {str(p.get("name") or "").lower() for p in self.presets}:
+                messagebox.showwarning("整机挂载", f"整机预设 {new_name} 已存在；请换一个名称，或选择“覆盖所选现有预设”", parent=self.top)
+                return
+            self.result = {
+                "mode": "new",
+                "basePreset": preset.get("name"),
+                "preset": new_name,
+                "replacements": [replacement],
+            }
+        else:
+            self.result = {
+                "mode": "overwrite",
+                "preset": preset.get("name"),
+                "presetFile": preset.get("presetFile"),
+                "replacements": [replacement],
+            }
         self.top.destroy()
 
     def _cancel(self):

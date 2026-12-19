@@ -2128,8 +2128,17 @@ def normalize_whole_plan(spec: dict):
     if not unit:
         raise ValueError("未选择机型")
     whole = spec.get("whole") or {}
+    whole_mode = str(whole.get("mode") or "overwrite").strip().lower()
+    is_new = whole_mode == "new"
     preset_name = str(whole.get("preset") or "").strip()
-    if not preset_name:
+    base_name = str(whole.get("basePreset") or ("" if is_new else preset_name)).strip()
+    if is_new:
+        if not preset_name:
+            raise ValueError("新建整机挂载缺少新预设名")
+        preset_name = sanitize(preset_name, "preset")
+        if not base_name:
+            raise ValueError("新建整机挂载缺少基准整机预设")
+    elif not preset_name:
         raise ValueError("整机挂载缺少预设名")
     members, _a = aces_member_map()
     model_member = model_for_unit(unit, members)
@@ -2138,13 +2147,21 @@ def normalize_whole_plan(spec: dict):
     W = whole_presets(unit)
     if not W.get("ok"):
         raise ValueError(W.get("error", "整机挂载分析失败"))
-    preset = next((p for p in (W.get("presets") or []) if p.get("name") == preset_name), None)
+    preset = next((p for p in (W.get("presets") or []) if p.get("name") == base_name), None)
     if not preset:
-        raise ValueError(f"机型 {unit} 没有整机预设: {preset_name}")
+        raise ValueError(f"机型 {unit} 没有整机预设: {base_name}")
     preset_file = preset.get("presetFile") or ""
     preset_text = _aces_member_text(preset_file.lower()) if preset_file else None
     if not preset_text:
         raise ValueError(f"整机预设文件无法读取: {preset_file}")
+    if is_new:
+        target_preset_file = f"gamedata/flightModels/weaponPresets/{preset_name}.blk"
+        if preset_name.lower() in {str(p.get("name") or "").lower() for p in (W.get("presets") or [])}:
+            raise ValueError(f"机型 {unit} 已存在整机预设: {preset_name}；请换一个名称")
+        if target_preset_file.lower() in members:
+            raise ValueError(f"整机预设文件已存在: {target_preset_file}；请换一个名称")
+    else:
+        target_preset_file = preset_file
     replacements_raw = whole.get("replacements")
     if not isinstance(replacements_raw, list) or not replacements_raw:
         raise ValueError("整机挂载至少需要一个武器替换项")
@@ -2222,9 +2239,15 @@ def normalize_whole_plan(spec: dict):
             "presetIcon": preset_icon,
             "libraryId": str(raw.get("libraryId") or ""),
         })
-    if strip_req and preset.get("reqModification"):
-        warnings.append(f"将移除预设 {preset_name} 的解锁要求 {preset['reqModification']}")
-    warnings.append(f"将覆盖整机预设 {preset_name} 的原有武器；游戏内仍使用原预设名")
+    if is_new:
+        if strip_req and preset.get("reqModification"):
+            warnings.append(f"新预设将不保留基准预设 {base_name} 的解锁要求 {preset['reqModification']}")
+        warnings.append(f"将新建整机预设 {preset_name}（基于 {base_name}）；原预设 {base_name} 保留不变")
+        warnings.append("新预设保留基准预设的武器数量、发射器/挂点结构")
+    else:
+        if strip_req and preset.get("reqModification"):
+            warnings.append(f"将移除预设 {preset_name} 的解锁要求 {preset['reqModification']}")
+        warnings.append(f"将覆盖整机预设 {preset_name} 的原有武器；游戏内仍使用原预设名")
     total_damage = sum(p["stats"]["weaponDamage"] * p["count"] for p in planned)
     total_yield = sum(p["stats"]["totalNuclearYield"] * p["count"] for p in planned)
     total_mass = sum(p["stats"]["totalBombRocketMass"] * p["count"] for p in planned)
@@ -2241,18 +2264,31 @@ def normalize_whole_plan(spec: dict):
     ur = units.setdefault(unit, {"moveType": "air", "presets": {}, "slots": {}})
     ur.setdefault("presets", {})
     ur.setdefault("slots", {})
-    existing_entitlement_row = row in ur["presets"]
-    if strip_req:
-        ur["presets"][preset_name] = []
+    if is_new:
+        if preset_name in ur["presets"] or any(str(k).lower() == preset_name.lower() for k in ur["presets"]):
+            raise ValueError(f"entitlement 已存在整机预设: {preset_name}；请换一个名称")
+        if strip_req:
+            ur["presets"][preset_name] = []
+        else:
+            ur["presets"][preset_name] = list(ur["presets"].get(base_name) or [])
+        existing_entitlement_row = False
+    else:
+        existing_entitlement_row = row in ur["presets"]
+        if strip_req:
+            ur["presets"][preset_name] = []
     ent_text = json.dumps(ent, ensure_ascii=False, separators=(",", ":"))
     return {
         "ok": True, "mode": "whole",
         "unit": unit, "unitName": UNIT_NAMES.get(unit, unit),
-        "preset": preset_name, "presetFile": preset_file,
+        "wholeMode": "new" if is_new else "overwrite",
+        "basePreset": base_name if is_new else "",
+        "preset": preset_name, "presetFile": target_preset_file,
         "row": row, "label": label, "rowImage": row_image,
         "mounts": [],
         "whole": {
-            "preset": preset_name, "presetFile": preset_file,
+            "mode": "new" if is_new else "overwrite",
+            "preset": preset_name, "presetFile": target_preset_file,
+            "basePreset": base_name, "basePresetFile": preset_file,
             "replacements": planned,
         },
         "replacements": planned,
@@ -2266,6 +2302,8 @@ def normalize_whole_plan(spec: dict):
         "entitlement": {"preset": preset_name, "slots": {}},
         "variantFiles": sorted(variant_files.keys()),
         "options": {"stripReqModification": strip_req},
+        "forceOverwriteStandardRow": False,
+        "overwriteStandardRow": False,
         "_variantTexts": variant_files,
         "_entText": ent_text,
         "_entPath": str(ent_path),
@@ -2929,6 +2967,10 @@ def build_whole_patches(plan: dict, out_dir: Path, spec: dict):
     unit = plan["unit"]
     preset = plan["preset"]
     preset_file = plan["presetFile"]
+    whole_info = plan.get("whole") or {}
+    is_new = whole_info.get("mode") == "new" or plan.get("wholeMode") == "new"
+    base_preset = whole_info.get("basePreset") or preset
+    base_preset_file = whole_info.get("basePresetFile") or preset_file
     replacements = plan["whole"]["replacements"]
     strip_req = bool((plan.get("options") or {}).get("stripReqModification", True))
     members, _a = aces_member_map()
@@ -2936,9 +2978,9 @@ def build_whole_patches(plan: dict, out_dir: Path, spec: dict):
     model_text = read_aces_model(unit, model_member)
     if model_text is None:
         raise ValueError("无法读取模型")
-    preset_text = _aces_member_text(preset_file.lower())
+    preset_text = _aces_member_text(base_preset_file.lower())
     if preset_text is None:
-        raise ValueError(f"无法读取整机预设文件: {preset_file}")
+        raise ValueError(f"无法读取整机预设文件: {base_preset_file}")
 
     # --- model preset entry ---
     wp = find_block(model_text, "weapon_presets")
@@ -2947,11 +2989,11 @@ def build_whole_patches(plan: dict, out_dir: Path, spec: dict):
     target_block = None
     for pb in all_blocks(wp, "preset"):
         nm = re.search(r'"name":t\s*=\s*"([^"]+)"', pb)
-        if nm and nm.group(1) == preset:
+        if nm and nm.group(1) == base_preset:
             target_block = pb
             break
     if target_block is None:
-        raise ValueError(f"模型缺少整机预设: {preset}")
+        raise ValueError(f"模型缺少整机预设: {base_preset}")
     new_block = target_block
     icons = [r.get("presetIcon") for r in replacements if r.get("presetIcon")]
     for rep in replacements:
@@ -2984,7 +3026,14 @@ def build_whole_patches(plan: dict, out_dir: Path, spec: dict):
         new_block = strip_reqmod(new_block)
     if brace_balance(new_block) != 0:
         raise ValueError("整机预设块花括号不平衡")
-    model_text = model_text.replace(target_block, new_block, 1)
+    if is_new:
+        if any(str(n).lower() == str(preset).lower() for n, _ in weapon_preset_entries(model_text)):
+            raise ValueError(f"模型已存在整机预设: {preset}")
+        new_block = re.sub(r'"name":t\s*=\s*"[^"]*"', f'"name":t = "{preset}"', new_block, count=1)
+        new_block = re.sub(r'"blk":t\s*=\s*"[^"]*"', f'"blk":t = "{preset_file}"', new_block, count=1)
+        model_text = replace_once(model_text, wp, insert_children(wp, [new_block], "preset"))
+    else:
+        model_text = model_text.replace(target_block, new_block, 1)
     if brace_balance(model_text) != 0:
         raise ValueError("ACES 模型花括号不平衡")
 
@@ -3019,9 +3068,15 @@ def build_whole_patches(plan: dict, out_dir: Path, spec: dict):
     l2k = {n.lower(): n for n in aces_members}
     key = l2k.get(f"gamedata/flightmodels/{unit}.blk".lower()) or model_member
     aces_members[key] = model_text.encode("utf-8")
-    pkey = l2k.get(preset_file.lower()) or preset_file
+    pkey = l2k.get(preset_file.lower()) or preset_file.lower()
+    pkey_present = pkey.lower() in l2k
+    if is_new and pkey_present:
+        raise ValueError(f"整机预设文件已存在: {preset_file}")
     aces_members[pkey] = new_preset.encode("utf-8")
     added = []
+    if not pkey_present:
+        l2k[pkey.lower()] = pkey
+        added.append(pkey)
     for vpath, vtext in (plan.get("_variantTexts") or {}).items():
         if vpath.lower() in l2k:
             ex = aces_members.get(l2k[vpath.lower()])
@@ -3061,7 +3116,10 @@ def build_whole_patches(plan: dict, out_dir: Path, spec: dict):
     readme.write_text(
         "Nuclear Loadout Tool generated whole-aircraft patch\n"
         f"Unit: {unit} ({UNIT_NAMES.get(unit, unit)})\n"
-        f"Whole preset: {preset}\nLabel: {plan.get('label')}\nReplacements:\n" +
+        f"Mode: {'new preset (base preserved)' if is_new else 'overwrite existing preset'}\n"
+        f"Whole preset: {preset}\n"
+        + (f"Base preset: {base_preset}\n" if is_new else "")
+        + f"Label: {plan.get('label')}\nReplacements:\n" +
         "\n".join(
             f"- {Path(r['targetWeapon']).name} x{r['count']} -> {r['weapon']} "
             f"(variant={r['variant']}, component={r['component']}, label={r['label']})"
@@ -3086,6 +3144,8 @@ def build_whole_patches(plan: dict, out_dir: Path, spec: dict):
     info = {
         "ok": True, "manifestSchema": 2, "mode": "whole",
         "unit": unit, "preset": preset, "presetFile": preset_file,
+        "wholeMode": "new" if is_new else "overwrite",
+        "basePreset": base_preset if is_new else "",
         "row": preset, "label": plan.get("label"),
         "replacements": [
             {k: r.get(k) for k in ("targetWeapon", "weapon", "count", "variant", "component", "label", "libraryId")}
