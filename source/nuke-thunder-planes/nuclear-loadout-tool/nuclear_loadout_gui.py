@@ -588,7 +588,7 @@ class App:
 
     # ---------------- UI ----------------
     def _build_ui(self):
-        self.root.title("核弹/武器挂载工具 v1.3.16 — WOP 0.9.6")
+        self.root.title("核弹/武器挂载工具 v1.3.17 — WOP 0.9.6")
         self.root.geometry("1280x860")
         self.root.minsize(1080, 720)
         style = ttk.Style()
@@ -1568,6 +1568,11 @@ class App:
             draft = "  [草稿]" if m.get("draft") else ""
             self.mount_list.insert("end", f"{m['name']}  [{m['id']}]  ({m['bindingCount']} 绑定){draft}")
         self.mount_list_info.config(text=f"武器挂载 {len(self.library_mounts)} 个；目录: {r.get('dir', '')}\n绑定可跨多个机型和槽位；保存后可在“挂载方案”的本地武器挂载中使用。")
+        try:
+            self.ensure_weapons()
+            self.lib_filter_weapons()
+        except Exception as e:
+            self.log("武器模板预加载失败: " + str(e))
         if select_id:
             for i, m in enumerate(self.library_mounts):
                 if m["id"] == select_id:
@@ -1689,7 +1694,11 @@ class App:
 
     def lib_filter_weapons(self):
         if not self.weapons:
-            return
+            self.ensure_weapons()
+            if not self.weapons:
+                self.lib_weapon_list = []
+                self.lib_weapon_box["values"] = []
+                return
         cat = dict(CATEGORIES).get(self.lib_cat_var.get(), "all")
         q = self.lib_wsearch_var.get().strip().lower()
         rows = []

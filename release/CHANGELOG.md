@@ -1,3 +1,8 @@
+## 2026-12-19 21:15 — 工具 v1.3.17
+
+- 修复“武器挂载库”搜索/类别无结果：`self.weapons` 启动时未加载，`lib_filter_weapons()` 直接 return；现改为为空时先 `ensure_weapons()`；`mount_tab_refresh()` 也会预加载并填充模板下拉。
+- 验证：自动加载 2608 模板；搜索 `73` → 12 个、`b61` → 4 个。
+
 ## 2026-12-19 06:10 — 工具 v1.3.16
 
 - 修复 `database disk image is malformed`（SQLite 缓存损坏）：`_cache_connect` 打开时 `PRAGMA quick_check`，损坏时自动将 `cache/loadout-cache.sqlite` (+wal/shm) 改名为 `.corrupt-<时间>` 并重建缓存，写 `cache/recovery.log`；不再弹“加载失败”。
