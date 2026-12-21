@@ -38,7 +38,7 @@ from pathlib import Path
 TOOL_DIR = Path(__file__).resolve().parent
 DATA_DIR = TOOL_DIR / "data"
 OUTPUT_ROOT = TOOL_DIR / "output"
-TOOL_VERSION = "1.4.6-26309"
+TOOL_VERSION = "1.4.7-26309"
 CLIENT_VERSION = "2.63.0.9"
 LOADER_VERSION = "3.0.0-26309"
 BUNDLED_LOADER_DIR = TOOL_DIR / "patchloader" / "WOP-PatchLoader" / LOADER_VERSION
@@ -228,33 +228,56 @@ def infer_trigger(folder: str, stem: str, icon_type: str = "") -> str:
     """Best-effort trigger when no source WeaponPreset template is known."""
     s = (stem or "").lower()
     icon = (icon_type or "").lower()
-    if "glide_guided_bomb" in icon or "guided_bomb" in icon:
-        if folder in ("rocketguns", "bombguns", "containers"):
-            return "guided bombs"
+    # The game's iconType is available on every weapon and is the most
+    # reliable category hint when a source preset template is missing.
+    # Handle the broad icon families here so this is not a per-weapon rule.
+    if ("glide" in icon and "bomb" in icon) or "guided_bomb" in icon:
+        return "guided bombs"
+    if "air_to_air" in icon or "aam" in icon:
+        return "aam"
+    if "air_to_uni" in icon or "air_to_ground" in icon or "atgm" in icon:
+        return "atgm"
+    if icon.startswith("nar_") or "rocket" in icon:
+        return "rockets"
+    if "torpedo" in icon:
+        return "torpedoes"
+    if "mine" in icon:
+        return "mines"
+    if "fuel" in icon:
+        return "fuel tanks"
+    if "targeting" in icon or icon.startswith("pod"):
+        return "targetingPod"
+    if "booster" in icon:
+        return "boosters"
+    if "payload" in icon:
+        return "payload"
+    if "bomb" in icon:
+        return "bombs"
     if folder == "bombguns":
-        if any(k in s for k in ("gbu", "jdam", "paveway", "laser")):
+        if any(k in s for k in ("gbu", "jdam", "paveway", "laser", "jsow", "glide", "agm_154")):
             return "guided bombs"
         if s.startswith("agm") or "agm_" in s or "maverick" in s or "hellfire" in s:
             return "atgm"
         return "bombs"
     if folder == "rocketguns":
-        if any(k in s for k in ("gb6", "gb-", "gbu", "jdam", "paveway", "glide")):
+        if any(k in s for k in ("gb6", "gb-", "gbu", "jdam", "paveway", "glide", "jsow", "agm_154")):
             return "guided bombs"
         if s.startswith("aim") or "sidewinder" in s or "amraam" in s or "aim_" in s:
             return "aam"
-        if s.startswith("agm") or "agm_" in s or "maverick" in s or "hellfire" in s:
+        if (s.startswith("agm") or "agm_" in s or "maverick" in s or
+                "hellfire" in s or "kh_" in s or "penguin" in s or "bullpup" in s):
             return "atgm"
-        if "hydra" in s or "rocket" in s:
+        if "hydra" in s or "rocket" in s or "nar_" in s:
             return "rockets"
         return "aam"
     if folder == "containers":
         if s.startswith("aim") or "sidewinder" in s or "amraam" in s or "aim_" in s:
             return "aam"
-        if "agm" in s or "hellfire" in s or "apkws" in s:
+        if "agm" in s or "hellfire" in s or "apkws" in s or "kh_" in s or "atgm" in s:
             return "atgm"
         if "hydra" in s or "rocket" in s or "m247" in s:
             return "rockets"
-        if "gbu" in s or "guided" in s:
+        if "gbu" in s or "guided" in s or "jsow" in s or "glide" in s:
             return "guided bombs"
         return "bombs"
     if folder == "drop_tank":
@@ -2546,7 +2569,8 @@ def normalize_plan(spec: dict):
         if not 1 <= count <= 20:
             raise ValueError("每个挂点数量只能是 1~20")
         target_stem = use_info["stem"]
-        tpl = template_summary(weapon, max_scan=80)
+        base_icon = info.get("iconType") or ""
+        tpl = template_summary(weapon, max_scan=80, icon_type=base_icon)
         if tpl.get("source") != "template":
             warnings.append(f"未找到 {Path(weapon).name} 的现有武器模板，trigger 使用启发式值 {tpl.get('trigger')}；可在高级配置中手动指定 trigger/emitter/nodes")
         donor, warn = choose_donor(slots[slot_idx], folder, target_stem, str(raw.get("donor") or ""))
@@ -2567,7 +2591,7 @@ def normalize_plan(spec: dict):
             trigger = tpl["trigger"]
             trigger_source = "template"
         else:
-            trigger = tpl.get("trigger") or infer_trigger(folder, target_stem)
+            trigger = tpl.get("trigger") or infer_trigger(folder, target_stem, base_icon)
             trigger_source = "heuristic"
         raw_nodes = _parse_nodes(raw.get("nodes"))
         if raw_nodes:
@@ -4625,7 +4649,10 @@ def deploy_weapon_mount(payload: dict):
         elif tpl.get("source") == "template" and tpl.get("trigger"):
             trigger, trigger_source = tpl["trigger"], "template"
         else:
-            trigger, trigger_source = (tpl.get("trigger") or infer_trigger(folder, use_info["stem"])), "heuristic"
+            base_icon = (resolved.get("baseInfo") or {}).get("iconType") or ""
+            trigger, trigger_source = (
+                tpl.get("trigger") or infer_trigger(folder, use_info["stem"], base_icon)
+            ), "heuristic"
         donor_nodes = list(donor.get("nodes") or []) if donor else []
         donor_emitter = donor.get("emitter", "") if donor else ""
         raw_nodes = _parse_nodes(raw.get("nodes"))
@@ -6491,8 +6518,10 @@ def main():
         elif args.command == "weapon-template":
             if not args.weapon:
                 raise ValueError("--weapon required")
+            wi = weapon_info(args.weapon, with_template=False)
+            icon = (wi.get("info") or {}).get("iconType") or "" if wi.get("ok") else ""
             emit({"ok": True, "weapon": args.weapon,
-                  "template": template_summary(args.weapon, max_scan=80)})
+                  "template": template_summary(args.weapon, max_scan=80, icon_type=icon)})
         elif args.command == "library-info":
             emit(library_info())
         elif args.command == "weapon-mount-list":
