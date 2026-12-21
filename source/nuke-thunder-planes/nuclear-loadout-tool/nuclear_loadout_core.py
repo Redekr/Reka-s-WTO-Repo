@@ -38,7 +38,7 @@ from pathlib import Path
 TOOL_DIR = Path(__file__).resolve().parent
 DATA_DIR = TOOL_DIR / "data"
 OUTPUT_ROOT = TOOL_DIR / "output"
-TOOL_VERSION = "1.4.2-26309"
+TOOL_VERSION = "1.4.3-26309"
 CLIENT_VERSION = "2.63.0.9"
 LOADER_VERSION = "3.0.0-26309"
 BUNDLED_LOADER_DIR = TOOL_DIR / "patchloader" / "WOP-PatchLoader" / LOADER_VERSION
@@ -470,7 +470,7 @@ def _lower_member_map(members, kind: str | None = None):
     return {name.lower(): name for name in members}
 
 
-def init(game_root: Path, patchloader_dir=None):
+def init(game_root: Path, patchloader_dir=None, light=False):
     global GAME, WOP_DIR, WORK_DIR, NUCLEAR_HOME, BASE_DIR, ACTIVE_PATCH_DIR, BACKUP_DIR
     global WOP, CA, B, UNIT_NAMES, COUNTRY_NAMES
     GAME = (TOOL_DIR / game_root).resolve()
@@ -492,6 +492,18 @@ def init(game_root: Path, patchloader_dir=None):
     ACTIVE_PATCH_DIR = (WORK_DIR / "patches" if WOP_DIR.drive.lower() == TOOL_DIR.drive.lower()
                         else WOP_DIR / "loadout-26309" / "patches")
     BACKUP_DIR = WORK_DIR / "backups"
+    for name, dest in (("unit-names-zh.json", UNIT_NAMES), ("country-names-zh.json", COUNTRY_NAMES)):
+        p = DATA_DIR / name
+        if p.exists():
+            try:
+                dest.update(json.loads(p.read_text("utf-8")))
+            except Exception:
+                pass
+    # Local library/cache commands do not read VROMFS archives or PatchLoader.
+    # Avoid importing extract_resources/construct/vromfs for every edit; that
+    # imported roughly half a second of code just to list a JSON directory.
+    if light:
+        return
     tools_dir = GAME / "tools"
     sys.path.insert(0, str(tools_dir))
     sys.path.insert(0, str(TOOL_DIR))  # Embedded Python omits the script directory.
@@ -505,13 +517,6 @@ def init(game_root: Path, patchloader_dir=None):
     import community_archive as _ca
     WOP = _wop
     CA = _ca
-    for name, dest in (("unit-names-zh.json", UNIT_NAMES), ("country-names-zh.json", COUNTRY_NAMES)):
-        p = DATA_DIR / name
-        if p.exists():
-            try:
-                dest.update(json.loads(p.read_text("utf-8")))
-            except Exception:
-                pass
 
 
 def client_version() -> str:
@@ -3429,17 +3434,25 @@ Mounts:
 # Install / rollback
 # ---------------------------------------------------------------------------
 def _war_thunder_window_open():
-    """True if a top-level window titled 'War Thunder ...' exists.
-
-    Window enumeration still works when process enumeration is restricted
-    (e.g. the GUI runs at a lower integrity level than the game).
-    """
+    """True only for a real game window, never a browser tab or launcher."""
     if os.name != "nt":
         return False
     try:
         import ctypes
         from ctypes import wintypes
         user32 = ctypes.windll.user32
+        kernel32 = ctypes.windll.kernel32
+        user32.GetWindowThreadProcessId.argtypes = [
+            wintypes.HWND, ctypes.POINTER(wintypes.DWORD)
+        ]
+        kernel32.OpenProcess.restype = wintypes.HANDLE
+        kernel32.OpenProcess.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.DWORD]
+        kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
+        kernel32.QueryFullProcessImageNameW.argtypes = [
+            wintypes.HANDLE, wintypes.DWORD, ctypes.c_wchar_p,
+            ctypes.POINTER(wintypes.DWORD),
+        ]
+        kernel32.QueryFullProcessImageNameW.restype = wintypes.BOOL
         found = []
         WNDENUMPROC = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
 
@@ -3448,10 +3461,26 @@ def _war_thunder_window_open():
             if n:
                 buf = ctypes.create_unicode_buffer(n + 1)
                 user32.GetWindowTextW(hwnd, buf, n + 1)
-                t = (buf.value or "").lower()
-                if "war thunder" in t:
-                    found.append(buf.value)
-                    return False
+                t = (buf.value or "").strip().lower()
+                # The game window is "War Thunder (...)" or exactly "War Thunder".
+                # Browser tabs such as "War Thunder Offline ..." must not count.
+                if t == "war thunder" or t.startswith("war thunder ("):
+                    pid = wintypes.DWORD()
+                    user32.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
+                    if pid.value:
+                        handle = kernel32.OpenProcess(0x1000, False, pid.value)
+                        if handle:
+                            try:
+                                path = ctypes.create_unicode_buffer(1024)
+                                size = wintypes.DWORD(len(path))
+                                if kernel32.QueryFullProcessImageNameW(handle, 0, path, ctypes.byref(size)):
+                                    if Path(path.value).name.lower() in (
+                                        "aces.exe", "warthunder.exe", "warthunder_x64.exe"
+                                    ):
+                                        found.append(buf.value)
+                                        return False
+                            finally:
+                                kernel32.CloseHandle(handle)
             return True
 
         user32.EnumWindows(WNDENUMPROC(_cb), 0)
@@ -3466,6 +3495,7 @@ def game_running():
     # where `tasklist` can come back empty. Fall back to tasklist (absolute path)
     # and sample several times so a transient miss never allows an install.
     if os.name == "nt":
+        api_ok = False
         try:
             import ctypes
             from ctypes import wintypes
@@ -3485,6 +3515,7 @@ def game_running():
             snap = k32.CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0)
             if snap and snap != wintypes.HANDLE(-1).value:
                 try:
+                    api_ok = True
                     entry = PROCESSENTRY32W()
                     entry.dwSize = ctypes.sizeof(PROCESSENTRY32W)
                     k32.Process32FirstW.argtypes = [wintypes.HANDLE, ctypes.POINTER(PROCESSENTRY32W)]
@@ -3498,6 +3529,10 @@ def game_running():
                     k32.CloseHandle(snap)
         except Exception:
             pass
+        # A successful Toolhelp snapshot is authoritative; don't spawn a
+        # slow tasklist.exe three times just to confirm that aces.exe is absent.
+        if api_ok:
+            return False
     tasklist = os.path.join(os.environ.get("SystemRoot", r"C:\Windows"), "System32", "tasklist.exe")
     if not os.path.exists(tasklist):
         tasklist = "tasklist"
@@ -6283,6 +6318,14 @@ def env_status() -> dict:
 # ---------------------------------------------------------------------------
 # CLI
 # ---------------------------------------------------------------------------
+LIGHT_COMMANDS = {
+    "cache-info", "cache-clear", "library-info",
+    "weapon-mount-list", "weapon-mount-get", "weapon-mount-new",
+    "weapon-mount-delete", "weapon-mount-rename",
+    "loadout-list", "loadout-get", "loadout-new", "loadout-save",
+    "loadout-delete", "loadout-rename", "loadout-copy",
+}
+
 def emit(obj):
     print(json.dumps(obj, ensure_ascii=False))
 
@@ -6331,7 +6374,8 @@ def main():
     if cancel_path:
         CANCEL_FILE = Path(cancel_path)
     try:
-        init(Path(args.game_root), args.patchloader_dir or None)
+        init(Path(args.game_root), args.patchloader_dir or None,
+             light=args.command in LIGHT_COMMANDS)
         if args.command == "list-targets":
             emit(list_targets())
         elif args.command == "list-weapons":

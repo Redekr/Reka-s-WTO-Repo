@@ -10,7 +10,7 @@ War Thunder Offline 0.9.6 的核战模式、工具和补丁协作仓库。
 |---|---|
 | [GitHub Release tools-5.0.8-26309](https://github.com/Redekr/Reka-s-WTO-Repo/releases/tag/tools-5.0.8-26309) 中的 `OfflineBattleControl-5.0.8-26309.zip` | 最新版离线战局控制器。已集成 BaseHit v2 战区收益修复、`mis` rank 归档、核战任务修复和原版/RC1 升级迁移；通过控制器统一安装、校验和回滚 `gui/game/mis` 与 `wto_native.dll` |
 | `tools/WOP-PatchLoader/` | WOP PatchLoader 3.0.0-26309 运行文件及源码（**不包含**你的游戏基线和 `baselines.json`） |
-| `tools/NuclearLoadoutTool/NuclearLoadoutTool-1.4.2-26309-portable.zip` | 最新版挂载工具便携包（1.4.2-26309） |
+| `tools/NuclearLoadoutTool/NuclearLoadoutTool-1.4.3-26309-portable.zip` | 最新版挂载工具便携包（1.4.3-26309） |
 | `release/payload/tools/NuclearLoadoutTool/` | 旧版 2.61 发布包内遗留的挂载工具；最新版请使用 `tools/NuclearLoadoutTool/` |
 | `source/ai-loadout-control/5.0.8-26309/` | 控制器 5.0.8 源码、脚本、测试和补丁配置；大型 `.vromfs.bin` 基线/成品不入库，见下方构建说明 |
 | `source/WOP-PatchLoader/3.0.0-26309/` | PatchLoader 3.0.0 源码和文档 |
@@ -24,7 +24,7 @@ War Thunder Offline 0.9.6 的核战模式、工具和补丁协作仓库。
 2. 选择包含 `client`、`data`、`runtime`、`tools` 的 WOP 根目录，点击加载/刷新。
 3. 控制器内置 PatchLoader 3.0.0-26309；如需单独管理补丁，可解压 `tools/WOP-PatchLoader/` 到 `<WOP 根>/redekr's fix/WOP-PatchLoader`。
 4. 在控制器中执行安装；会自动备份原有文件。要恢复，使用控制器的恢复功能。
-5. 挂载工具解压 `tools/NuclearLoadoutTool/NuclearLoadoutTool-1.4.2-26309-portable.zip` 后启动 `NuclearLoadoutTool.exe`，在工具中选择 WOP 根目录及 PatchLoader 目录。
+5. 挂载工具解压 `tools/NuclearLoadoutTool/NuclearLoadoutTool-1.4.3-26309-portable.zip` 后启动 `NuclearLoadoutTool.exe`，在工具中选择 WOP 根目录及 PatchLoader 目录。
 
 ### 5.0.8 重要变更
 

@@ -9,7 +9,7 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parent
 NAME = 'NuclearLoadoutTool'
-PACKAGE = NAME + '-1.4.2-26309'
+PACKAGE = NAME + '-1.4.3-26309'
 
 
 def main():
