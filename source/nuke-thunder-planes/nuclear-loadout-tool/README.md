@@ -1,4 +1,4 @@
-# 核弹 / 武器挂载工具 1.4.5-26309
+# 核弹 / 武器挂载工具 1.4.6-26309
 
 仅适用于 Windows 版 WOP，`data/client-build.json` 的 `clientVersion` 必须是 `2.63.0.9`。本工具是挂载编辑器，不是核战模式安装包，不提供旧版后端、任务、Mod、基础补丁、队列或现成部署环境。
 
@@ -43,3 +43,9 @@
 - 打包后的工具启动时通过 UAC 清单自动请求管理员权限，解决写入 WOP 配置时 `[Errno 13] Permission denied` 的问题；请确认 Windows UAC 提示。
 - 已选择的 WOP 游戏路径和 PatchLoader 路径保存到 `library/tool-config.json`，旧版根目录 `tool-config.json` 会迁移并保持同步。
 - 读取武器信息时直接按成员名读取 ACES，并迁移旧版本缓存到 `library/cache`；已有旧工具缓存的用户首次打开挂载会显著加快。
+
+## 1.4.6 修复
+
+- 核转换时保留用户显式选择的滑翔炸弹/自定义图标，不再强制改成核弹图标。
+- 识别 `ch_gb6a_penetration` 等滑翔炸弹为 `guided bombs`，修正被归入“空对空”类别的问题。
+- 包括 1.4.5 的管理员权限清单、library 路径配置与缓存迁移优化。

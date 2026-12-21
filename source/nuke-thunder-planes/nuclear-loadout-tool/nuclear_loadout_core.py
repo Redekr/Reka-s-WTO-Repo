@@ -38,7 +38,7 @@ from pathlib import Path
 TOOL_DIR = Path(__file__).resolve().parent
 DATA_DIR = TOOL_DIR / "data"
 OUTPUT_ROOT = TOOL_DIR / "output"
-TOOL_VERSION = "1.4.5-26309"
+TOOL_VERSION = "1.4.6-26309"
 CLIENT_VERSION = "2.63.0.9"
 LOADER_VERSION = "3.0.0-26309"
 BUNDLED_LOADER_DIR = TOOL_DIR / "patchloader" / "WOP-PatchLoader" / LOADER_VERSION
@@ -224,9 +224,13 @@ def default_image(yield_kt, category: str) -> str:
     return IMAGE_DEFAULT.get(category, IMAGE_DEFAULT["rocketguns"])
 
 
-def infer_trigger(folder: str, stem: str) -> str:
+def infer_trigger(folder: str, stem: str, icon_type: str = "") -> str:
     """Best-effort trigger when no source WeaponPreset template is known."""
     s = (stem or "").lower()
+    icon = (icon_type or "").lower()
+    if "glide_guided_bomb" in icon or "guided_bomb" in icon:
+        if folder in ("rocketguns", "bombguns", "containers"):
+            return "guided bombs"
     if folder == "bombguns":
         if any(k in s for k in ("gbu", "jdam", "paveway", "laser")):
             return "guided bombs"
@@ -234,6 +238,8 @@ def infer_trigger(folder: str, stem: str) -> str:
             return "atgm"
         return "bombs"
     if folder == "rocketguns":
+        if any(k in s for k in ("gb6", "gb-", "gbu", "jdam", "paveway", "glide")):
+            return "guided bombs"
         if s.startswith("aim") or "sidewinder" in s or "amraam" in s or "aim_" in s:
             return "aam"
         if s.startswith("agm") or "agm_" in s or "maverick" in s or "hellfire" in s:
@@ -1226,7 +1232,7 @@ def template_lookup(weapon_blk: str, max_scan: int = 80):
     return t
 
 
-def template_summary(weapon_blk: str, max_scan: int = 80):
+def template_summary(weapon_blk: str, max_scan: int = 80, icon_type: str = ""):
     folder = Path(weapon_blk).parent.name if weapon_blk else ""
     stem = Path(weapon_blk).stem if weapon_blk else ""
     tpl = template_lookup(weapon_blk, max_scan=max_scan)
@@ -1234,7 +1240,7 @@ def template_summary(weapon_blk: str, max_scan: int = 80):
         return {
             "source": "template",
             "match": tpl.get("match", "exact"),
-            "trigger": tpl.get("trigger") or infer_trigger(folder, stem),
+            "trigger": tpl.get("trigger") or infer_trigger(folder, stem, icon_type),
             "iconType": tpl.get("iconType", ""),
             "bullets": tpl.get("bullets"),
             "external": tpl.get("external"),
@@ -1250,7 +1256,7 @@ def template_summary(weapon_blk: str, max_scan: int = 80):
     return {
         "source": "heuristic",
         "match": "none",
-        "trigger": infer_trigger(folder, stem),
+        "trigger": infer_trigger(folder, stem, icon_type),
         "iconType": "",
         "bullets": None,
         "external": None,
@@ -1407,7 +1413,10 @@ def weapon_info(member: str, with_template: bool = True, max_scan: int = 80,
     cached = cache_row_get("weapons", cache_key)
     if cached is not None:
         if with_template and (refresh_template or not cached.get("template")):
-            cached["template"] = template_summary(cached.get("member") or member, max_scan=max_scan)
+            cached["template"] = template_summary(
+                cached.get("member") or member, max_scan=max_scan,
+                icon_type=cached.get("iconType") or "",
+            )
             cache_row_set("weapons", cache_key, cached)
         return {"ok": True, "info": cached}
     members, _a = aces_member_map()
@@ -1427,7 +1436,9 @@ def weapon_info(member: str, with_template: bool = True, max_scan: int = 80,
         return {"ok": False, "error": f"无法解码武器: {member}"}
     info = parse_weapon_text(text, folder, stem, member)
     if with_template:
-        info["template"] = template_summary(member, max_scan=max_scan)
+        info["template"] = template_summary(
+            member, max_scan=max_scan, icon_type=info.get("iconType") or "",
+        )
     cache_row_set("weapons", cache_key, info)
     return {"ok": True, "info": info}
 
@@ -2144,7 +2155,10 @@ def apply_variant(base_text: str, folder: str, variant: dict):
         applied["nuclearConversion"] = True
         applied["yield"] = yv
         variant = dict(variant)
-        variant["iconType"] = conversion_icon
+        # Conversion writes a safe nuclear default into the BLK, but an
+        # explicitly selected icon (for example a glide-bomb icon) must win.
+        if not variant.get("iconType"):
+            variant["iconType"] = conversion_icon
     if variant.get("yield") not in (None, ""):
         val = float(variant["yield"])
         if not re.search(r'"yield":r\s*=\s*[-+0-9.eE]+', text):
@@ -4596,7 +4610,10 @@ def deploy_weapon_mount(payload: dict):
         slots = {s["index"]: s for s in A["slots"]}
         if slot_idx not in slots:
             raise ValueError(f"{unit} 没有槽位 {slot_idx}")
-        tpl = template_summary(base_weapon, max_scan=80)
+        tpl = template_summary(
+            base_weapon, max_scan=80,
+            icon_type=(resolved.get("baseInfo") or {}).get("iconType") or "",
+        )
         donor, warn = choose_donor(slots[slot_idx], folder, use_info["stem"], str(raw.get("donor") or ""))
         warnings = [warn] if warn else []
         if tpl.get("source") != "template":

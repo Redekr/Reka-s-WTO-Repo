@@ -621,7 +621,7 @@ class App:
 
     # ---------------- UI ----------------
     def _build_ui(self):
-        self.root.title("核弹/武器挂载工具 v1.4.5-26309 — WOP 2.63.0.9")
+        self.root.title("核弹/武器挂载工具 v1.4.6-26309 — WOP 2.63.0.9")
         self.root.geometry("1280x860")
         self.root.minsize(1080, 720)
         style = ttk.Style()
@@ -1785,7 +1785,9 @@ class App:
         if i.get("yield") is None and not self.lib_nuke_var.get():
             return
         self.lib_vdamage_var.set(str(auto_nuclear_damage(y)))
-        self.lib_vicon_var.set(auto_nuclear_icon(y))
+        current_icon = self.lib_vicon_var.get().strip()
+        if not current_icon or "nuke" in current_icon.lower():
+            self.lib_vicon_var.set(auto_nuclear_icon(y))
 
     def _lib_base_member(self):
         if self.lib_info and self.lib_existing_weapon:
@@ -2267,7 +2269,8 @@ class App:
                 if yv <= 0:
                     raise ValueError("核当量必须大于 0")
                 variant["weaponDamage"] = auto_nuclear_damage(yv)
-                variant["iconType"] = auto_nuclear_icon(yv)
+                if not variant.get("iconType"):
+                    variant["iconType"] = auto_nuclear_icon(yv)
         if self.lib_field_edits and variant.get("enabled"):
             variant["fieldEdits"] = json.loads(json.dumps(self.lib_field_edits, ensure_ascii=False))
         if include_favorites and variant.get("enabled"):
@@ -4233,7 +4236,9 @@ class MountDialog:
         if i.get("yield") is None and not self.nuke_var.get():
             return
         self.vdamage_var.set(str(auto_nuclear_damage(y)))
-        self.vicon_var.set(auto_nuclear_icon(y))
+        current_icon = self.vicon_var.get().strip()
+        if not current_icon or "nuke" in current_icon.lower():
+            self.vicon_var.set(auto_nuclear_icon(y))
 
     def _fill_variant_defaults(self, force=False):
         i = self.info or {}
@@ -4312,7 +4317,8 @@ class MountDialog:
                     messagebox.showwarning("提示", "核当量必须大于 0")
                     return
                 variant["weaponDamage"] = auto_nuclear_damage(yv)
-                variant["iconType"] = auto_nuclear_icon(yv)
+                if not variant.get("iconType"):
+                    variant["iconType"] = auto_nuclear_icon(yv)
         try:
             cnt = int(self.count_var.get())
         except Exception:
