@@ -38,7 +38,7 @@ from pathlib import Path
 TOOL_DIR = Path(__file__).resolve().parent
 DATA_DIR = TOOL_DIR / "data"
 OUTPUT_ROOT = TOOL_DIR / "output"
-TOOL_VERSION = "1.4.3-26309"
+TOOL_VERSION = "1.4.4-26309"
 CLIENT_VERSION = "2.63.0.9"
 LOADER_VERSION = "3.0.0-26309"
 BUNDLED_LOADER_DIR = TOOL_DIR / "patchloader" / "WOP-PatchLoader" / LOADER_VERSION
@@ -1350,13 +1350,12 @@ def parse_weapon_text(text: str, folder: str, stem: str, member: str = ""):
     return info
 
 
-def weapon_info(member: str, with_template: bool = True, max_scan: int = 80):
+def weapon_info(member: str, with_template: bool = True, max_scan: int = 80,
+                refresh_template: bool = False):
     cache_key = member.lower()
     cached = cache_row_get("weapons", cache_key)
     if cached is not None:
-        if with_template:
-            # Always refresh the template summary: earlier queries may have run
-            # before the template cache was fully built and stored a heuristic.
+        if with_template and (refresh_template or not cached.get("template")):
             cached["template"] = template_summary(cached.get("member") or member, max_scan=max_scan)
             cache_row_set("weapons", cache_key, cached)
         return {"ok": True, "info": cached}
@@ -4814,7 +4813,8 @@ QUEUE_GUI_ID = "nuclear-loadout-tool-active-gui"
 QUEUE_LANG_ID = "nuclear-loadout-tool-active-lang"
 BASE_SCHEMA = "nuclear-loadout-base/1"
 QUEUE_SCHEMA = "nuclear-loadout-queue/1"
-DEPLOYMENT_FILE = TOOL_DIR / "deployment.json"
+DEPLOYMENT_FILE = LIB_DIR / "deployment.json"
+LEGACY_DEPLOYMENT_FILE = TOOL_DIR / "deployment.json"
 
 
 def _wop_state_path() -> Path:
@@ -4962,10 +4962,34 @@ def _strip_tool_entitlement(ent: dict, applied: dict | None = None) -> list:
     return removed
 
 
-def capture_base() -> dict:
+def _remove_tool_patches_for_capture() -> None:
+    """Remove tool patches from active WOP chain and restore their baselines."""
+    state = _load_wop_state()
+    changed = []
+    for archive in ("aces", "gui", "lang"):
+        enabled = _enabled(state, archive)
+        if not any(_is_tool_patch(e) for e in enabled):
+            continue
+        non_tool = []
+        for e in enabled:
+            if _is_tool_patch(e):
+                continue
+            p = _resolve_wop_entry_path(e)
+            if not p.is_file():
+                raise ValueError(f"WOP 启用的 {archive} 补丁文件不存在: {p}")
+            non_tool.append(p)
+        _set_wop_state(archive, non_tool)
+        changed.append(archive)
+    for archive in changed:
+        run_wop(["sync", "--archive", archive, "--install", "--game-root", str(GAME)])
+
+
+def capture_base(remove_tool_patches: bool = False) -> dict:
     """Capture the clean, non-tool state used as the deployment queue base."""
     if game_running():
         raise RuntimeError("游戏正在运行，请先完全退出游戏再捕获基线。")
+    if remove_tool_patches:
+        _remove_tool_patches_for_capture()
     state = _load_wop_state()
     # The language archive is not part of the queue base (ACES/GUI/game).
     # A tool language patch may legitimately remain for base weapons such as
@@ -5199,13 +5223,31 @@ def patch_status() -> dict:
 
 
 def _queue_items_from_file() -> list:
-    data = {"items": []}
-    if DEPLOYMENT_FILE.is_file():
-        try:
-            data = json.loads(DEPLOYMENT_FILE.read_text("utf-8"))
-        except Exception:
-            pass
+    data = _read_deployment_file()
     return data.get("items") or []
+
+
+def _read_deployment_file() -> dict:
+    """Read library/deployment.json, migrating a legacy root deployment.json."""
+    for path in (DEPLOYMENT_FILE, LEGACY_DEPLOYMENT_FILE):
+        if not path.is_file():
+            continue
+        try:
+            data = json.loads(path.read_text("utf-8"))
+        except Exception:
+            continue
+        if path == LEGACY_DEPLOYMENT_FILE and not DEPLOYMENT_FILE.exists():
+            try:
+                _write_deployment_file(data)
+            except Exception:
+                pass
+        return data
+    return {"items": []}
+
+
+def _write_deployment_file(data: dict) -> None:
+    DEPLOYMENT_FILE.parent.mkdir(parents=True, exist_ok=True)
+    _atomic_write_json(DEPLOYMENT_FILE, data)
 
 
 def queue_get() -> dict:
@@ -5238,7 +5280,7 @@ def queue_save(payload: dict) -> dict:
                 raise ValueError(f"草稿挂载方案还没有挂点，不能加入队列: {iid}")
         out.append({"kind": kind, "id": iid})
     data = {"schema": QUEUE_SCHEMA, "items": out, "updatedAt": _now_iso()}
-    DEPLOYMENT_FILE.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    _write_deployment_file(data)
     return {"ok": True, "items": out, "status": queue_status()}
 
 
@@ -5248,12 +5290,7 @@ def _queue_applied_path() -> Path:
 
 def _remove_queue_reference(kind: str, item_id: str) -> bool:
     """Remove a deleted library item from deployment.json."""
-    if not DEPLOYMENT_FILE.is_file():
-        return False
-    try:
-        data = json.loads(DEPLOYMENT_FILE.read_text("utf-8"))
-    except Exception:
-        return False
+    data = _read_deployment_file()
     items = data.get("items") or []
     kept = [
         it for it in items
@@ -5264,9 +5301,7 @@ def _remove_queue_reference(kind: str, item_id: str) -> bool:
     data["schema"] = QUEUE_SCHEMA
     data["items"] = kept
     data["updatedAt"] = _now_iso()
-    DEPLOYMENT_FILE.write_text(
-        json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
-    )
+    _write_deployment_file(data)
     return True
 
 
@@ -5410,12 +5445,7 @@ def library_rename(kind: str, item_id: str, new_id: str) -> dict:
         old_current_hash = ""
     dep_path = DEPLOYMENT_FILE
     applied_path = _queue_applied_path()
-    dep_data = None
-    if dep_path.is_file():
-        try:
-            dep_data = json.loads(dep_path.read_text("utf-8"))
-        except Exception:
-            dep_data = None
+    dep_data = _read_deployment_file()
     applied_data = _queue_applied()
     watch = [src, dst, dep_path, applied_path] + loadout_files
     backups = {p: p.read_bytes() for p in watch if p.is_file()}
@@ -5460,7 +5490,7 @@ def library_rename(kind: str, item_id: str, new_id: str) -> dict:
                 dep_data["schema"] = QUEUE_SCHEMA
                 dep_data["items"] = dep_items
                 dep_data["updatedAt"] = _now_iso()
-                _atomic_write_json(dep_path, dep_data)
+                _write_deployment_file(dep_data)
                 new_items = dep_items
         applied_changed = False
         hash_updated = False
@@ -6365,6 +6395,8 @@ def main():
     ap.add_argument("--id", default="")
     ap.add_argument("--install", action="store_true")
     ap.add_argument("--max-models", type=int, default=None)
+    ap.add_argument("--template-max-scan", type=int, default=None)
+    ap.add_argument("--refresh-template", action="store_true")
     ap.add_argument("--cancel-file", default="")
     args = ap.parse_args()
     progress_path = os.environ.get("NUKE_TOOL_PROGRESS_FILE")
@@ -6453,7 +6485,8 @@ def main():
         elif args.command == "queue-save":
             emit(queue_save(read_stdin_json()))
         elif args.command == "queue-capture-base":
-            emit(capture_base())
+            payload = read_stdin_json_optional()
+            emit(capture_base(remove_tool_patches=bool(payload.get("removeToolPatches"))))
         elif args.command == "queue-build":
             emit(queue_build(read_stdin_json_optional()))
         elif args.command == "queue-apply":
@@ -6467,7 +6500,11 @@ def main():
         elif args.command == "weapon-info":
             if not args.weapon:
                 raise ValueError("--weapon required")
-            emit(weapon_info(args.weapon))
+            emit(weapon_info(
+                args.weapon,
+                max_scan=(80 if args.template_max_scan is None else args.template_max_scan),
+                refresh_template=args.refresh_template,
+            ))
         elif args.command == "plan":
             spec = read_stdin_json()
             plan = normalize_plan(spec)

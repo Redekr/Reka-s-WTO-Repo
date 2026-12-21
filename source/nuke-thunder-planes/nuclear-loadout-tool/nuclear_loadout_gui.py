@@ -612,7 +612,7 @@ class App:
 
     # ---------------- UI ----------------
     def _build_ui(self):
-        self.root.title("核弹/武器挂载工具 v1.4.3-26309 — WOP 2.63.0.9")
+        self.root.title("核弹/武器挂载工具 v1.4.4-26309 — WOP 2.63.0.9")
         self.root.geometry("1280x860")
         self.root.minsize(1080, 720)
         style = ttk.Style()
@@ -1263,6 +1263,8 @@ class App:
             messagebox.showinfo("已停止（无损）", "已停止生成合并补丁。\n未安装、未改动游戏文件；队列保持不变。")
             return
         if not r.get("ok"):
+            if self._offer_remove_tool_patches(r.get("error"), self.queue_build_click):
+                return
             messagebox.showerror("生成失败", str(r.get("error")))
             self.log("队列生成失败: " + str(r.get("error")))
             return
@@ -1305,6 +1307,8 @@ class App:
             )
             return
         if not r.get("ok"):
+            if self._offer_remove_tool_patches(r.get("error"), self.queue_apply_click):
+                return
             messagebox.showerror("应用失败", str(r.get("error")))
             self.log("队列应用失败: " + str(r.get("error")))
             return
@@ -1315,6 +1319,40 @@ class App:
         self.refresh_env()
         self.refresh_queue_tab()
         messagebox.showinfo("安装完成", "当前队列已应用并重建归档。\n请完全重启游戏后测试。\n\n备份: " + str(ins.get("backup")))
+
+    def _offer_remove_tool_patches(self, error, retry):
+        text = str(error or "")
+        if "工具补丁" not in text or not any(
+            phrase in text for phrase in ("移除工具补丁", "重建基线", "捕获基线", "回滚")
+        ):
+            return False
+        if not messagebox.askyesno(
+            "移除旧版工具补丁",
+            "检测到其他版本留下的工具补丁，导致无法捕获当前队列基线。\n\n"
+            "是否移除这些工具补丁并重建队列基线，然后自动重试？\n\n"
+            "这会恢复受工具补丁影响的 ACES/GUI/lang 基线；不会删除武器挂载库、挂载方案或待应用队列。",
+        ):
+            return True
+        self.busy("正在移除旧版工具补丁并重建队列基线...")
+        self._run_core_progress(
+            "queue-capture-base",
+            {"removeToolPatches": True},
+            lambda result: self._finish_remove_tool_patches(result, retry),
+        )
+        return True
+
+    def _finish_remove_tool_patches(self, result, retry):
+        self.idle()
+        if not result.get("ok"):
+            if result.get("cancelled"):
+                self.log("移除旧版工具补丁已停止")
+                return
+            messagebox.showerror("移除失败", str(result.get("error", "未知错误")))
+            self.log("移除旧版工具补丁失败: " + str(result.get("error")))
+            return
+        self.log("已移除旧版工具补丁并重建队列基线，重试当前操作")
+        self.refresh_env()
+        retry()
 
     def _set_stop_buttons(self, enabled):
         state = "normal" if enabled else "disabled"
@@ -1648,7 +1686,20 @@ class App:
         if idx < 0 or idx >= len(self.lib_weapon_list):
             return
         w = self.lib_weapon_list[idx]
-        r = self.core("weapon-info", extra=["--weapon", w["member"]])
+        cache = getattr(self, "_weapon_info_cache", None)
+        if cache is None:
+            cache = self._weapon_info_cache = {}
+        if w["member"] in cache:
+            r = {"ok": True, "info": cache[w["member"]]}
+        else:
+            # Display/apply clicks must not scan 80 flight models each time.
+            # Use the already cached template (or a cheap heuristic) and let
+            # explicit template/save actions scan when they actually need it.
+            r = self.core("weapon-info", extra=[
+                "--weapon", w["member"], "--template-max-scan", "0"
+            ])
+            if r.get("ok"):
+                cache[w["member"]] = r["info"]
         if not r.get("ok"):
             messagebox.showerror("武器读取失败", r.get("error", "未知错误"))
             return
