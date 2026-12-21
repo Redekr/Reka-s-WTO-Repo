@@ -27,19 +27,26 @@ try {
     }
 
     $target = Join-Path $dir 'WOP-PatchLoader.exe'
+    $cli = Join-Path $dir 'WOP-CLI.exe'
+    & $csc /nologo /target:exe /platform:anycpu /optimize+ /codepage:65001 "/out:$cli" (Join-Path $dir 'source\WOP-CLI.cs')
+    if ($LASTEXITCODE -ne 0) { throw 'CLI build failed' }
     Copy-Item -LiteralPath $output -Destination $target -Force
     $info = [ordered]@{
         project = 'WOP-PatchLoader'
-        version = '2.1.0'
+        version = '3.0.0-26309'
         builtUTC = (Get-Date).ToUniversalTime().ToString('o')
         exe = 'WOP-PatchLoader.exe'
         exeBytes = (Get-Item -LiteralPath $target).Length
         exeSHA256 = (Get-FileHash -LiteralPath $target -Algorithm SHA256).Hash.ToLowerInvariant()
-        notes = 'Requires administrator (UAC); WinForms front-end for wop_patch.py; requires project runtime and wop_patch.py'
+        cliSHA256 = (Get-FileHash -LiteralPath $cli -Algorithm SHA256).Hash.ToLowerInvariant()
+        notes = 'Portable WinForms front-end for WOP 2.63.0.9. No elevation on startup.'
     }
     $info | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $dir 'gui-build-info.json') -Encoding UTF8
     $info | ConvertTo-Json
 }
 finally {
-    Remove-Item -Recurse -Force -LiteralPath $build -ErrorAction SilentlyContinue
+    $resolved = (Resolve-Path -LiteralPath $build).Path
+    if ((Split-Path $resolved) -eq (Resolve-Path $env:TEMP).Path.TrimEnd('\') -and (Split-Path $resolved -Leaf) -match '^wop-patch-gui-[0-9a-f]{32}$') {
+        Remove-Item -Recurse -Force -LiteralPath $resolved -ErrorAction SilentlyContinue
+    }
 }

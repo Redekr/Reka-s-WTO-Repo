@@ -523,14 +523,38 @@ class BlkFieldDialog:
         self.top.destroy()
 
 
+def tool_path(value):
+    return (TOOL_DIR / value).resolve()
+
+
+def discover_game():
+    for parent in (TOOL_DIR, *TOOL_DIR.parents):
+        if (parent / "data/client-build.json").is_file():
+            return str(parent)
+    return ""
+
+
+def portable_setting(value):
+    if not value:
+        return ""
+    try:
+        return Path(os.path.relpath(tool_path(value), TOOL_DIR)).as_posix()
+    except ValueError:  # another drive: explicit local selection only
+        return str(tool_path(value))
+
+
+def loader_path(game, value):
+    return tool_path(value) if value else None
+
+
 class App:
-    def __init__(self, root: tk.Tk, game_root: str | None = None, check_only: bool = False):
+    def __init__(self, root: tk.Tk, game_root: str | None = None, check_only: bool = False, patchloader=None):
         self.root = root
         self.cfg = load_config()
-        configured_game = game_root or self.cfg.get("gameRoot") or ""
-        self.game_root = Path(configured_game) if configured_game else Path("")
-        configured_wop = self.cfg.get("patchloaderDir") or ""
-        self.patchloader_root = Path(configured_wop) if configured_wop else Path("")
+        configured_game = game_root or self.cfg.get("gameRoot") or discover_game()
+        self.game_root = tool_path(configured_game) if configured_game else Path("")
+        configured_wop = patchloader if patchloader is not None else self.cfg.get("patchloaderDir", "")
+        self.patchloader_root = loader_path(self.game_root, configured_wop)
         self._configured_game = configured_game
         self._configured_wop = configured_wop
         self.targets = []
@@ -588,7 +612,7 @@ class App:
 
     # ---------------- UI ----------------
     def _build_ui(self):
-        self.root.title("核弹/武器挂载工具 v1.3.18 — WOP 0.9.6")
+        self.root.title("核弹/武器挂载工具 v1.4.2-26309 — WOP 2.63.0.9")
         self.root.geometry("1280x860")
         self.root.minsize(1080, 720)
         style = ttk.Style()
@@ -613,7 +637,7 @@ class App:
         self.global_stop_btn.pack(side="left")
         row2 = ttk.Frame(top)
         row2.pack(fill="x", pady=(4, 0))
-        ttk.Label(row2, text="PatchLoader 目录:").pack(side="left")
+        ttk.Label(row2, text="补丁状态目录（留空自动）:").pack(side="left")
         self.patchloader_var = tk.StringVar(value=self._configured_wop)
         ttk.Entry(row2, textvariable=self.patchloader_var, width=64).pack(side="left", padx=(4, 4), fill="x", expand=True)
         ttk.Button(row2, text="浏览...", command=self.browse_patchloader).pack(side="left")
@@ -629,7 +653,7 @@ class App:
         self.tabs.add(self.guide_tab, text="  开始 / 使用说明  ")
         self.tabs.add(self.mount_tab, text="  ① 武器挂载库  ")
         self.tabs.add(self.loadout_tab, text="  ② 挂载方案  ")
-        self.tabs.add(self.env_tab, text="  ③ 补丁 / 后端  ")
+        self.tabs.add(self.env_tab, text="  ③ 补丁 / 基线  ")
         self.tabs.add(self.queue_tab, text="  ④ 待部署队列  ")
         self._build_guide_tab()
         self._build_mount_tab()
@@ -651,10 +675,10 @@ class App:
     def _build_guide_tab(self):
         outer = ttk.Frame(self.guide_tab, padding=16)
         outer.pack(fill="both", expand=True)
-        ttk.Label(outer, text="先看这里：选好两个目录，再按需要放进待部署队列", font=("Segoe UI", 16, "bold")).pack(anchor="w")
-        ttk.Label(outer, text="顶部先选：游戏根目录（含 client/、data/）和 PatchLoader 目录（含 wop_patch.py / baselines）。工具不再假设它们的位置。\n"
+        ttk.Label(outer, text="先选游戏根目录，再按需要放进待部署队列", font=("Segoe UI", 16, "bold")).pack(anchor="w")
+        ttk.Label(outer, text="选择 WOP 2.63.0.9 根目录（含 client/、data/）。内置完整 PatchLoader 3.0.0-26309，直接从工具包运行，不复制程序到游戏目录。\n"
                               "① 武器挂载库：创建/修改武器（如 KB1 30kt → O27 35kt）并绑定多机型/多槽位；② 挂载方案：给一架飞机配多挂点。\n"
-                              "③ 补丁 / 后端：检测 WOP 补丁顺序与后端文件状态，维护基础补丁集和后端 payload；④ 待部署队列：选择最终生效的挂载/方案，一次生成一套合并补丁。",
+                              "③ 补丁 / 基线：检测 WOP 补丁顺序与归档状态，管理队列基线；④ 待部署队列：选择最终生效的挂载/方案，一次生成一套合并补丁。",
                   wraplength=1180, justify="left", foreground="#333").pack(anchor="w", pady=(6, 8))
         txt_frame = ttk.Frame(outer)
         txt_frame.pack(fill="both", expand=True)
@@ -675,7 +699,7 @@ class App:
   - 游戏内显示名：写进 lang 语言包，游戏里武器列表显示这个名字（不填则用挂载名称）
 5. 在“绑定机型与槽位”里点“添加绑定（多机型/多槽位）”：选一架飞机、按住 Ctrl 选一个或多个槽位，点“添加所选槽位”；再换另一架飞机继续加。这样同一个武器挂载就绑到了多个机型、多个槽位。
 6. 点“保存到武器挂载库”。文件保存在工具目录 library\weapons\ 和 library\weapons\files\。
-7. 退出游戏后，点“生成并安装（仅自定义挂载）”。工具会：
+7. 退出游戏后，在④加入并应用队列。工具会：
    - 把变体武器文件写进 ACES；
    - 为每个绑定的机型/槽位增加挂点预设、wpcost 组件、custom_presets 和 entitlement；
    - 不创建标准装载行。
@@ -691,19 +715,17 @@ class App:
    - 需要改数据时勾“生成新变体”；“高级配置”可覆盖 trigger/emitter/ShowNodes/bullets/external/separate/machLimit。
 5. 重复添加多个槽位；看“预览”里的 trigger 来源、借用挂点、节点/发射器。
 6. 点“保存方案”存到工具目录 library\loadouts\；以后点“加载方案”可继续编辑。
-7. 退出游戏后，点“生成并安装”；工具会创建标准装载行 + 自定义挂载 + entitlement，并自动备份。
+7. 退出游戏后，在“④ 待部署队列”加入当前方案并点“应用队列（重建 ACES）”；工具会创建标准装载行 + 自定义挂载 + entitlement，并自动备份。
 
 【路径 C：F-15EX / 新格式机型】
 - F-15EX 是游戏里的新文本格式机型；本工具已支持分析、生成自定义挂载和标准装载补丁。
 - F-15EX 原生已有 GBU-53（us_gbu_53 / bru_61_bomb_pylon_gbu_53_x4 等）；要做新变体或新组合时，在武器挂载库选 GBU-53 容器，绑定到 F-15EX 槽 6/8/10 等。
 - 跨类别极端组合（例如二战机挂 AIM-9）：trigger 取武器模板，节点/发射器借用目标槽位 donor；可能在预览里看到警告，必要时在“高级配置”手动改 emitter/ShowNodes。游戏内发射/投放需要实机验证。
 
-【③ 补丁 / 后端】
-1. 顶部选择游戏根目录和 PatchLoader 目录（两者可以不在同一位置，位置由你手动指定；工具不会写死路径）。
-2. “刷新状态”会显示：WOP GUI/ACES/game 一致性、基础补丁顺序、工具补丁、基线、后端文件（backend、任务包装、Mod）正常/缺失/修改。
-3. “捕获队列基线”要求当前没有工具补丁，且 GUI/ACES 与 WOP lastOutput 一致；在干净状态（基础补丁）捕获后，队列补丁都从这份基线生成。
-4. “恢复基础补丁集”会用工具内 payload 的当前四个合并基础补丁（2 GUI + 1 ACES + 1 game）恢复启用列表并重建；会移除工具队列补丁，entitlement 恢复为基线（如已捕获）。
-5. “安装/修复后端”会把工具 payload 的 backend、data/missions 包装、Mod 文件复制到游戏；Mod/config.json 会合并保留其他 mod 项；entitlement 由队列管理，后端更新不会覆盖它。修改 Mod 后通常需要重新应用队列。
+【③ 补丁 / 基线】
+1. 选择 WOP 2.63.0.9 根目录。PatchLoader 已内置 3.0.0-26309，留空即可；直接使用内置程序，自动识别现有补丁状态。输入的相对路径均以本工具目录为起点。
+2. “刷新状态”显示当前启用补丁及文件校验结果。本版不安装后端或旧版基础补丁。
+3. 退出游戏后捕获队列基线：不得启用本工具的 GUI/ACES 补丁，归档需与 WOP 记录一致。首次使用未启用补丁时，按客户端清单核对。
 
 【④ 待部署队列（推荐的新方式）】
 1. 先在①保存武器挂载、在②保存挂载方案。
@@ -714,16 +736,16 @@ class App:
 6. 在 WOP 里不要手动混用工具合并补丁和旧工具单补丁；工具会管理自己的固定补丁 ID。
 
 【安装 / 回滚 / 缓存】
-- 生成补丁只读游戏；真正写入必须点“生成并安装”、队列“应用队列”、或环境页的后端/基础补丁操作。
-- 安装前必须完全退出游戏（aces.exe 关闭）；工具会自动备份到 PatchLoader 父目录\\nuclear-loadout-tool\\backups\\nuke-tool-*，失败会自动恢复，也可点“回滚最近备份”。
+- 生成补丁只读游戏；真正写入必须点队列“应用队列”、或手动回滚。
+- 安装前必须完全退出游戏（aces.exe 关闭）；工具会自动备份到 工具目录 runtime/backups/nuke-tool-*，失败会自动恢复，也可点“回滚最近备份”。
 - 安装后必须重启游戏；新武器出现在“编辑挂载”/标准挂载里。
-- 缓存位于工具目录 cache\\loadout-cache.sqlite；发布包已预热；安装/回滚后会自动失效并重建。底部“缓存信息/清理缓存/预建模板缓存”可查看或重建。
+- 缓存位于工具目录 cache\\loadout-cache.sqlite；首次读取时生成；安装/回滚后会自动失效并重建。底部“缓存信息/清理缓存/预建模板缓存”可查看或重建。
 
 【最短对照表】
-- 改一个武器的数据（当量等）并让多架飞机都能挂 → ① 武器挂载库 → 保存 → 生成并安装（仅自定义挂载）。
-- 给一架飞机配 AIM-9 + B28 + 副油箱等多挂点 → ② 挂载方案 → 添加挂点 → 保存 → 生成并安装。
+- 改一个武器的数据（当量等）并让多架飞机都能挂 → ① 武器挂载库 → 保存 → 在④加入并应用队列。
+- 给一架飞机配 AIM-9 + B28 + 副油箱等多挂点 → ② 挂载方案 → 添加挂点 → 保存 → 在④待部署队列加入 → 应用队列。
 - 只是看/试，不确定 → 先在队列点“生成合并补丁（不安装）”，输出在工具目录 output\\。
-- 要检测/维护补丁或后端 → ③ 补丁 / 后端。
+- 要检测补丁和基线 → ③ 补丁 / 基线。
 """
         guide.insert("1.0", text)
         guide.config(state="disabled")
@@ -731,7 +753,7 @@ class App:
         btns.pack(fill="x", pady=(10, 0))
         ttk.Button(btns, text="① 去武器挂载库", command=lambda: self.tabs.select(self.mount_tab)).pack(side="left")
         ttk.Button(btns, text="② 去挂载方案", command=lambda: self.tabs.select(self.loadout_tab)).pack(side="left", padx=6)
-        ttk.Button(btns, text="③ 补丁 / 后端", command=lambda: self.tabs.select(self.env_tab)).pack(side="left", padx=6)
+        ttk.Button(btns, text="③ 补丁 / 基线", command=lambda: self.tabs.select(self.env_tab)).pack(side="left", padx=6)
         ttk.Button(btns, text="④ 待部署队列", command=lambda: self.tabs.select(self.queue_tab)).pack(side="left", padx=6)
         ttk.Button(btns, text="打开工具说明", command=self.open_readme).pack(side="left", padx=6)
         ttk.Button(btns, text="回滚最近备份", command=self.do_rollback).pack(side="left", padx=6)
@@ -739,7 +761,7 @@ class App:
 
     def _build_mount_tab(self):
         ttk.Label(self.mount_tab, padding=(8, 6, 8, 0), foreground="#1a4a7a",
-                  text="武器挂载库步骤：① 选基础武器  →  ② 改数据（变体）并命名  →  ③ 添加绑定（可多机型、多槽位）  →  ④ 保存  →  ⑤ 退出游戏后“生成并安装（仅自定义挂载）”或先在挂载方案里使用").pack(fill="x")
+                  text="武器挂载库步骤：① 选基础武器  →  ② 改数据（变体）并命名  →  ③ 添加绑定（可多机型、多槽位）  →  ④ 保存  →  ⑤ 退出游戏后在④加入并应用队列或先在挂载方案里使用").pack(fill="x")
         body = ttk.Panedwindow(self.mount_tab, orient="horizontal")
         body.pack(fill="both", expand=True, padx=8, pady=(0, 6))
         # Left: saved mounts
@@ -880,14 +902,12 @@ class App:
         ab.pack(fill="x", pady=(4, 0))
         self.lib_build_btn = ttk.Button(ab, text="生成补丁（仅自定义挂载）", command=lambda: self.mount_tab_deploy(False))
         self.lib_build_btn.pack(side="left")
-        self.lib_install_btn = ttk.Button(ab, text="生成并安装（仅自定义挂载）", command=lambda: self.mount_tab_deploy(True))
-        self.lib_install_btn.pack(side="left", padx=6)
         ttk.Button(ab, text="打开武器库目录", command=self.open_library_dir).pack(side="left", padx=6)
         ttk.Label(ab, text="安装前请先退出游戏；仅自定义挂载不会创建标准装载行", foreground="#a33").pack(side="right")
 
     def _build_loadout_tab(self):
         hint = ttk.Label(self.loadout_tab, padding=(8, 6, 8, 0), foreground="#1a4a7a",
-                         text="挂载方案步骤：① 左侧选择机型  →  ② 外挂机型点“添加挂点”；Tu-4/B-29 等内置弹舱机型点“整机挂载”  →  ③ 查看预览  →  ④ “保存方案”  →  ⑤ 退出游戏后“生成并安装”")
+                         text="挂载方案步骤：① 左侧选择机型  →  ② 外挂机型点“添加挂点”；Tu-4/B-29 等内置弹舱机型点“整机挂载”  →  ③ 查看预览  →  ④ “保存方案”  →  ⑤ 在④待部署队列加入并点“应用队列”（由内置 PatchLoader 安装）")
         hint.pack(fill="x")
         body = ttk.Panedwindow(self.loadout_tab, orient="horizontal")
         body.pack(fill="both", expand=True, padx=8, pady=(0, 6))
@@ -952,8 +972,6 @@ class App:
         ttk.Button(toolbar, text="加载方案", command=self.load_scheme_dialog).pack(side="left", padx=4)
         self.build_btn = ttk.Button(toolbar, text="生成补丁", command=lambda: self.do_build(False))
         self.build_btn.pack(side="right")
-        self.install_btn = ttk.Button(toolbar, text="生成并安装", command=lambda: self.do_build(True))
-        self.install_btn.pack(side="right", padx=4)
         ttk.Button(toolbar, text="回滚最近备份", command=self.do_rollback).pack(side="right")
 
         tree_frame = ttk.Frame(right)
@@ -988,24 +1006,24 @@ class App:
         outer.pack(fill="both", expand=True)
         ttk.Label(
             outer,
-            text="环境状态：检测 WOP 补丁顺序/哈希一致性、工具基线与后端文件；可在这里恢复基础补丁集或安装/修复后端。",
+            text="检测 WOP 归档与补丁一致性，捕获当前队列基线。本工具不覆盖后端。",
             foreground="#1a4a7a", wraplength=1220, justify="left",
         ).pack(anchor="w")
         btns = ttk.Frame(outer)
         btns.pack(fill="x", pady=(6, 4))
         ttk.Button(btns, text="刷新状态", command=self.refresh_env).pack(side="left")
         ttk.Button(btns, text="捕获队列基线", command=self.env_capture_base).pack(side="left", padx=4)
-        ttk.Button(btns, text="恢复基础补丁集", command=self.env_restore_base_patches).pack(side="left", padx=4)
-        ttk.Button(btns, text="安装/修复后端", command=self.env_apply_backend).pack(side="left", padx=4)
+
+
         ttk.Button(btns, text="回滚最近备份", command=self.do_rollback).pack(side="left", padx=4)
-        ttk.Label(btns, text="注意：恢复基础补丁集和空队列应用会移除工具队列内容", foreground="#a33").pack(side="right")
+        ttk.Label(btns, text="注意：应用空队列将移除工具队列内容", foreground="#a33").pack(side="right")
 
         self.env_text = tk.Text(outer, wrap="word", height=9, font=("Consolas", 9), background="#f7f9fc", relief="flat")
         self.env_text.pack(fill="x", pady=(0, 6))
 
         pf = ttk.LabelFrame(
             outer,
-            text="WOP 补丁状态（工具自带基础补丁只作恢复参考；队列按当前捕获基线工作，不要求启用它们）",
+            text="WOP 当前启用补丁（按归档和顺序）",
             padding=4,
         )
         pf.pack(fill="both", expand=True, pady=(0, 6))
@@ -1020,25 +1038,6 @@ class App:
         self.env_patch_tree.pack(side="left", fill="both", expand=True)
         pscroll.pack(side="right", fill="y")
 
-        bf = ttk.LabelFrame(outer, text="后端 / 任务包装 / Mod 状态（相对工具自带 payload 比较）", padding=4)
-        bf.pack(fill="both", expand=True)
-        bcols = ("group", "target", "status", "detail")
-        self.env_backend_tree = ttk.Treeview(bf, columns=bcols, show="headings", height=7)
-        for c, t, w in (("group", "组", 90), ("target", "目标文件", 360),
-                        ("status", "状态", 100), ("detail", "说明", 400)):
-            self.env_backend_tree.heading(c, text=t)
-            self.env_backend_tree.column(c, width=w, anchor="w")
-        bscroll = ttk.Scrollbar(bf, orient="vertical", command=self.env_backend_tree.yview)
-        self.env_backend_tree.configure(yscrollcommand=bscroll.set)
-        self.env_backend_tree.pack(side="left", fill="both", expand=True)
-        bscroll.pack(side="right", fill="y")
-        ttk.Label(
-            outer,
-            text="工具自带的基础补丁/后端/Mod 仅用于恢复/修复；队列不要求固定搭配。missing 只表示当前目录没有 payload 中的文件，若你主动卸载可忽略。修改 Mod/config 后通常需要重新应用队列（ACES 重建）。",
-            foreground="#555", wraplength=1220, justify="left",
-        ).pack(anchor="w", pady=(4, 0))
-        self.env_data = None
-
     def refresh_env(self, show_errors=True):
         r = self.core("env-status")
         if not r.get("ok"):
@@ -1048,19 +1047,17 @@ class App:
             return
         self.env_data = r
         q = r.get("queue") or {}
-        b = r.get("backend") or {}
         p = r.get("patches") or {}
         lines = [
-            f"客户端: {r.get('clientVersion')}    payload: {r.get('payloadVersion')}   游戏运行中: {r.get('gameRunning')}",
+            f"客户端: {r.get('clientVersion')}    工具: {r.get('toolVersion')}   游戏运行中: {r.get('gameRunning')}",
             f"游戏根目录: {r.get('gameRoot')}",
-            f"PatchLoader: {r.get('patchLoaderDir')}",
+            f"内置 PatchLoader: {r.get('patchLoaderDir')}", f"补丁状态: {r.get('patchStateDir')}",
             f"基线: 已捕获={q.get('baseCaptured')} 有效={q.get('baseValid')}  {q.get('baseError') or ''}",
             f"队列: {len(q.get('items') or [])} 项  已启用工具内容={q.get('active')}  待应用={q.get('dirty')}",
-            f"后端: 正常={b.get('counts', {}).get('ok', 0)} 缺失={b.get('counts', {}).get('missing', 0)} 已修改={b.get('counts', {}).get('modified', 0)}；entitlement 归队列管理",
             "WOP 一致性: " + " ".join(
                 f"{a}={'OK' if v.get('consistent') else '不一致'}" for a, v in (r.get("wopConsistency") or {}).items()
             ),
-            "工具自带基础补丁对比: " + ("；".join(p.get("issues") or []) or "一致") + "（仅恢复参考，不影响队列）",
+            "补丁文件检查: " + ("；".join(p.get("issues") or []) or "正常"),
         ]
         self.env_text.config(state="normal")
         self.env_text.delete("1.0", "end")
@@ -1068,43 +1065,20 @@ class App:
         self.env_text.config(state="disabled")
         for item in self.env_patch_tree.get_children():
             self.env_patch_tree.delete(item)
-        expected = p.get("rows") or []
-        expected_ids = {(x.get("archive"), x.get("id")) for x in expected}
-        for x in expected:
-            if x.get("enabled"):
-                status = "已启用 / 文件OK" if x.get("fileOK") else "已启用 / 文件缺失或哈希不符"
-            else:
-                status = "未启用（工具自带备用，可忽略）"
-            self.env_patch_tree.insert("", "end", values=(
-                x.get("archive"), x.get("id"), x.get("version"), "基础补丁(备用)", status))
         for archive, rows in (p.get("enabled") or {}).items():
             for i, x in enumerate(rows):
-                if (archive, x.get("id")) in expected_ids:
-                    continue
                 kind = "工具补丁" if x.get("tool") else "额外补丁"
-                status = "已启用" + (" / 文件OK" if x.get("fileExists") else " / 文件缺失")
+                status = "已启用" + (" / 文件OK" if x.get("fileOK") else " / 文件缺失或哈希不符")
                 self.env_patch_tree.insert("", "end", values=(
                     archive, x.get("id"), x.get("version"), kind, status))
-        for item in self.env_backend_tree.get_children():
-            self.env_backend_tree.delete(item)
-        for x in b.get("files") or []:
-            status = x.get("status")
-            if status == "missing":
-                status = "missing（payload有，当前未安装）"
-            self.env_backend_tree.insert("", "end", values=(
-                x.get("group"), x.get("target"), status, x.get("detail") or ""))
-        self.log(
-            f"环境: 队列 {len(q.get('items') or [])} 项；补丁问题 {len(p.get('issues') or [])} 条；"
-            f"后端 正常 {b.get('counts', {}).get('ok', 0)} / 缺失 {b.get('counts', {}).get('missing', 0)} / "
-            f"修改 {b.get('counts', {}).get('modified', 0)}"
-        )
+        self.log(f"环境: 队列 {len(q.get('items') or [])} 项；补丁问题 {len(p.get('issues') or [])} 条")
 
     def env_capture_base(self):
         if self._block_if_background():
             return
         if not messagebox.askyesno(
             "捕获队列基线",
-            "基线必须在不含工具补丁、且当前 GUI/ACES 与 WOP lastOutput 一致时捕获。\n"
+            "基线必须在不含工具补丁、且当前 GUI/ACES 与 WOP 输出或客户端清单 一致时捕获。\n"
             "当前已安装的基础补丁会成为队列的底稿。继续？",
         ):
             return
@@ -1120,54 +1094,6 @@ class App:
         self.refresh_queue_tab()
         self.set_status("队列基线已捕获")
         messagebox.showinfo("完成", "已捕获队列基线。")
-
-    def env_restore_base_patches(self):
-        if self._block_if_background():
-            return
-        if not messagebox.askyesno(
-            "恢复基础补丁集",
-            "将使用工具 payload 中的基础补丁替换当前 WOP GUI/ACES/game/lang 启用列表，"
-            "并重建归档；这会移除工具队列补丁，entitlement 恢复为捕获基线（如存在）。\n\n"
-            "安装前必须完全退出游戏。继续？",
-        ):
-            return
-        self.set_status("正在恢复基础补丁集（ACES 重建约 1~2 分钟）...")
-        self._run_core_progress("patch-restore-base", {}, self._env_restore_done)
-
-    def _env_restore_done(self, r):
-        if not r.get("ok"):
-            messagebox.showerror("恢复失败", str(r.get("error")))
-            return
-        self.log("基础补丁集已恢复，备份: " + str(r.get("backup")))
-        self.refresh_env()
-        self.refresh_queue_tab()
-        self.set_status("基础补丁集已恢复")
-        messagebox.showinfo("完成", "基础补丁集已恢复。\n备份: " + str(r.get("backup")))
-
-    def env_apply_backend(self):
-        if self._block_if_background():
-            return
-        if not messagebox.askyesno(
-            "安装/修复后端",
-            "将用工具内置 payload 覆盖/修复 backend、data/missions 任务包装和 Mod 文件；"
-            "Mod/config.json 会合并（保留其他 mod 项）。entitlement 不会被覆盖。\n"
-            "修改 Mod 文件后通常需要重新应用队列以重建 ACES。\n\n继续？",
-        ):
-            return
-        self.set_status("正在安装/修复后端...")
-        self._run_core_progress("backend-apply", {}, self._env_backend_done)
-
-    def _env_backend_done(self, r):
-        if not r.get("ok"):
-            messagebox.showerror("后端安装失败", str(r.get("error")))
-            return
-        self.log("后端已更新: " + ", ".join(r.get("changed") or []))
-        self.refresh_env()
-        msg = "后端文件已写入/修复。"
-        if r.get("needsAcesSync"):
-            msg += "\n\n检测到 Mod 文件变更；如果队列已启用，请重新应用队列/重建 ACES。"
-        self.set_status("后端已更新")
-        messagebox.showinfo("完成", msg + "\n备份: " + str(r.get("backup")))
 
     # ---------------- deployment queue tab ----------------
     def _build_queue_tab(self):
@@ -2317,7 +2243,7 @@ class App:
         except Exception:
             pass
         if show:
-            messagebox.showinfo("已保存", f"已保存到武器挂载库：\n{m['id']}\n\n可在“挂载方案”的本地武器挂载里选用，或直接“生成并安装（仅自定义挂载）”。")
+            messagebox.showinfo("已保存", f"已保存到武器挂载库：\n{m['id']}\n\n可在“挂载方案”的本地武器挂载里选用，或在④加入并应用队列。")
         return m["id"]
 
     def mount_tab_deploy(self, install):
@@ -2335,7 +2261,6 @@ class App:
                 return
         self.set_status("正在生成并安装自定义武器挂载..." if install else "正在生成自定义武器挂载补丁...")
         self.lib_build_btn.config(state="disabled")
-        self.lib_install_btn.config(state="disabled")
         self._run_core_progress(
             "weapon-deploy",
             {"mountId": mid, "install": bool(install)},
@@ -2369,10 +2294,9 @@ class App:
                 messagebox.showinfo("安装完成", "已安装到自定义挂载并重建归档。\n请完全重启游戏后，在对应飞机的“编辑挂载”里测试。\n\n备份: " + str(ins.get("backup")))
             else:
                 self.set_status("自定义挂载补丁已生成（未安装）")
-                messagebox.showinfo("生成完成", "自定义挂载补丁已生成。\n\n" + self.last_out + "\n\n点击“生成并安装（仅自定义挂载）”才会写入游戏（需先退出游戏）。")
+                messagebox.showinfo("生成完成", "自定义挂载补丁已生成。\n\n" + self.last_out + "\n\n在④加入并应用队列才会写入游戏（需先退出游戏）。")
         finally:
             self.lib_build_btn.config(state="normal")
-            self.lib_install_btn.config(state="normal")
             self.idle()
 
     def mount_tab_delete(self):
@@ -2570,6 +2494,7 @@ class App:
             return
         self.current_scheme_id = r["loadout"]["id"]
         self.current_scheme_name = name
+        self.row_var.set(r["loadout"].get("row") or self.row_var.get())
         self.refresh_scheme_list(select_id=self.current_scheme_id)
         self.log(f"已保存挂载方案: {name} ({self.current_scheme_id})；目录 {r.get('dir')}")
         try:
@@ -2631,6 +2556,7 @@ class App:
         # The copied scheme has the same mounts as the loaded one; switch editing to the copy.
         self.current_scheme_id = lo["id"]
         self.current_scheme_name = lo.get("name", "")
+        self.row_var.set(lo.get("row") or self.row_var.get())
         self.refresh_scheme_list(select_id=lo["id"])
         try:
             self.refresh_queue_tab()
@@ -2684,19 +2610,18 @@ class App:
 
     def _core_game(self, game, command, payload=None, extra=None,
                    progress_file=None, patchloader=None, cancel_file=None):
-        game = Path(game)
+        if not game or str(game) == "." and not self._configured_game and not self.check_only:
+            return {"ok": False, "error": "尚未选择游戏根目录"}
+        game = tool_path(game)
         patchloader = patchloader if patchloader is not None else self.patchloader_var.get().strip()
+        patchloader = str(loader_path(game, patchloader) or "")
         core = CORE_PATH
         if not core.exists():
             return {"ok": False, "error": f"缺少核心脚本: {core}"}
-        if not str(game) or str(game) in (".", ""):
-            return {"ok": False, "error": "尚未选择游戏根目录"}
-        if not patchloader:
-            return {"ok": False, "error": "尚未选择 PatchLoader 目录"}
         py = game / "runtime" / "python" / "python.exe"
         if not py.exists():
             return {"ok": False, "error": f"缺少游戏运行时 Python: {py}"}
-        args = [str(py), "-X", "utf8", str(core), "--game-root", str(game),
+        args = [str(py), "-B", "-X", "utf8", str(core), "--game-root", str(game),
                 "--patchloader-dir", patchloader, command] + (extra or [])
         env = os.environ.copy()
         if progress_file:
@@ -2775,19 +2700,13 @@ class App:
         if not game:
             messagebox.showwarning("需要目录", "请先选择游戏根目录（包含 client/ 和 data/）。")
             return
-        if not Path(game).is_dir():
-            messagebox.showwarning("目录无效", "游戏根目录不存在：" + game)
+        self.game_root = tool_path(game)
+        self.patchloader_root = loader_path(self.game_root, patchloader)
+        if not self.game_root.is_dir():
+            messagebox.showwarning("目录无效", "游戏根目录不存在：" + str(self.game_root))
             return
-        if not patchloader or not Path(patchloader).is_dir():
-            messagebox.showwarning("需要目录", "请先选择 PatchLoader 目录（包含 wop_patch.py）。")
-            return
-        if not (Path(patchloader) / "wop_patch.py").is_file():
-            messagebox.showwarning("目录无效", "该目录不是 WOP-PatchLoader（缺少 wop_patch.py）：\n" + patchloader)
-            return
-        self.game_root = Path(game)
-        self.patchloader_root = Path(patchloader)
-        self.cfg["gameRoot"] = game
-        self.cfg["patchloaderDir"] = patchloader
+        self.cfg["gameRoot"] = portable_setting(game)
+        self.cfg["patchloaderDir"] = portable_setting(patchloader)
         save_config(self.cfg)
         self.busy("正在读取机型列表...")
         try:
@@ -2797,7 +2716,7 @@ class App:
                 messagebox.showerror("加载失败", r.get("error", "未知错误"))
                 return
             self.targets = r["targets"]
-            self.log(f"机型 {len(self.targets)} 个，游戏根: {game}；PatchLoader: {patchloader}")
+            self.log(f"机型 {len(self.targets)} 个，游戏根: {game}；内置 PatchLoader；状态: {self.patchloader_root or '自动识别'}")
             self.refresh_target_list()
             try:
                 self.mount_tab_refresh()
@@ -2826,23 +2745,13 @@ class App:
             self.idle()
 
     def do_check(self):
-        r = self.core("status")
-        cache = r.get("cache") or {}
-        safe = {
-            "ok": r.get("ok"),
-            "gameRunning": r.get("gameRunning"),
-            "guiSHA256": r.get("guiSHA256"),
-            "acesSHA256": r.get("acesSHA256"),
-            "baseAcesSHA256": r.get("baseAcesSHA256"),
-            "entitlementSHA256": r.get("entitlementSHA256"),
-            "wopStateExists": r.get("wopStateExists"),
-            "cache": {k: cache.get(k) for k in ("templates", "models", "templatesComplete", "schema")},
-        }
+        r = self.core("preflight")
+        safe = {k: r.get(k) for k in ("ok", "clientVersion", "toolVersion", "loaderVersion", "error")}
         p = TOOL_DIR / "tool-check.txt"
         p.write_text(json.dumps({
             "toolDirRelative": ".",
             "gameRootSelected": bool(self.game_var.get().strip()),
-            "patchloaderSelected": bool(self.patchloader_var.get().strip()),
+            "patchloaderSelected": bool(r.get("patchLoaderDir")),
             "status": safe, "coreExists": CORE_PATH.exists(),
         }, ensure_ascii=False, indent=2),
                      encoding="utf-8")
@@ -2852,20 +2761,20 @@ class App:
         if self._background_busy() or getattr(self, "_plan_running", False):
             messagebox.showinfo("后台任务进行中", "请等待当前队列/缓存任务完成后再退出。")
             return
-        self.cfg["gameRoot"] = self.game_var.get().strip()
-        self.cfg["patchloaderDir"] = self.patchloader_var.get().strip()
+        self.cfg["gameRoot"] = portable_setting(self.game_var.get().strip())
+        self.cfg["patchloaderDir"] = portable_setting(self.patchloader_var.get().strip())
         save_config(self.cfg)
         self.root.destroy()
 
     def browse_game(self):
-        p = filedialog.askdirectory(initialdir=self.game_var.get() or str(Path.home()),
+        p = filedialog.askdirectory(initialdir=str(self.game_root),
                                     title="选择 WarThunderOffline 根目录（含 client/data）")
         if p:
             self.game_var.set(p)
 
     def browse_patchloader(self):
-        p = filedialog.askdirectory(initialdir=self.patchloader_var.get() or str(Path.home()),
-                                    title="选择 PatchLoader 目录（含 wop_patch.py / baselines）")
+        p = filedialog.askdirectory(initialdir=str(self.patchloader_root or self.game_root),
+                                    title="选择已有状态目录（含 patches.json）")
         if p:
             self.patchloader_var.set(p)
 
@@ -3251,7 +3160,6 @@ class App:
                 return
         self.set_status("正在生成并安装补丁..." if install else "正在生成补丁...")
         self.build_btn.config(state="disabled")
-        self.install_btn.config(state="disabled")
         cmd = "install" if install else "build"
         self._run_core_progress(cmd, spec, lambda r: self._direct_build_done(r, install))
 
@@ -3261,7 +3169,6 @@ class App:
             return
         if conflict_result == "declined":
             self.build_btn.config(state="normal")
-            self.install_btn.config(state="normal")
             self.idle()
             return
         try:
@@ -3292,11 +3199,10 @@ class App:
                 messagebox.showinfo("安装完成", "已安装并重建归档。\n请完全重启游戏后测试。\n\n备份: " + str(ins.get("backup")))
                 self.set_status("安装完成，请重启游戏")
             else:
-                messagebox.showinfo("生成完成", "补丁已生成。\n\n" + self.last_out + "\n\n点击“生成并安装”才会写入游戏（需先退出游戏）。")
+                messagebox.showinfo("生成完成", "补丁已生成。\n\n" + self.last_out + "\n\n请在“④ 待部署队列”加入该方案并点“应用队列”才会写入游戏（需先退出游戏）。")
                 self.set_status("补丁已生成（未安装）")
         finally:
             self.build_btn.config(state="normal")
-            self.install_btn.config(state="normal")
             self.idle()
 
     def do_rollback(self):
@@ -4689,11 +4595,12 @@ def main():
         pass
     ap = argparse.ArgumentParser()
     ap.add_argument("--game-root", default="")
+    ap.add_argument("--patchloader-dir")
     ap.add_argument("--check", action="store_true")
     args = ap.parse_args()
     try:
         root = tk.Tk()
-        App(root, args.game_root or None, check_only=args.check)
+        App(root, args.game_root or None, check_only=args.check, patchloader=args.patchloader_dir)
         root.mainloop()
     except Exception:
         try:

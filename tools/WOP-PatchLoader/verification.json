@@ -1,0 +1,38 @@
+{
+  "tool": "3.0.0-26309",
+  "clientVersion": "2.63.0.9",
+  "files": {
+    "README.md": "c7e9f71eb154f972b56ff3b773f979611a55902840f077645434bad38e9d8266",
+    "wop_patch.py": "c81a7d29da84b1760d17c0a53c443847b3407f32334a69dde8cfa837bb3ce73d",
+    "wop_profile.py": "10b324a09a1f8170f23c949fb69d53e81a2a5f3d6772449c13346c5b92360a4e",
+    "wop_patch.cmd": "9ec8d316f2ac13bf481fc08554bf6ed4e12b547b2446be8219294b88dce6dff3",
+    "WOP-PatchLoader.exe": "8d06bbac727f6a170db3d9cb9da9170a60641fe6c32bbb2315dc7fdc620fb5ff",
+    "WOP-CLI.exe": "2738b6c5230bd6e0ea6e95af2464551257fe0cd9ae2789f3a9334265460304bd",
+    "gui-build-info.json": "ecfdce22f4aceb7fe103b699b1542d17d44b237ca98c949dc36917e235b53eb9",
+    "build_gui.ps1": "6b516385933d5147f661d4c2a20310f0f3f97aa91400f38a0a12f370e6ed18f4",
+    "source/WOP-PatchGUI.cs": "d666b2ffc4b5b0a89c2bada530156141496743d88c84fffd6e966f0217bd32f2",
+    "source/WOP-PatchLoader.manifest": "6b1d70071ef92f3231f33a74a70f0cc0874ee67d9cafd331abf2d1d5ebbc56c6",
+    "source/WOP-CLI.cs": "1b4226241dbe1e0da350fe6375cd4e7e2dfc2ba892a9a75de119906f24341453"
+  },
+  "scope": "Isolated test copy only. No game launch, no native components, no live installation.",
+  "passed": [
+    "py_compile",
+    "profile --remember with external relative loader",
+    "GUI --smoke-gui: profile=wop-095p patches=1 resolved=1",
+    "Unicode + space + apostrophe in WOP and external loader paths",
+    "GUI baseline capture, build and verify a single inert text member",
+    "apply --dry-run, sync --dry-run, sync --install on isolated copy, manifest check",
+    "restore-baselines --dry-run and byte-identical GUI restore",
+    "ACES baseline redirected to base-aces",
+    "ACES mock rebuild failure rolled back base, client and manifest",
+    "sync protected output rejection",
+    "relative enabled paths and saved root with no absolute path",
+    "saved-root CLI sync, state and verify"
+  ],
+  "notTested": [
+    "game acceptance",
+    "live files",
+    "official ACES rebuild success",
+    "other archives round trips"
+  ]
+}

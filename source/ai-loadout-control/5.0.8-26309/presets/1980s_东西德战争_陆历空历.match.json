@@ -1,0 +1,313 @@
+{
+  "kind": "matchPreset",
+  "schemaVersion": 1,
+  "createdBy": "离线战局控制台 v4.2.2",
+  "botCount": {
+    "enabled": false,
+    "arcade": null,
+    "realistic": null
+  },
+  "vehPresets": {
+    "arcade": {
+      "army": null,
+      "aviation": null,
+      "fleet": null
+    },
+    "realistic": {
+      "army": "1980s_东西德战争_陆历.veh.json",
+      "aviation": "1980s_东西德战争_空历.veh.json",
+      "fleet": null
+    }
+  },
+  "maps": {
+    "offline_army_arcade": null,
+    "offline_aviation_arcade": null,
+    "offline_fleet_arcade": null,
+    "offline_army_realistic": [
+      "levels/avg_berlin.bin",
+      "levels/avg_breslau.bin",
+      "levels/avg_eastern_europe.bin",
+      "levels/avg_fulda.bin",
+      "levels/avg_poland.bin",
+      "levels/avg_poland_snow.bin",
+      "levels/avg_western_europe.bin"
+    ],
+    "offline_aviation_realistic": [
+      "levels/air_denmark.bin",
+      "levels/air_normandy.bin",
+      "levels/air_south_eastern_city.bin",
+      "levels/air_southeastern_cliffs.bin",
+      "levels/avg_poland.bin",
+      "levels/berlin.bin"
+    ],
+    "offline_fleet_realistic": null
+  },
+  "modes": {
+    "arcade": {
+      "army": {
+        "ally": {
+          "light": 25.0,
+          "medium": 40.0,
+          "heavy": 15.0,
+          "td": 12.0,
+          "spaa": 8.0
+        },
+        "enemy": {
+          "light": 25.0,
+          "medium": 40.0,
+          "heavy": 15.0,
+          "td": 12.0,
+          "spaa": 8.0
+        },
+        "fallback": {
+          "ally": "auto",
+          "enemy": "auto"
+        },
+        "brRange": {
+          "ally": {
+            "min": null,
+            "max": null
+          },
+          "enemy": {
+            "min": null,
+            "max": null
+          }
+        },
+        "airSortie": {
+          "ally": {
+            "chance": null,
+            "transition": null,
+            "ignoreReserve": false,
+            "strict": false
+          },
+          "enemy": {
+            "chance": null,
+            "transition": null,
+            "ignoreReserve": false,
+            "strict": false
+          }
+        }
+      },
+      "aviation": {
+        "ally": {
+          "fighter": 50.0,
+          "assault": 28.0,
+          "bomber": 17.0,
+          "helicopter": 5.0
+        },
+        "enemy": {
+          "fighter": 50.0,
+          "assault": 28.0,
+          "bomber": 17.0,
+          "helicopter": 5.0
+        },
+        "fallback": {
+          "ally": "auto",
+          "enemy": "auto"
+        },
+        "brRange": {
+          "ally": {
+            "min": null,
+            "max": null
+          },
+          "enemy": {
+            "min": null,
+            "max": null
+          }
+        },
+        "airSortie": {
+          "ally": {
+            "chance": null,
+            "transition": null,
+            "ignoreReserve": false,
+            "strict": false
+          },
+          "enemy": {
+            "chance": null,
+            "transition": null,
+            "ignoreReserve": false,
+            "strict": false
+          }
+        },
+        "allowNuclearCarriers": false,
+        "nuclearCarrierModes": [],
+        "airModeIds": []
+      },
+      "fleet": {
+        "ally": {
+          "destroyer": 45.0,
+          "cruiser": 25.0,
+          "torpedo_boat": 20.0,
+          "gun_boat": 10.0
+        },
+        "enemy": {
+          "destroyer": 45.0,
+          "cruiser": 25.0,
+          "torpedo_boat": 20.0,
+          "gun_boat": 10.0
+        },
+        "fallback": {
+          "ally": "auto",
+          "enemy": "auto"
+        },
+        "brRange": {
+          "ally": {
+            "min": null,
+            "max": null
+          },
+          "enemy": {
+            "min": null,
+            "max": null
+          }
+        },
+        "airSortie": {
+          "ally": {
+            "chance": null,
+            "transition": null,
+            "ignoreReserve": false,
+            "strict": false
+          },
+          "enemy": {
+            "chance": null,
+            "transition": null,
+            "ignoreReserve": false,
+            "strict": false
+          }
+        }
+      }
+    },
+    "realistic": {
+      "army": {
+        "ally": {
+          "light": 5.0,
+          "medium": 45.0,
+          "heavy": 20.0,
+          "td": 15.0,
+          "spaa": 15.0
+        },
+        "enemy": {
+          "light": 5.0,
+          "medium": 45.0,
+          "heavy": 20.0,
+          "td": 15.0,
+          "spaa": 15.0
+        },
+        "fallback": {
+          "ally": "auto",
+          "enemy": "auto"
+        },
+        "brRange": {
+          "ally": {
+            "min": null,
+            "max": null
+          },
+          "enemy": {
+            "min": null,
+            "max": null
+          }
+        },
+        "airSortie": {
+          "ally": {
+            "chance": null,
+            "transition": null,
+            "ignoreReserve": false,
+            "strict": false
+          },
+          "enemy": {
+            "chance": null,
+            "transition": null,
+            "ignoreReserve": false,
+            "strict": false
+          }
+        }
+      },
+      "aviation": {
+        "ally": {
+          "fighter": 60.0,
+          "assault": 25.0,
+          "bomber": 10.0,
+          "helicopter": 5.0
+        },
+        "enemy": {
+          "fighter": 60.0,
+          "assault": 25.0,
+          "bomber": 10.0,
+          "helicopter": 5.0
+        },
+        "fallback": {
+          "ally": "auto",
+          "enemy": "auto"
+        },
+        "brRange": {
+          "ally": {
+            "min": null,
+            "max": null
+          },
+          "enemy": {
+            "min": null,
+            "max": null
+          }
+        },
+        "airSortie": {
+          "ally": {
+            "chance": null,
+            "transition": null,
+            "ignoreReserve": false,
+            "strict": false
+          },
+          "enemy": {
+            "chance": null,
+            "transition": null,
+            "ignoreReserve": false,
+            "strict": false
+          }
+        },
+        "allowNuclearCarriers": false,
+        "nuclearCarrierModes": [],
+        "airModeIds": []
+      },
+      "fleet": {
+        "ally": {
+          "destroyer": 45.0,
+          "cruiser": 25.0,
+          "torpedo_boat": 20.0,
+          "gun_boat": 10.0
+        },
+        "enemy": {
+          "destroyer": 45.0,
+          "cruiser": 25.0,
+          "torpedo_boat": 20.0,
+          "gun_boat": 10.0
+        },
+        "fallback": {
+          "ally": "auto",
+          "enemy": "auto"
+        },
+        "brRange": {
+          "ally": {
+            "min": null,
+            "max": null
+          },
+          "enemy": {
+            "min": null,
+            "max": null
+          }
+        },
+        "airSortie": {
+          "ally": {
+            "chance": null,
+            "transition": null,
+            "ignoreReserve": false,
+            "strict": false
+          },
+          "enemy": {
+            "chance": null,
+            "transition": null,
+            "ignoreReserve": false,
+            "strict": false
+          }
+        }
+      }
+    }
+  }
+}

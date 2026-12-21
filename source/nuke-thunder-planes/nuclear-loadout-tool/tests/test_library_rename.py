@@ -78,6 +78,17 @@ class LibraryRenameTests(unittest.TestCase):
         self.assertEqual(applied["contentHash"], core._queue_content_hash(dep["items"]))
         self.assertTrue(r["appliedHashUpdated"])
 
+    def test_rename_wm_updates_whole_loadout_library_refs(self):
+        lo = dict(self.lo)
+        lo["whole"] = {
+            "preset": "q_5a_whole_tool_nt",
+            "replacements": [{"targetWeapon": "x.blk", "libraryId": "wm_old"}],
+        }
+        self._write(core.LIB_LOADOUTS_DIR / "lo_old.json", lo)
+        core.library_rename("mount", "wm_old", "custom")
+        updated = json.loads((core.LIB_LOADOUTS_DIR / "lo_old.json").read_text("utf-8"))
+        self.assertEqual(updated["whole"]["replacements"][0]["libraryId"], "wm_custom")
+
     def test_rename_lo_auto_prefix_and_queue(self):
         r = core.library_rename("loadout", "lo_old", "new")
         self.assertEqual(r["newId"], "lo_new")

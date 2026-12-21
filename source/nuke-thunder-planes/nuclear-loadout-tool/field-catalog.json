@@ -1,9 +1,9 @@
 {
   "schema": 1,
-  "generatedAt": "2026-12-17T13:04:47",
-  "signature": "20743799:1797483488974265800",
+  "generatedAt": "2026-12-21T11:29:06",
+  "signature": "21121938:1797818581236213700",
   "specHash": "2c38cca61797e2ddb9ac60e9b1ebd2e5d29ec587f61eca6bacaee1e321d30726",
-  "elapsedSeconds": 118.6,
+  "elapsedSeconds": 117.3,
   "specs": [
     {
       "id": "yield",
@@ -237,7 +237,7 @@
       "values": [
         {
           "value": "a_ix_1",
-          "count": 56,
+          "count": 57,
           "examples": [
             "100mm_2a48_user_cannon",
             "100mm_d10s_user_cannon",
@@ -246,7 +246,7 @@
         },
         {
           "value": "a_ix_2",
-          "count": 761,
+          "count": 771,
           "examples": [
             "45mm_ns45",
             "cannon2a42",
@@ -534,11 +534,11 @@
         },
         {
           "value": "ocfol",
-          "count": 14,
+          "count": 15,
           "examples": [
             "125mm_2a46_2_user_cannon",
             "125mm_2a46_m1_t_80bvm_user_cannon",
-            "125mm_2a46_m1_t_80u_e1_user_cannon"
+            "125mm_2a46_m1_t_80bvmrm_user_cannon"
           ]
         },
         {
@@ -654,7 +654,7 @@
         },
         {
           "value": "rdx_tnt",
-          "count": 115,
+          "count": 123,
           "examples": [
             "cannon_mauser_bk_27",
             "cannonaden_25",
@@ -708,7 +708,7 @@
         },
         {
           "value": "tnt",
-          "count": 1078,
+          "count": 1083,
           "examples": [
             "cannon_ff_k_45",
             "cannon_fm_k_45",
@@ -917,7 +917,7 @@
         },
         {
           "value": "0.0035",
-          "count": 15,
+          "count": 20,
           "examples": [
             "gunakan_m39",
             "gunakan_m39_turret",
@@ -1243,11 +1243,11 @@
         },
         {
           "value": "0.016",
-          "count": 50,
+          "count": 53,
           "examples": [
             "cannongau_12u",
-            "cannongi_2",
-            "cannongiat_type_30_m781"
+            "cannongau_22a",
+            "cannongi_2"
           ]
         },
         {
@@ -1260,9 +1260,10 @@
         },
         {
           "value": "0.01665",
-          "count": 3,
+          "count": 6,
           "examples": [
-            "cannontype_23_3"
+            "cannontype_23_3",
+            "cannontype_4_23"
           ]
         },
         {
@@ -1276,7 +1277,7 @@
         },
         {
           "value": "0.0174",
-          "count": 42,
+          "count": 48,
           "examples": [
             "cannon_type23_2k",
             "cannongsh_23",
@@ -1399,11 +1400,11 @@
         },
         {
           "value": "0.027",
-          "count": 19,
+          "count": 24,
           "examples": [
-            "37mm_kwk34_t_user_cannon",
             "cannonaden_25",
-            "cannongau_12u"
+            "cannongau_12u",
+            "cannongau_22a"
           ]
         },
         {
@@ -3246,7 +3247,7 @@
         },
         {
           "value": "1.65",
-          "count": 15,
+          "count": 16,
           "examples": [
             "100mm_mod_1914_100_17_user_cannon",
             "125mm_2a26_user_cannon",
@@ -3313,11 +3314,11 @@
         },
         {
           "value": "1.754",
-          "count": 14,
+          "count": 15,
           "examples": [
             "125mm_2a46_2_user_cannon",
             "125mm_2a46_m1_t_80bvm_user_cannon",
-            "125mm_2a46_m1_t_80u_e1_user_cannon"
+            "125mm_2a46_m1_t_80bvmrm_user_cannon"
           ]
         },
         {
@@ -3872,7 +3873,7 @@
         },
         {
           "value": "3.402",
-          "count": 19,
+          "count": 20,
           "examples": [
             "125mm_2a26_user_cannon",
             "125mm_2a46_2_user_cannon",
@@ -5143,7 +5144,7 @@
       "values": [
         {
           "value": "",
-          "count": 15,
+          "count": 16,
           "examples": [
             "152mm_football_user_cannon",
             "152mm_football_user_cannon_jump",
@@ -5170,7 +5171,7 @@
         },
         {
           "value": "hit_106_132mm_dirt_he",
-          "count": 539,
+          "count": 542,
           "examples": [
             "100mm_2a48_user_cannon",
             "100mm_2a70_bmd_user_cannon",
@@ -5179,7 +5180,7 @@
         },
         {
           "value": "hit_12_14mm_dirt_ap",
-          "count": 1581,
+          "count": 1587,
           "examples": [
             "120mm_coastal_fort_cannon",
             "12_7mm_6p50_kord_t_72_user_machinegun",
@@ -5188,7 +5189,7 @@
         },
         {
           "value": "hit_12_14mm_dirt_he",
-          "count": 334,
+          "count": 339,
           "examples": [
             "12_7mm_6p50_kord_t_72_user_machinegun",
             "12_7mm_6p50_kord_t_90m_2020_user_machinegun",
@@ -5251,7 +5252,7 @@
         },
         {
           "value": "hit_19_27mm_dirt_ap",
-          "count": 1036,
+          "count": 1042,
           "examples": [
             "cannon404_modele50",
             "cannon_ff_k_45",
@@ -5269,7 +5270,7 @@
         },
         {
           "value": "hit_19_27mm_dirt_he",
-          "count": 1243,
+          "count": 1249,
           "examples": [
             "cannon404_modele50",
             "cannon_am23_tu_95_turret",
@@ -5305,7 +5306,7 @@
         },
         {
           "value": "hit_28_38mm_dirt_ap",
-          "count": 921,
+          "count": 927,
           "examples": [
             "cannon2a42",
             "cannon_mauser_bk_27",
@@ -5323,7 +5324,7 @@
         },
         {
           "value": "hit_28_38mm_dirt_he",
-          "count": 563,
+          "count": 571,
           "examples": [
             "45mm_ns45",
             "cannon2a42",
@@ -5377,7 +5378,7 @@
         },
         {
           "value": "hit_39_58mm_dirt_ap",
-          "count": 246,
+          "count": 252,
           "examples": [
             "cannonaden_25",
             "cannonbk37",
@@ -5431,7 +5432,7 @@
         },
         {
           "value": "hit_81_105mm_dirt_ap",
-          "count": 407,
+          "count": 410,
           "examples": [
             "100mm_m4_fake_user_cannon",
             "100mm_ptp86_user_cannon",
@@ -5449,7 +5450,7 @@
         },
         {
           "value": "hit_8_11mm_dirt_ap",
-          "count": 2568,
+          "count": 2571,
           "examples": [
             "cannonakan_m47",
             "cannonbk37",
@@ -5496,7 +5497,7 @@
       "values": [
         {
           "value": "",
-          "count": 15,
+          "count": 16,
           "examples": [
             "152mm_football_user_cannon",
             "152mm_football_user_cannon_jump",
@@ -5514,7 +5515,7 @@
         },
         {
           "value": "hit_106_132mm_water_he",
-          "count": 539,
+          "count": 542,
           "examples": [
             "100mm_2a48_user_cannon",
             "100mm_2a70_bmd_user_cannon",
@@ -5523,7 +5524,7 @@
         },
         {
           "value": "hit_12_14mm_water",
-          "count": 1915,
+          "count": 1926,
           "examples": [
             "120mm_coastal_fort_cannon",
             "12_7mm_6p50_kord_t_72_user_machinegun",
@@ -5577,7 +5578,7 @@
         },
         {
           "value": "hit_19_27mm_water",
-          "count": 2379,
+          "count": 2391,
           "examples": [
             "cannon404_modele50",
             "cannon_am23_tu_95_turret",
@@ -5595,7 +5596,7 @@
         },
         {
           "value": "hit_28_38mm_water",
-          "count": 1776,
+          "count": 1790,
           "examples": [
             "45mm_ns45",
             "cannon2a42",
@@ -5622,7 +5623,7 @@
         },
         {
           "value": "hit_39_58mm_water",
-          "count": 640,
+          "count": 646,
           "examples": [
             "cannonaden_25",
             "cannonakan_m47",
@@ -5649,7 +5650,7 @@
         },
         {
           "value": "hit_81_105mm_water_ap",
-          "count": 407,
+          "count": 410,
           "examples": [
             "100mm_m4_fake_user_cannon",
             "100mm_ptp86_user_cannon",
@@ -5667,7 +5668,7 @@
         },
         {
           "value": "hit_8_11mm_water",
-          "count": 2838,
+          "count": 2841,
           "examples": [
             "cannonakan_m47",
             "cannonbk37",
@@ -5703,11 +5704,11 @@
         },
         {
           "value": "amatol",
-          "count": 35,
+          "count": 31,
           "examples": [
-            "bomb_uk_mk4",
             "bomb_ussr_rbm",
-            "de_250_matra_25e"
+            "de_250_matra_25e",
+            "de_fx1400"
           ]
         },
         {
@@ -5739,7 +5740,7 @@
         },
         {
           "value": "comp_h6",
-          "count": 56,
+          "count": 58,
           "examples": [
             "ar_bk_br_125kg",
             "ar_bk_br_250kg",
@@ -5748,8 +5749,9 @@
         },
         {
           "value": "cyclotol_70_30",
-          "count": 2,
+          "count": 4,
           "examples": [
+            "us_agm_154a_jsow",
             "us_cbu_58b",
             "us_cbu_87b"
           ]
@@ -5800,10 +5802,11 @@
         },
         {
           "value": "minol",
-          "count": 2,
+          "count": 3,
           "examples": [
             "bomb_it_mk4",
-            "bomb_uk_limbo"
+            "bomb_uk_limbo",
+            "bomb_uk_mk4"
           ]
         },
         {
@@ -5839,8 +5842,9 @@
         },
         {
           "value": "octogel",
-          "count": 1,
+          "count": 2,
           "examples": [
+            "fr_460l_secan_63",
             "sw_500kg_brandbomb_m58"
           ]
         },
@@ -5852,18 +5856,18 @@
           ]
         },
         {
-          "value": "oktogel",
-          "count": 1,
-          "examples": [
-            "fr_460l_secan_63"
-          ]
-        },
-        {
           "value": "pbxn_109",
           "count": 2,
           "examples": [
             "us_500lb_gbu38_usnavy",
             "us_gbu_53"
+          ]
+        },
+        {
+          "value": "pbxn_af_108",
+          "count": 1,
+          "examples": [
+            "us_agm_154c1_jsow"
           ]
         },
         {
@@ -5902,11 +5906,11 @@
         },
         {
           "value": "shimose",
-          "count": 11,
+          "count": 13,
           "examples": [
-            "jp_navy_mod25mark2_250kg",
-            "jp_navy_mod25mark2_250kg_default",
-            "jp_navy_mod50mark2_500kg"
+            "depth_charge_jp_type95",
+            "depth_charge_jp_type95_mortar",
+            "jp_navy_mod25mark2_250kg"
           ]
         },
         {
@@ -5936,8 +5940,9 @@
         },
         {
           "value": "tg_40",
-          "count": 2,
+          "count": 4,
           "examples": [
+            "su_kab_500l_k",
             "su_rbk_500_ao_2_5rtm",
             "su_rbk_500_ptab"
           ]
@@ -5986,11 +5991,11 @@
         },
         {
           "value": "tnt",
-          "count": 151,
+          "count": 154,
           "examples": [
             "ar_bk_br_130kg",
             "bomb_uk_107mm_17",
-            "bomb_ussr_82mm_o_832"
+            "bomb_us_t37"
           ]
         },
         {
@@ -6036,6 +6041,15 @@
           ]
         },
         {
+          "value": "trialen_106",
+          "count": 3,
+          "examples": [
+            "de_sc250_ja",
+            "de_sc250_trialen_wasserbombe",
+            "de_sc250_wasserbombe"
+          ]
+        },
+        {
           "value": "tritonal",
           "count": 38,
           "examples": [
@@ -6060,8 +6074,9 @@
         },
         {
           "value": "0.11",
-          "count": 1,
+          "count": 2,
           "examples": [
+            "su_kab_500l_k",
             "su_rbk_500_ptab"
           ]
         },
@@ -6074,9 +6089,17 @@
         },
         {
           "value": "0.15",
+          "count": 2,
+          "examples": [
+            "su_rbk_500_ao_2_5rtm",
+            "su_umpk_rbk_500_shoab"
+          ]
+        },
+        {
+          "value": "0.181",
           "count": 1,
           "examples": [
-            "su_rbk_500_ao_2_5rtm"
+            "us_mk20_rockeye"
           ]
         },
         {
@@ -6096,8 +6119,9 @@
         },
         {
           "value": "0.287",
-          "count": 1,
+          "count": 2,
           "examples": [
+            "us_agm_154a_jsow",
             "us_cbu_87b"
           ]
         },
@@ -6174,6 +6198,13 @@
           ]
         },
         {
+          "value": "14.1",
+          "count": 1,
+          "examples": [
+            "bomb_us_t37"
+          ]
+        },
+        {
           "value": "14.4",
           "count": 1,
           "examples": [
@@ -6208,7 +6239,7 @@
           "count": 3,
           "examples": [
             "bomb_uk_hedgehog",
-            "bomb_us_t37",
+            "bomb_uk_mk15_hedgehog",
             "uk_depth_charge_hedgehog_mortar"
           ]
         },
@@ -6238,13 +6269,6 @@
           "count": 1,
           "examples": [
             "fr_50kg_dt2"
-          ]
-        },
-        {
-          "value": "19.5",
-          "count": 1,
-          "examples": [
-            "bomb_uk_mk15_hedgehog"
           ]
         },
         {
@@ -6523,9 +6547,10 @@
         },
         {
           "value": "54",
-          "count": 1,
+          "count": 2,
           "examples": [
-            "de_pc1000_rs_ap"
+            "de_pc1000_rs_ap",
+            "us_agm_154c1_jsow"
           ]
         },
         {
@@ -6546,7 +6571,7 @@
         },
         {
           "value": "60",
-          "count": 5,
+          "count": 6,
           "examples": [
             "cn_gp_250_2_incendiary",
             "depth_charge_de_wbf",
@@ -6621,9 +6646,8 @@
         },
         {
           "value": "70.8",
-          "count": 2,
+          "count": 1,
           "examples": [
-            "bomb_uk_mk4",
             "bomb_ussr_rbm"
           ]
         },
@@ -6643,7 +6667,7 @@
         },
         {
           "value": "87.1",
-          "count": 31,
+          "count": 32,
           "examples": [
             "ar_bk_br_250kg",
             "ar_brp_250kg",
@@ -6652,9 +6676,11 @@
         },
         {
           "value": "91",
-          "count": 1,
+          "count": 3,
           "examples": [
-            "cn_ts_250"
+            "cn_ts_250",
+            "depth_charge_mk_9",
+            "depth_charge_mk_9_mortar"
           ]
         },
         {
@@ -6668,11 +6694,11 @@
         },
         {
           "value": "94",
-          "count": 6,
+          "count": 7,
           "examples": [
             "bomb_it_mk4",
             "bomb_uk_limbo",
-            "su_fab250_270"
+            "bomb_uk_mk4"
           ]
         },
         {
@@ -6723,9 +6749,9 @@
         },
         {
           "value": "100",
-          "count": 10,
+          "count": 9,
           "examples": [
-            "depth_charge_de_wbg_mortar",
+            "depth_charge_fr_guiraud_100",
             "depth_charge_it_btg100",
             "depth_charge_jp_type95"
           ]
@@ -6773,6 +6799,13 @@
           "count": 1,
           "examples": [
             "uk_500lb_he_mc_mk2"
+          ]
+        },
+        {
+          "value": "110.22",
+          "count": 1,
+          "examples": [
+            "us_350lb_db_an_mk44"
           ]
         },
         {
@@ -6828,11 +6861,11 @@
         },
         {
           "value": "122.25",
-          "count": 7,
+          "count": 9,
           "examples": [
             "cn_gp_250_1",
-            "fi_250kg_1930mod",
-            "fi_450kg_1937mod"
+            "de_sc250_ja",
+            "de_sc250_wasserbombe"
           ]
         },
         {
@@ -6862,7 +6895,7 @@
         },
         {
           "value": "125",
-          "count": 4,
+          "count": 5,
           "examples": [
             "de_sc250",
             "de_sc250_87",
@@ -6899,15 +6932,6 @@
           ]
         },
         {
-          "value": "130",
-          "count": 6,
-          "examples": [
-            "depth_charge_de_wbd",
-            "depth_charge_fr_guiraud_100",
-            "depth_charge_mk_vii"
-          ]
-        },
-        {
           "value": "130.8",
           "count": 1,
           "examples": [
@@ -6915,25 +6939,36 @@
           ]
         },
         {
-          "value": "135",
-          "count": 1,
+          "value": "132",
+          "count": 3,
           "examples": [
-            "cn_gp_250_1_incendiary"
+            "depth_charge_mk_vii",
+            "depth_charge_mk_vii_mortar",
+            "depth_charge_uk_flower_mortar"
+          ]
+        },
+        {
+          "value": "135",
+          "count": 3,
+          "examples": [
+            "cn_gp_250_1_incendiary",
+            "depth_charge_ussr_bb1_mortar",
+            "depth_charge_ussr_pr_183"
           ]
         },
         {
           "value": "136",
-          "count": 4,
+          "count": 2,
           "examples": [
             "depth_charge_mk_6",
-            "depth_charge_mk_6_mortar",
-            "depth_charge_mk_9"
+            "depth_charge_mk_6_mortar"
           ]
         },
         {
           "value": "140",
-          "count": 1,
+          "count": 2,
           "examples": [
+            "de_sc250_trialen_wasserbombe",
             "swd_250kg_minb_m50"
           ]
         },
@@ -7045,9 +7080,10 @@
         },
         {
           "value": "190",
-          "count": 1,
+          "count": 2,
           "examples": [
-            "ar_inc_220"
+            "ar_inc_220",
+            "us_mine_mk10_mod3"
           ]
         },
         {
@@ -7443,11 +7479,11 @@
         },
         {
           "value": "428.6",
-          "count": 17,
+          "count": 18,
           "examples": [
             "fr_1000kg_samp_mk84",
             "il_spice_2000",
-            "us_2000lb_egbu_24_paveway_3"
+            "ir_qadr"
           ]
         },
         {
@@ -7703,16 +7739,16 @@
       "values": [
         {
           "value": "explosion_cluster_hit",
-          "count": 7,
+          "count": 11,
           "examples": [
             "cn_250_3_cluster",
             "fr_blg66_belouga",
-            "su_rbk_500_ao_2_5rtm"
+            "su_kab_500l_k"
           ]
         },
         {
           "value": "hit_106_132mm_metal_ap",
-          "count": 417,
+          "count": 425,
           "examples": [
             "ar_bk_br_125kg",
             "ar_bk_br_130kg",
@@ -7733,16 +7769,16 @@
       "values": [
         {
           "value": "",
-          "count": 7,
+          "count": 11,
           "examples": [
             "cn_250_3_cluster",
             "fr_blg66_belouga",
-            "su_rbk_500_ao_2_5rtm"
+            "su_kab_500l_k"
           ]
         },
         {
           "value": "hit_106_132mm_dirt_ap",
-          "count": 418,
+          "count": 425,
           "examples": [
             "ar_bk_br_125kg",
             "ar_bk_br_130kg",
@@ -7797,16 +7833,16 @@
       "values": [
         {
           "value": "explosion_cluster_hit",
-          "count": 7,
+          "count": 11,
           "examples": [
             "cn_250_3_cluster",
             "fr_blg66_belouga",
-            "su_rbk_500_ao_2_5rtm"
+            "su_kab_500l_k"
           ]
         },
         {
           "value": "hit_106_132mm_water_ap",
-          "count": 418,
+          "count": 425,
           "examples": [
             "ar_bk_br_125kg",
             "ar_bk_br_130kg",
@@ -7875,7 +7911,7 @@
         },
         {
           "value": "a_ix_1",
-          "count": 22,
+          "count": 23,
           "examples": [
             "125mm_9m14_rocket_launcher",
             "125mm_hj_73_rocket_launcher",
@@ -7917,7 +7953,7 @@
         },
         {
           "value": "comp_b",
-          "count": 162,
+          "count": 165,
           "examples": [
             "100mm_atomic_hedgie_rocket_launcher",
             "103mm_milan_launcher_user_cannon",
@@ -7935,14 +7971,15 @@
         },
         {
           "value": "destex",
-          "count": 1,
+          "count": 2,
           "examples": [
+            "343mm_rgm_84d_rocket_launcher",
             "us_agm_84d"
           ]
         },
         {
           "value": "dhl_1",
-          "count": 25,
+          "count": 33,
           "examples": [
             "120mm_302_atgm_rocket_launcher",
             "152mm_hj_9_launcher_user_cannon",
@@ -7967,7 +8004,7 @@
         },
         {
           "value": "hbx",
-          "count": 37,
+          "count": 39,
           "examples": [
             "127mm_tc_1l_rocket_launcher_user_cannon",
             "160mm_spyder_launcher_user_cannon",
@@ -7994,11 +8031,11 @@
         },
         {
           "value": "hexal",
-          "count": 19,
+          "count": 21,
           "examples": [
-            "cn_cm_502kg_he",
-            "cn_cm_502kg_he_rail",
-            "cn_cm_502kg_he_wo_mitl"
+            "420mm_3k60_bal_rocket_launcher",
+            "760mm_4k40_rubezh_rocket_launcher",
+            "cn_cm_502kg_he"
           ]
         },
         {
@@ -8012,7 +8049,7 @@
         },
         {
           "value": "hta",
-          "count": 46,
+          "count": 47,
           "examples": [
             "130mm_fb_10_rocket_launcher",
             "180mm_fk_2000_rocket_launcher",
@@ -8028,7 +8065,7 @@
         },
         {
           "value": "lx14",
-          "count": 54,
+          "count": 55,
           "examples": [
             "110mm_mells_rocket_launchr_user_cannon",
             "110mm_spike_freccia_rocket_launchr_user_cannon",
@@ -8044,7 +8081,7 @@
         },
         {
           "value": "ocfol",
-          "count": 65,
+          "count": 72,
           "examples": [
             "100mm_2a70_bmd_user_cannon",
             "100mm_2a70_bmp_autoloader_user_cannon",
@@ -8103,7 +8140,7 @@
         },
         {
           "value": "pbxn_102",
-          "count": 16,
+          "count": 17,
           "examples": [
             "jp_aam3",
             "jp_aam3_default",
@@ -8112,7 +8149,7 @@
         },
         {
           "value": "pbxn_104",
-          "count": 20,
+          "count": 22,
           "examples": [
             "cn_pf10",
             "cn_pl11",
@@ -8138,25 +8175,25 @@
         },
         {
           "value": "pbxn_110",
-          "count": 49,
+          "count": 56,
           "examples": [
-            "127mm_iris_t_user_cannon",
             "166mm_camm_user_cannon",
-            "178mm_nasams_user_cannon"
+            "178mm_nasams_user_cannon",
+            "178mm_sl_amraam_user_cannon"
           ]
         },
         {
           "value": "pbxn_3",
-          "count": 38,
+          "count": 49,
           "examples": [
             "127mm_aim_9x_nomads_user_cannon",
             "127mm_aim_9x_user_cannon",
-            "178mm_nasams_user_cannon"
+            "127mm_iris_t_user_cannon"
           ]
         },
         {
           "value": "pbxn_4",
-          "count": 16,
+          "count": 18,
           "examples": [
             "us_aim7c_sparrow",
             "us_aim7d_sparrow",
@@ -8174,11 +8211,19 @@
         },
         {
           "value": "pbxn_af_108",
-          "count": 20,
+          "count": 25,
           "examples": [
             "rocket_hhq9_vls_naval_rocket_launcher",
             "rocket_rim174_sm6_vls_naval_rocket_launcher",
             "swd_rb75t"
+          ]
+        },
+        {
+          "value": "pbxp_31",
+          "count": 2,
+          "examples": [
+            "uk_aim132_asraam",
+            "uk_aim132_asraam_default"
           ]
         },
         {
@@ -8207,7 +8252,7 @@
         },
         {
           "value": "rdx_tnt",
-          "count": 43,
+          "count": 44,
           "examples": [
             "127mm_zt_3_launcher_user_cannon",
             "130mm_type_75_rocket_launcher",
@@ -8251,11 +8296,11 @@
         },
         {
           "value": "tg_40",
-          "count": 13,
+          "count": 17,
           "examples": [
+            "880mm_9k72_rocket_launcher",
             "920mm_9k720_m_rocket_launcher",
-            "su_kh_23m",
-            "su_kh_25"
+            "su_kh_23m"
           ]
         },
         {
@@ -8276,7 +8321,7 @@
         },
         {
           "value": "tgaf_5m",
-          "count": 26,
+          "count": 28,
           "examples": [
             "500mm_9k720_k_rocket_launcher",
             "su_grom_1",
@@ -8285,7 +8330,7 @@
         },
         {
           "value": "tnt",
-          "count": 99,
+          "count": 102,
           "examples": [
             "bomb_de_375mm_erika",
             "bomb_ussr_rgb12",
@@ -8356,9 +8401,11 @@
         },
         {
           "value": "0.11",
-          "count": 2,
+          "count": 4,
           "examples": [
-            "557mm_mgm_52_rocket_launcher"
+            "557mm_mgm_52_rocket_launcher",
+            "su_kh_59mk2_cluster",
+            "su_kh_69_cluster"
           ]
         },
         {
@@ -8370,9 +8417,10 @@
         },
         {
           "value": "0.228",
-          "count": 1,
+          "count": 2,
           "examples": [
-            "178mm_up_mk1_naval_rocket_launcher"
+            "178mm_up_mk1_naval_rocket_launcher",
+            "ch_gb6a_cluster"
           ]
         },
         {
@@ -8502,11 +8550,11 @@
         },
         {
           "value": "0.44",
-          "count": 3,
+          "count": 4,
           "examples": [
             "57mm_ub_16_user_cannon",
-            "su_s_5kp_rocket",
-            "su_s_5kpb_rocket"
+            "ir_kosar",
+            "su_s_5kp_rocket"
           ]
         },
         {
@@ -8598,17 +8646,18 @@
         },
         {
           "value": "0.6",
-          "count": 12,
+          "count": 14,
           "examples": [
             "70mm_qn201dd_rocket_launcher",
             "72mm_hn_6_launcher_user_cannon",
-            "82mm_m8_launcher_user_cannon"
+            "82mm_m8_launcher_nkl_26_user_cannon"
           ]
         },
         {
           "value": "0.62",
-          "count": 2,
+          "count": 4,
           "examples": [
+            "880mm_9k72_rocket_launcher",
             "920mm_9k720_m_rocket_launcher"
           ]
         },
@@ -8755,7 +8804,7 @@
         },
         {
           "value": "1.1",
-          "count": 6,
+          "count": 7,
           "examples": [
             "120mm_9m37m_rocket_launcher",
             "cn_fire_snake_70a",
@@ -8795,11 +8844,11 @@
         },
         {
           "value": "1.2",
-          "count": 4,
+          "count": 5,
           "examples": [
             "130mm_starstreak_hvm_launcher_user_cannon",
             "130mm_starstreak_hvm_rocket_launcher",
-            "us_starstreak"
+            "140mm_red_arrow_12_rocket_launchr_user_cannon"
           ]
         },
         {
@@ -9062,10 +9111,11 @@
         },
         {
           "value": "2.75",
-          "count": 3,
+          "count": 5,
           "examples": [
             "125mm_9m113_launcher_user_cannon",
-            "125mm_9m113_rocket_launcher"
+            "125mm_9m113_rocket_launcher",
+            "140mm_mpm_mr_rocket_launchr_user_cannon"
           ]
         },
         {
@@ -9164,7 +9214,7 @@
         },
         {
           "value": "3.2",
-          "count": 3,
+          "count": 5,
           "examples": [
             "105mm_xc8_l50_user_cannon",
             "127mm_bgm_71_tow_m3a3_launcher_user_cannon",
@@ -9225,7 +9275,7 @@
         },
         {
           "value": "3.5834",
-          "count": 12,
+          "count": 17,
           "examples": [
             "127mm_aim_9x_nomads_user_cannon",
             "127mm_aim_9x_user_cannon",
@@ -9234,11 +9284,11 @@
         },
         {
           "value": "3.6",
-          "count": 28,
+          "count": 29,
           "examples": [
             "125mm_2a46_2_user_cannon",
             "125mm_2a46_m1_t_80bvm_user_cannon",
-            "125mm_2a46_m1_t_80u_e1_user_cannon"
+            "125mm_2a46_m1_t_80bvmrm_user_cannon"
           ]
         },
         {
@@ -9250,16 +9300,16 @@
         },
         {
           "value": "3.7",
-          "count": 3,
+          "count": 7,
           "examples": [
             "fr_mica_em",
             "fr_mica_em_default",
-            "swd_135mm_srak_m56d"
+            "fr_mica_em_ejection"
           ]
         },
         {
           "value": "3.75",
-          "count": 10,
+          "count": 16,
           "examples": [
             "160mm_sam_1c_launcher_user_cannon",
             "160mm_sam_1c_slave_launcher_user_cannon",
@@ -9276,10 +9326,11 @@
         },
         {
           "value": "3.8",
-          "count": 2,
+          "count": 4,
           "examples": [
             "jp_aam3",
-            "jp_aam3_default"
+            "jp_aam3_default",
+            "uk_aim132_asraam"
           ]
         },
         {
@@ -9294,6 +9345,15 @@
           "count": 1,
           "examples": [
             "us_5_in_ar_mk1"
+          ]
+        },
+        {
+          "value": "3.99",
+          "count": 6,
+          "examples": [
+            "127mm_iris_t_user_cannon",
+            "de_aim2000_iris_t",
+            "de_aim2000_iris_t_default"
           ]
         },
         {
@@ -9363,11 +9423,11 @@
         },
         {
           "value": "4.5",
-          "count": 10,
+          "count": 8,
           "examples": [
-            "127mm_iris_t_user_cannon",
             "130mm_9m114_launcher_user_cannon",
-            "130mm_9m120_bmpt_launcher_user_cannon"
+            "130mm_9m120_bmpt_launcher_user_cannon",
+            "180mm_iris_t_sl_user_cannon"
           ]
         },
         {
@@ -9436,7 +9496,7 @@
         },
         {
           "value": "5",
-          "count": 15,
+          "count": 18,
           "examples": [
             "160mm_spyder_launcher_user_cannon",
             "cn_pl8b",
@@ -9532,7 +9592,7 @@
         },
         {
           "value": "6.667808",
-          "count": 9,
+          "count": 14,
           "examples": [
             "swd_rb99",
             "swd_rb99_default",
@@ -9575,7 +9635,7 @@
         },
         {
           "value": "7.166759",
-          "count": 11,
+          "count": 16,
           "examples": [
             "178mm_nasams_user_cannon",
             "178mm_sl_amraam_user_cannon",
@@ -9631,11 +9691,11 @@
         },
         {
           "value": "8.7",
-          "count": 4,
+          "count": 3,
           "examples": [
-            "rdk_gar11",
             "swd_rb27",
-            "sws_flz_lwf_ll_64"
+            "sws_flz_lwf_ll_64",
+            "us_aim_26b"
           ]
         },
         {
@@ -9656,7 +9716,7 @@
         },
         {
           "value": "9.071847",
-          "count": 12,
+          "count": 14,
           "examples": [
             "swd_rb71",
             "swd_rb71_default",
@@ -9665,11 +9725,11 @@
         },
         {
           "value": "9.2",
-          "count": 8,
+          "count": 12,
           "examples": [
+            "cn_ld8",
             "cn_pl12",
-            "cn_pl12_default",
-            "cn_pl12a"
+            "cn_pl12_default"
           ]
         },
         {
@@ -9718,7 +9778,7 @@
         },
         {
           "value": "11.79",
-          "count": 14,
+          "count": 16,
           "examples": [
             "us_aim7f_sparrow",
             "us_aim7f_sparrow_default",
@@ -9727,11 +9787,11 @@
         },
         {
           "value": "12",
-          "count": 3,
+          "count": 4,
           "examples": [
             "cn_ld10",
-            "su_lmur",
-            "su_lmur_wo_mitl"
+            "cn_ld10_ejection",
+            "su_lmur"
           ]
         },
         {
@@ -9743,10 +9803,11 @@
         },
         {
           "value": "12.64",
-          "count": 2,
+          "count": 3,
           "examples": [
             "jp_aam4",
-            "jp_aam4_default"
+            "jp_aam4_default",
+            "jp_aam4_ejection"
           ]
         },
         {
@@ -9863,11 +9924,11 @@
         },
         {
           "value": "25.5",
-          "count": 6,
+          "count": 7,
           "examples": [
             "bomb_ussr_rgb60",
             "in_nasser_240",
-            "rs_e_24_a1"
+            "ir_shafagh"
           ]
         },
         {
@@ -9993,11 +10054,11 @@
         },
         {
           "value": "39.08",
-          "count": 6,
+          "count": 7,
           "examples": [
+            "ir_bina",
             "swd_rb75",
-            "sws_flz_lwf_lb_82",
-            "us_agm_65a"
+            "sws_flz_lwf_lb_82"
           ]
         },
         {
@@ -10092,8 +10153,9 @@
         },
         {
           "value": "67",
-          "count": 2,
+          "count": 3,
           "examples": [
+            "420mm_3k60_bal_rocket_launcher",
             "su_kh_35u",
             "su_kh_35ue"
           ]
@@ -10184,6 +10246,13 @@
           ]
         },
         {
+          "value": "90",
+          "count": 1,
+          "examples": [
+            "ch_gb6a_penetration"
+          ]
+        },
+        {
           "value": "93",
           "count": 4,
           "examples": [
@@ -10203,8 +10272,9 @@
         },
         {
           "value": "97.5224",
-          "count": 1,
+          "count": 2,
           "examples": [
+            "343mm_rgm_84d_rocket_launcher",
             "us_agm_84d"
           ]
         },
@@ -10244,6 +10314,14 @@
           "count": 1,
           "examples": [
             "320mm_mk108_weapon_alfa_rocket_launcher"
+          ]
+        },
+        {
+          "value": "115",
+          "count": 2,
+          "examples": [
+            "su_kh_59mk2",
+            "su_kh_69"
           ]
         },
         {
@@ -10332,6 +10410,13 @@
           ]
         },
         {
+          "value": "375",
+          "count": 1,
+          "examples": [
+            "760mm_4k40_rubezh_rocket_launcher"
+          ]
+        },
+        {
           "value": "428.6",
           "count": 7,
           "examples": [
@@ -10347,7 +10432,7 @@
       "values": [
         {
           "value": "",
-          "count": 10,
+          "count": 15,
           "examples": [
             "152mm_d1_illum_support_user_cannon",
             "557mm_mgm_52_rocket_launcher",
@@ -10365,7 +10450,7 @@
         },
         {
           "value": "bomb_expl_200kg",
-          "count": 116,
+          "count": 118,
           "examples": [
             "bomb_ussr_rku36u",
             "fr_250kg_aasm_250_hammer_gps",
@@ -10383,7 +10468,7 @@
         },
         {
           "value": "hit_106_132mm_dirt_ap",
-          "count": 423,
+          "count": 456,
           "examples": [
             "100mm_2a70_bmd_user_cannon",
             "100mm_2a70_bmp_autoloader_user_cannon",
@@ -10401,7 +10486,7 @@
         },
         {
           "value": "hit_12_14mm_dirt_ap",
-          "count": 135,
+          "count": 137,
           "examples": [
             "bomb_de_375mm_erika",
             "bomb_ussr_rku36u",
@@ -10410,7 +10495,7 @@
         },
         {
           "value": "hit_133_160mm_dirt_ap",
-          "count": 134,
+          "count": 153,
           "examples": [
             "100mm_atomic_hedgie_rocket_launcher",
             "178mm_nasams_user_cannon",
@@ -10435,7 +10520,7 @@
         },
         {
           "value": "hit_161_205mm_dirt_he",
-          "count": 35,
+          "count": 36,
           "examples": [
             "178mm_hedgehog_user_cannon",
             "bomb_ussr_rgb25",
@@ -10444,10 +10529,10 @@
         },
         {
           "value": "hit_206_290mm_dirt_he",
-          "count": 73,
+          "count": 76,
           "examples": [
             "300mm_m31_rocket_launcher",
-            "360mm_9m317m_user_cannon",
+            "343mm_rgm_84d_rocket_launcher",
             "bomb_ussr_rgb12"
           ]
         },
@@ -10501,7 +10586,7 @@
         },
         {
           "value": "hit_81_105mm_dirt_ap",
-          "count": 221,
+          "count": 222,
           "examples": [
             "103mm_milan_launcher_user_cannon",
             "103mm_milan_rocket_launcher",
@@ -10519,7 +10604,7 @@
         },
         {
           "value": "hit_8_11mm_dirt_ap",
-          "count": 908,
+          "count": 965,
           "examples": [
             "bomb_ussr_rgb12",
             "bomb_ussr_rgb25",
@@ -10549,7 +10634,7 @@
       "values": [
         {
           "value": "explosion_cluster_hit",
-          "count": 8,
+          "count": 13,
           "examples": [
             "557mm_mgm_52_rocket_launcher",
             "610mm_atacms_rocket_launcher",
@@ -10565,7 +10650,7 @@
         },
         {
           "value": "hit_106_132mm_water_he",
-          "count": 425,
+          "count": 458,
           "examples": [
             "100mm_2a70_bmd_user_cannon",
             "100mm_2a70_bmp_autoloader_user_cannon",
@@ -10574,7 +10659,7 @@
         },
         {
           "value": "hit_12_14mm_water",
-          "count": 135,
+          "count": 137,
           "examples": [
             "bomb_de_375mm_erika",
             "bomb_ussr_rku36u",
@@ -10583,7 +10668,7 @@
         },
         {
           "value": "hit_133_160mm_water_he",
-          "count": 144,
+          "count": 163,
           "examples": [
             "100mm_atomic_hedgie_rocket_launcher",
             "130mm_starstreak_hvm_launcher_user_cannon",
@@ -10592,7 +10677,7 @@
         },
         {
           "value": "hit_161_205mm_water_ap",
-          "count": 36,
+          "count": 37,
           "examples": [
             "162mm_mgm166_launcher_user_cannon",
             "bomb_ussr_rgb25",
@@ -10608,7 +10693,7 @@
         },
         {
           "value": "hit_206_290mm_water",
-          "count": 196,
+          "count": 201,
           "examples": [
             "bomb_ussr_rgb12",
             "bomb_ussr_rku36u",
@@ -10660,7 +10745,7 @@
         },
         {
           "value": "hit_81_105mm_water_he",
-          "count": 240,
+          "count": 241,
           "examples": [
             "103mm_milan_launcher_user_cannon",
             "103mm_milan_rocket_launcher",
@@ -10669,7 +10754,7 @@
         },
         {
           "value": "hit_8_11mm_water",
-          "count": 908,
+          "count": 965,
           "examples": [
             "bomb_ussr_rgb12",
             "bomb_ussr_rgb25",
@@ -10701,7 +10786,7 @@
         },
         {
           "value": "explosion_cluster_hit",
-          "count": 8,
+          "count": 13,
           "examples": [
             "557mm_mgm_52_rocket_launcher",
             "610mm_atacms_rocket_launcher",
@@ -10710,7 +10795,7 @@
         },
         {
           "value": "explosion_midair_rocket_big",
-          "count": 122,
+          "count": 125,
           "examples": [
             "bomb_ussr_rku36u",
             "fr_250kg_aasm_250_hammer_gps",
@@ -10719,7 +10804,7 @@
         },
         {
           "value": "explosion_midair_rocket_medium",
-          "count": 92,
+          "count": 96,
           "examples": [
             "bomb_ussr_rgb12",
             "bomb_ussr_rgb25",
@@ -10728,16 +10813,16 @@
         },
         {
           "value": "explosion_midair_rocket_small",
-          "count": 361,
+          "count": 412,
           "examples": [
             "110mm_m8_rocket_launcher",
             "125mm_d_126_user_cannon",
-            "127mm_iris_t_user_cannon"
+            "127mm_aim_9x_nomads_user_cannon"
           ]
         },
         {
           "value": "explosion_midair_rocket_tiny",
-          "count": 115,
+          "count": 111,
           "examples": [
             "105mm_rbs_70_asrad_launcher_user_cannon",
             "105mm_rbs_70_launcher_user_cannon",
@@ -10762,7 +10847,7 @@
         },
         {
           "value": "hit_133_205mm_heat",
-          "count": 23,
+          "count": 24,
           "examples": [
             "100mm_atomic_hedgie_rocket_launcher",
             "130mm_9m120_rocket_launcher",
@@ -10771,7 +10856,7 @@
         },
         {
           "value": "hit_81_132mm_heat",
-          "count": 291,
+          "count": 297,
           "examples": [
             "100mm_2a70_bmd_user_cannon",
             "100mm_2a70_bmp_autoloader_user_cannon",
@@ -10801,7 +10886,7 @@
       "values": [
         {
           "value": "laser",
-          "count": 35,
+          "count": 36,
           "examples": [
             "br_lizard_2",
             "br_lizard_3",
@@ -10810,7 +10895,7 @@
         },
         {
           "value": "optical",
-          "count": 22,
+          "count": 24,
           "examples": [
             "cn_ls_6_250_ir",
             "cn_ls_6_500_ir",
@@ -10819,11 +10904,11 @@
         },
         {
           "value": "sns",
-          "count": 25,
+          "count": 27,
           "examples": [
             "cn_ls_6_250",
             "cn_ls_6_500",
-            "kr_kggb"
+            "ir_yasin"
           ]
         }
       ]
@@ -10832,15 +10917,8 @@
       "kind": "numeric",
       "values": [
         {
-          "value": "0.5",
-          "count": 1,
-          "examples": [
-            "rdk_us_b61_500t_variant"
-          ]
-        },
-        {
           "value": "5",
-          "count": 6,
+          "count": 5,
           "examples": [
             "cn_kb1_5kt",
             "fr_an52_5kt_nt",
@@ -10854,20 +10932,6 @@
             "cn_kb1_30kt",
             "fr_an52_30kt_nt",
             "su_rds4_30kt_nt"
-          ]
-        },
-        {
-          "value": "35",
-          "count": 1,
-          "examples": [
-            "cn_o27_35kt_variant"
-          ]
-        },
-        {
-          "value": "400",
-          "count": 1,
-          "examples": [
-            "us_b61_400kt"
           ]
         },
         {
@@ -10891,20 +10955,6 @@
           "examples": [
             "su_rds37"
           ]
-        },
-        {
-          "value": "25000",
-          "count": 1,
-          "examples": [
-            "rdk_b41"
-          ]
-        },
-        {
-          "value": "50000",
-          "count": 1,
-          "examples": [
-            "rdk_tsar"
-          ]
         }
       ]
     },
@@ -10920,7 +10970,7 @@
         },
         {
           "value": "laser",
-          "count": 42,
+          "count": 43,
           "examples": [
             "fr_250kg_aasm_250_hammer_laser",
             "fr_500kg_aasm_500_hammer_laser",
@@ -10929,7 +10979,7 @@
         },
         {
           "value": "optical",
-          "count": 261,
+          "count": 289,
           "examples": [
             "fr_250kg_aasm_250_hammer_ir",
             "fr_500kg_aasm_500_hammer_ir",
@@ -10938,7 +10988,7 @@
         },
         {
           "value": "radar",
-          "count": 226,
+          "count": 249,
           "examples": [
             "160mm_sam_1c_launcher_user_cannon",
             "160mm_sam_1c_slave_launcher_user_cannon",
@@ -10947,7 +10997,7 @@
         },
         {
           "value": "saclos",
-          "count": 240,
+          "count": 241,
           "examples": [
             "100mm_2a70_bmd_user_cannon",
             "100mm_2a70_bmp_autoloader_user_cannon",
@@ -10956,7 +11006,7 @@
         },
         {
           "value": "sns",
-          "count": 14,
+          "count": 20,
           "examples": [
             "500mm_9k720_k_rocket_launcher",
             "fr_250kg_aasm_250_hammer_gps",
@@ -10996,6 +11046,13 @@
           "examples": [
             "m24"
           ]
+        },
+        {
+          "value": "3361",
+          "count": 1,
+          "examples": [
+            "hq_strike_bomb"
+          ]
         }
       ]
     },
@@ -11019,29 +11076,17 @@
           ]
         },
         {
+          "value": "tga_16",
+          "count": 1,
+          "examples": [
+            "hq_strike_bomb"
+          ]
+        },
+        {
           "value": "tnt",
           "count": 1,
           "examples": [
             "m24"
-          ]
-        }
-      ]
-    },
-    "rocket.yield": {
-      "kind": "numeric",
-      "values": [
-        {
-          "value": "10",
-          "count": 1,
-          "examples": [
-            "rdk_aim54n"
-          ]
-        },
-        {
-          "value": "100",
-          "count": 1,
-          "examples": [
-            "rdk_kh_59mn"
           ]
         }
       ]
@@ -11069,6 +11114,13 @@
           "count": 1,
           "examples": [
             "jp_324mm_mark_46_torpedo"
+          ]
+        },
+        {
+          "value": "59",
+          "count": 1,
+          "examples": [
+            "us_483mm_19in_mk32_torpedo"
           ]
         },
         {
@@ -11357,6 +11409,13 @@
           ]
         },
         {
+          "value": "292",
+          "count": 1,
+          "examples": [
+            "us_533mm_21in_mark14_mod3_torpedo"
+          ]
+        },
+        {
           "value": "300",
           "count": 5,
           "examples": [
@@ -11451,6 +11510,13 @@
           ]
         },
         {
+          "value": "435",
+          "count": 1,
+          "examples": [
+            "us_533mm_21in_mark16_mod1_torpedo"
+          ]
+        },
+        {
           "value": "490",
           "count": 1,
           "examples": [
@@ -11478,10 +11544,11 @@
       "values": [
         {
           "value": "hbx",
-          "count": 2,
+          "count": 4,
           "examples": [
             "de_533mm_mk35_torpedo",
-            "us_324mm_mark_44_torpedo"
+            "us_324mm_mark_44_torpedo",
+            "us_483mm_19in_mk32_torpedo"
           ]
         },
         {
@@ -11527,11 +11594,11 @@
         },
         {
           "value": "torpex",
-          "count": 9,
+          "count": 10,
           "examples": [
             "uk_450mm_18in_mk15_torpedo",
             "uk_533mm_21in_mk9b_torpedo",
-            "us_533mm_21in_mark16_torpedo"
+            "us_533mm_21in_mark14_mod3_torpedo"
           ]
         },
         {
@@ -11549,17 +11616,17 @@
       "kind": "text",
       "values": [
         {
-          "value": "water_under_explosion_big",
-          "count": 38,
+          "value": "water_explosion_medium",
+          "count": 49,
           "examples": [
             "de_450_torpedo_1a1",
             "de_533_53_65_torpedo",
-            "de_533mm_dm2a1_seal_torpedo"
+            "de_533_g7e_t3d_torpedo"
           ]
         },
         {
-          "value": "water_under_explosion_medium",
-          "count": 64,
+          "value": "water_explosion_small",
+          "count": 56,
           "examples": [
             "de_450_torpedo_f5b",
             "de_450mm_c06d_torpedo",
@@ -11573,7 +11640,7 @@
       "values": [
         {
           "value": "hit_106_132mm_dirt_ap",
-          "count": 102,
+          "count": 105,
           "examples": [
             "de_450_torpedo_1a1",
             "de_450_torpedo_f5b",
@@ -11587,7 +11654,7 @@
       "values": [
         {
           "value": "hit_106_132mm_water_ap",
-          "count": 102,
+          "count": 105,
           "examples": [
             "de_450_torpedo_1a1",
             "de_450_torpedo_f5b",

@@ -1,9 +1,10 @@
 ﻿{
     "project":  "WOP-PatchLoader",
-    "version":  "2.1.0",
-    "builtUTC":  "2026-12-16T04:59:15.8976605Z",
+    "version":  "3.0.0-26309",
+    "builtUTC":  "2026-12-21T03:26:30.1293378Z",
     "exe":  "WOP-PatchLoader.exe",
-    "exeBytes":  40960,
-    "exeSHA256":  "8c29c1c0961b054f524d91e6ca1a1c64fabf6aff59a45c6bdb3ac9cb6650560e",
-    "notes":  "Requires administrator (UAC); WinForms front-end for wop_patch.py; requires project runtime and wop_patch.py"
+    "exeBytes":  58368,
+    "exeSHA256":  "8d06bbac727f6a170db3d9cb9da9170a60641fe6c32bbb2315dc7fdc620fb5ff",
+    "cliSHA256":  "2738b6c5230bd6e0ea6e95af2464551257fe0cd9ae2789f3a9334265460304bd",
+    "notes":  "Portable WinForms front-end for WOP 2.63.0.9. No elevation on startup."
 }

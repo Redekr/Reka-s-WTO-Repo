@@ -54,6 +54,25 @@ class DraftTests(unittest.TestCase):
         rows = core.loadout_list()["loadouts"]
         self.assertTrue(rows[0]["draft"])
 
+    def test_new_loadout_default_rows_are_unique(self):
+        first = core.loadout_new({"unit": "q_5a", "unitName": "强-5I"})["loadout"]
+        second = core.loadout_new({"unit": "q_5a", "unitName": "强-5I"})["loadout"]
+        self.assertEqual(first["row"], "q_5a_tool_nt")
+        self.assertEqual(second["row"], "q_5a_tool_2_nt")
+
+    def test_saved_loadout_rows_are_normalized_and_unique(self):
+        mounts = [{"slot": 1, "weapon": "x.blk"}]
+        first = core.loadout_save({
+            "name": "row-one", "unit": "q_5a", "row": "custom",
+            "mounts": mounts,
+        })["loadout"]
+        second = core.loadout_save({
+            "name": "row-two", "unit": "q_5a", "row": "custom",
+            "mounts": mounts,
+        })["loadout"]
+        self.assertEqual(first["row"], "custom_nt")
+        self.assertEqual(second["row"], "custom_2_nt")
+
     def test_queue_rejects_draft_mount_and_loadout(self):
         core.weapon_mount_new({})
         core.loadout_new({"unit": "q_5a"})

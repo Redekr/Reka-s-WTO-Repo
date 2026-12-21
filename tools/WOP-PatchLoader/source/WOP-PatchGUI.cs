@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
 using System.IO;
+using System.Runtime.InteropServices;
 using System.Security.Principal;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -28,7 +29,7 @@ namespace WopPatchGui
                     File.WriteAllText(
                         Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "gui-smoke.txt"),
                         "ok handle=0x" + handle.ToInt64().ToString("x")
-                        + " size=" + form.ClientSize.Width + "x" + form.ClientSize.Height,
+                        + " size=" + form.ClientSize.Width + "x" + form.ClientSize.Height + form.SmokeStatus(),
                         new UTF8Encoding(false));
                 }
                 return;
@@ -55,17 +56,39 @@ namespace WopPatchGui
         private Button _installButton;
         private Button _setBaselineButton;
         private Button _useBaselineButton;
+        private Button _restoreAllButton;
         private Button _adoptButton;
         private Button _readmeButton;
+        private Label _progressLabel;
+        private ProgressBar _progressBar;
+        private Button _pauseButton;
+        private Timer _progressTimer;
         private ToolTip _toolTip;
         private readonly HashSet<string> _builtinPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         private bool _loadingPatchState;
+        private Process _activeProcess;
+        private bool _isPaused;
+        private bool _progressRunning;
+        private bool _progressSucceeded;
+        private Stopwatch _progressWatch;
+        private TimeSpan _pausedDuration;
+        private DateTime _pausedAt;
 
         public MainForm()
         {
             _toolDir = AppDomain.CurrentDomain.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar);
             _projectRoot = FindProjectRoot(_toolDir);
             BuildUi();
+            FormClosing += delegate(object sender, FormClosingEventArgs e)
+            {
+                if (_activeProcess != null)
+                {
+                    e.Cancel = true;
+                    MessageBox.Show(this,
+                        "构建/恢复操作仍在进行中，请等待完成后再关闭窗口。",
+                        "操作进行中", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                }
+            };
             AutoDetect();
             AppendLog("WOP-PatchLoader GUI 已就绪。");
             AppendLog("工具目录: " + _toolDir);
@@ -75,9 +98,16 @@ namespace WopPatchGui
                 AppendLog("未自动找到项目目录，请手动选择。");
         }
 
+        internal string SmokeStatus()
+        {
+            int resolved = 0;
+            foreach (string path in GetPatchPaths()) if (Path.IsPathRooted(path) && File.Exists(path)) resolved++;
+            return " profile=" + _profileKind + " patches=" + _patchList.Items.Count + " resolved=" + resolved;
+        }
+
         private void BuildUi()
         {
-            Text = "WOP-PatchLoader 2.1 — 补丁校验与合并";
+            Text = "WOP-PatchLoader 3.0.0-26309 — 补丁校验与合并";
             StartPosition = FormStartPosition.CenterScreen;
             ClientSize = new Size(940, 720);
             MinimumSize = new Size(820, 620);
@@ -88,9 +118,10 @@ namespace WopPatchGui
             TableLayoutPanel root = new TableLayoutPanel();
             root.Dock = DockStyle.Fill;
             root.ColumnCount = 1;
-            root.RowCount = 5;
+            root.RowCount = 6;
             root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
             root.RowStyles.Add(new RowStyle(SizeType.Percent, 36F));
+            root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
             root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
             root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
             root.RowStyles.Add(new RowStyle(SizeType.Percent, 64F));
@@ -98,7 +129,7 @@ namespace WopPatchGui
             Label title = new Label();
             title.AutoSize = true;
             title.Font = new Font("Microsoft YaHei UI", 13F, FontStyle.Bold);
-            title.Text = "WOP-PatchLoader 2.1 — 补丁校验与合并";
+            title.Text = "WOP-PatchLoader 3.0.0-26309  |  WOP 2.63.0.9";
             title.Margin = new Padding(0, 0, 0, 8);
             root.Controls.Add(title, 0, 0);
 
@@ -194,11 +225,11 @@ namespace WopPatchGui
             actions.Controls.Add(moveDownButton);
 
             _mergeButton = MakeButton("仅生成文件（不安装）...", 180);
-            _mergeButton.Click += delegate { RunOperation("仅生成文件", delegate { SyncSelected(false); }); };
+            _mergeButton.Click += async (sender, e) => { await RunOperationAsync("仅生成文件", () => SyncSelectedAsync(false)); };
             actions.Controls.Add(_mergeButton);
 
             _installButton = MakeButton("生成并安装到游戏", 160);
-            _installButton.Click += delegate { RunOperation("生成并安装", delegate { SyncSelected(true); }); };
+            _installButton.Click += async (sender, e) => { await RunOperationAsync("生成并安装", () => SyncSelectedAsync(true)); };
             actions.Controls.Add(_installButton);
 
             _setBaselineButton = MakeButton("设为基线", 110);
@@ -213,6 +244,11 @@ namespace WopPatchGui
             baselineListButton.Click += delegate { RunOperation("基线列表", ShowBaselines); };
             _toolTip.SetToolTip(baselineListButton, "列出已经捕获的各归档基线（gui/game/aces/char/lang）。");
             actions.Controls.Add(baselineListButton);
+
+            _restoreAllButton = MakeButton("全部恢复基线", 130);
+            _restoreAllButton.Click += async (sender, e) => { await RunOperationAsync("全部恢复基线", RestoreAllBaselinesAsync); };
+            _toolTip.SetToolTip(_restoreAllButton, "清空全部补丁，并把 GUI/game/ACES 等所有已捕获基线的归档直接恢复到原始基线；ACES 会执行官方重建。需要管理员权限，游戏必须关闭。");
+            actions.Controls.Add(_restoreAllButton);
 
             _adoptButton = MakeButton("登记当前归档", 130);
             _adoptButton.Click += delegate { RunOperation("登记当前归档", AdoptCurrent); };
@@ -236,12 +272,47 @@ namespace WopPatchGui
             actions.Controls.Add(exitButton);
             root.Controls.Add(actions, 0, 2);
 
+            FlowLayoutPanel progressPanel = new FlowLayoutPanel();
+            progressPanel.AutoSize = true;
+            progressPanel.Dock = DockStyle.Fill;
+            progressPanel.WrapContents = false;
+            progressPanel.Height = 30;
+            progressPanel.Margin = new Padding(0, 0, 0, 6);
+
+            _progressLabel = new Label();
+            _progressLabel.AutoSize = true;
+            _progressLabel.Font = new Font("Microsoft YaHei UI", 9F, FontStyle.Bold);
+            _progressLabel.Text = "空闲";
+            _progressLabel.Margin = new Padding(0, 4, 12, 4);
+            progressPanel.Controls.Add(_progressLabel);
+
+            _progressBar = new ProgressBar();
+            _progressBar.Style = ProgressBarStyle.Marquee;
+            _progressBar.MarqueeAnimationSpeed = 24;
+            _progressBar.Width = 220;
+            _progressBar.Height = 16;
+            _progressBar.Margin = new Padding(0, 5, 12, 4);
+            _progressBar.Visible = false;
+            progressPanel.Controls.Add(_progressBar);
+
+            _pauseButton = MakeButton("暂停", 80);
+            _pauseButton.Enabled = false;
+            _pauseButton.Click += delegate { TogglePause(); };
+            _toolTip.SetToolTip(_pauseButton,
+                "暂停/继续当前构建。使用操作系统挂起整个构建进程树，恢复后从原位置无损继续。");
+            progressPanel.Controls.Add(_pauseButton);
+            root.Controls.Add(progressPanel, 0, 3);
+
+            _progressTimer = new Timer();
+            _progressTimer.Interval = 250;
+            _progressTimer.Tick += delegate { UpdateProgressDisplay(); };
+
             Label hint = new Label();
             hint.AutoSize = true;
             hint.ForeColor = Color.DimGray;
             hint.Margin = new Padding(0, 0, 0, 6);
-            hint.Text = "勾选 = 启用补丁；“上移/下移”调整同归档内的应用顺序（上方先应用）；“仅生成文件”不会改游戏；“生成并安装”会替换 client 归档并更新 client-build.json（需要管理员、游戏关闭）。";
-            root.Controls.Add(hint, 0, 3);
+            hint.Text = "勾选 = 启用补丁；“上移/下移”调整同归档内的应用顺序（上方先应用）；“仅生成文件”不会改游戏；“生成并安装”会替换 client 归档并更新 client-build.json；“全部恢复基线”会清空所有补丁并把各归档恢复到原始基线；“生成/恢复”期间窗口保持响应，可暂停/继续（需要管理员、游戏关闭）。";
+            root.Controls.Add(hint, 0, 4);
 
             _logBox = new TextBox();
             _logBox.Dock = DockStyle.Fill;
@@ -252,7 +323,7 @@ namespace WopPatchGui
             _logBox.Font = new Font("Consolas", 9F);
             _logBox.BackColor = Color.FromArgb(250, 250, 250);
             _logBox.Margin = new Padding(0);
-            root.Controls.Add(_logBox, 0, 4);
+            root.Controls.Add(_logBox, 0, 5);
 
             _toolTip.SetToolTip(_verifyButton, "只校验补丁包结构、manifest 与 payload 哈希；不读取游戏归档，不写入。");
             _toolTip.SetToolTip(_checkButton, "从各归档基线做 dry-run，检查 preimage/成员冲突/依赖；不生成文件、不安装。");
@@ -309,44 +380,40 @@ namespace WopPatchGui
                 _baseBox.Text = Path.Combine(_projectRoot, "client", "gui.vromfs.bin");
                 _outputBox.Text = Path.Combine(_toolDir, "out", "gui-merged.vromfs.bin");
             }
-            string example = Path.Combine(_toolDir, "examples", "wop095-ui-fix.woppatch");
-            if (File.Exists(example))
-                AddPatch(example, false);
-            LoadEnabledState();
-            LoadProfile();
+            if (LoadProfile()) LoadEnabledState();
         }
 
-        private void LoadProfile()
+        private bool LoadProfile(bool remember = false)
         {
+            _baseAcesPath = null;
+            _profileKind = null;
             if (string.IsNullOrEmpty(_projectRoot) || !Directory.Exists(_projectRoot))
-                return;
+                return false;
             try
             {
-                ProcessResult result = RunLoader(new string[] { "profile" });
+                ProcessResult result = RunLoader(remember ? new string[] { "profile", "--remember" } : new string[] { "profile" });
                 if (result.ExitCode != 0)
                 {
                     AppendLog("读取 WOP 版本信息失败: " + result.Stderr.Trim());
-                    return;
+                    return false;
                 }
                 Dictionary<string, object> data = ParseJson(result.Stdout);
                 if (data == null)
-                    return;
+                    return false;
                 _profileKind = JsonString(data, "kind");
                 _baseAcesPath = JsonString(data, "baseAcesPath");
                 if (string.Equals(_profileKind, "wop-095p", StringComparison.OrdinalIgnoreCase))
                 {
-                    AppendLog("检测到 WOP 0.9.5+ 资源构建布局；ACES 将写入 data/client-base 并调用官方重建。");
+                    AppendLog("已识别 WOP " + JsonString(data, "clientVersion") + "；ACES 使用基础归档和官方重建。");
                     AppendLog("ACES 基础归档: " + _baseAcesPath);
-                }
-                else
-                {
-                    AppendLog("检测到 WOP 0.9.5 传统布局；ACES 直接安装到 client。");
+                    return true;
                 }
             }
             catch (Exception ex)
             {
                 AppendLog("读取 WOP 版本信息失败: " + ex.Message);
             }
+            return false;
         }
         private void AddPatch(string path, bool isChecked)
         {
@@ -436,6 +503,7 @@ namespace WopPatchGui
                                 string path = JsonString(record, "path");
                                 if (string.IsNullOrEmpty(path))
                                     continue;
+                                path = StatePath(path);
                                 _builtinPaths.Add(path);
                                 AddPatch(path, JsonBool(record, "enabled"));
                                 builtinCount++;
@@ -447,7 +515,7 @@ namespace WopPatchGui
                     }
                 }
                 if (total == 0)
-                    AppendLog("当前没有启用补丁；列表中的示例补丁未勾选。");
+                    AppendLog("当前没有启用补丁。请添加适用于 2.63.0.9 的补丁。");
             }
             catch (Exception ex)
             {
@@ -457,6 +525,11 @@ namespace WopPatchGui
             {
                 _loadingPatchState = false;
             }
+        }
+
+        private static string StatePath(string path)
+        {
+            return Path.GetFullPath(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "..", path));
         }
 
         private static List<string> GetStateEnabledPaths(Dictionary<string, object> data)
@@ -474,7 +547,7 @@ namespace WopPatchGui
                 {
                     string path = JsonString(record, "path");
                     if (!string.IsNullOrEmpty(path))
-                        paths.Add(path);
+                        paths.Add(StatePath(path));
                 }
             }
             return paths;
@@ -484,6 +557,14 @@ namespace WopPatchGui
         {
             try
             {
+                string setting = Path.Combine(start, "wop-root.txt");
+                if (File.Exists(setting))
+                {
+                    string relative = File.ReadAllText(setting, Encoding.UTF8).Trim();
+                    if (relative.Length == 0 || Path.IsPathRooted(relative)) return null;
+                    string configured = Path.GetFullPath(Path.Combine(start, relative));
+                    return File.Exists(Path.Combine(configured, "data", "client-build.json")) ? configured : null;
+                }
                 DirectoryInfo dir = new DirectoryInfo(start);
                 for (int i = 0; i < 8 && dir != null; i++, dir = dir.Parent)
                 {
@@ -522,7 +603,16 @@ namespace WopPatchGui
                     MessageBoxButtons.OK, MessageBoxIcon.Error);
                 return false;
             }
-            _projectRoot = root;
+            if (!String.Equals(_projectRoot, root, StringComparison.OrdinalIgnoreCase) || _profileKind == null)
+            {
+                _projectRoot = root;
+                bool sameDrive = String.Equals(Path.GetPathRoot(root), Path.GetPathRoot(_toolDir), StringComparison.OrdinalIgnoreCase);
+                if (!LoadProfile(sameDrive)) return false;
+                if (!sameDrive) AppendLog("跨盘符运行：无法保存相对根目录，本次选择仅在当前会话生效。");
+                _baseBox.Text = Path.Combine(root, "client", "gui.vromfs.bin");
+                _outputBox.Text = Path.Combine(_toolDir, "out", "gui-merged.vromfs.bin");
+                LoadEnabledState();
+            }
             return true;
         }
 
@@ -620,17 +710,43 @@ namespace WopPatchGui
             return path;
         }
 
+        private string BrowseStartDirectory(string currentPath)
+        {
+            try
+            {
+                string path = (currentPath ?? "").Trim();
+                if (!string.IsNullOrEmpty(path))
+                {
+                    if (Directory.Exists(path))
+                        return path;
+                    string parent = Path.GetDirectoryName(path);
+                    if (!string.IsNullOrEmpty(parent) && Directory.Exists(parent))
+                        return parent;
+                }
+            }
+            catch
+            {
+            }
+            if (!string.IsNullOrEmpty(_projectRoot) && Directory.Exists(_projectRoot))
+                return _projectRoot;
+            if (_projectBox != null && Directory.Exists(_projectBox.Text.Trim()))
+                return _projectBox.Text.Trim();
+            if (Directory.Exists(_toolDir))
+                return _toolDir;
+            return Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+        }
+
         private void BrowseProject(object sender, EventArgs e)
         {
             using (FolderBrowserDialog dialog = new FolderBrowserDialog())
             {
-                dialog.Description = "选择 WarThunderOffline 项目根目录";
+                dialog.Description = "选择包含 client、data、tools 和 runtime 的 WOP 根目录，不是 War Thunder 子目录。";
+                dialog.SelectedPath = BrowseStartDirectory(_projectBox.Text);
                 if (dialog.ShowDialog(this) == DialogResult.OK)
                 {
                     _projectBox.Text = dialog.SelectedPath;
-                    _projectRoot = dialog.SelectedPath;
-                    _baseBox.Text = Path.Combine(dialog.SelectedPath, "client", "gui.vromfs.bin");
-                    LoadProfile();
+                    _profileKind = null;
+                    ValidateProject();
                 }
             }
         }
@@ -641,6 +757,8 @@ namespace WopPatchGui
             {
                 dialog.Title = "选择基准 VROMFS 归档";
                 dialog.Filter = "VROMFS (*.vromfs.bin)|*.vromfs.bin|所有文件 (*.*)|*.*";
+                dialog.InitialDirectory = BrowseStartDirectory(_baseBox.Text);
+                dialog.RestoreDirectory = true;
                 if (dialog.ShowDialog(this) == DialogResult.OK)
                     _baseBox.Text = dialog.FileName;
             }
@@ -652,6 +770,8 @@ namespace WopPatchGui
             {
                 dialog.Title = "选择合并输出归档";
                 dialog.Filter = "VROMFS (*.vromfs.bin)|*.vromfs.bin|所有文件 (*.*)|*.*";
+                dialog.InitialDirectory = BrowseStartDirectory(_outputBox.Text);
+                dialog.RestoreDirectory = true;
                 dialog.FileName = string.IsNullOrEmpty(_outputBox.Text)
                     ? "gui-merged.vromfs.bin" : Path.GetFileName(_outputBox.Text);
                 if (dialog.ShowDialog(this) == DialogResult.OK)
@@ -665,6 +785,9 @@ namespace WopPatchGui
             {
                 dialog.Title = "选择 .woppatch 补丁";
                 dialog.Filter = "WOP Patch (*.woppatch)|*.woppatch|ZIP (*.zip)|*.zip|所有文件 (*.*)|*.*";
+                dialog.InitialDirectory = BrowseStartDirectory(
+                    _patchList.SelectedItem == null ? "" : Convert.ToString(_patchList.SelectedItem));
+                dialog.RestoreDirectory = true;
                 dialog.Multiselect = true;
                 if (dialog.ShowDialog(this) != DialogResult.OK)
                     return;
@@ -782,6 +905,26 @@ namespace WopPatchGui
             }
         }
 
+        private async Task RunOperationAsync(string name, Func<Task> action)
+        {
+            SetBusy(true);
+            AppendLog("== " + name + " ==");
+            try
+            {
+                await action();
+            }
+            catch (Exception ex)
+            {
+                AppendLog("失败: " + ex.Message);
+                MessageBox.Show(this, ex.Message, name + "失败",
+                    MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+            finally
+            {
+                SetBusy(false);
+            }
+        }
+
         private void SetBusy(bool busy)
         {
             _verifyButton.Enabled = !busy;
@@ -790,6 +933,7 @@ namespace WopPatchGui
             _installButton.Enabled = !busy;
             _setBaselineButton.Enabled = !busy;
             _useBaselineButton.Enabled = !busy;
+            _restoreAllButton.Enabled = !busy;
             _adoptButton.Enabled = !busy;
             _readmeButton.Enabled = !busy;
             Cursor = busy ? Cursors.WaitCursor : Cursors.Default;
@@ -840,6 +984,8 @@ namespace WopPatchGui
                 + "2. 校验补丁包（只读，不碰游戏）\n"
                 + "3. 检查兼容性（从基线 dry-run，不写入）\n"
                 + "4. 仅生成文件，或生成并安装\n\n"
+                + "• 生成/恢复期间窗口保持响应，状态行显示“构造中....已用时 XX s”；可点“暂停/继续”无损暂停，\n"
+                + "  暂停会挂起包括 ACES 官方重建子进程在内的整个构建进程树。\n\n"
                 + "按钮含义：\n"
             + "• 校验补丁包：只检查 .woppatch 的结构和 payload 哈希，不读取游戏归档。\n"
             + "• 检查兼容性：从每个归档自己的基线检查 preimage/冲突/依赖，不生成文件。\n"
@@ -1071,7 +1217,7 @@ namespace WopPatchGui
             AppendLog("启用列表已保存: " + patches.Count + " 个补丁。");
         }
 
-        private void SyncSelected(bool install)
+        private async Task SyncSelectedAsync(bool install)
         {
             if (!ValidateProject())
                 return;
@@ -1117,57 +1263,67 @@ namespace WopPatchGui
                 ? Path.Combine(_toolDir, "out")
                 : Path.GetDirectoryName(Path.GetFullPath(outputBase));
             StringBuilder summary = new StringBuilder();
-            foreach (string archive in archives)
+            BeginProgress();
+            bool succeeded = false;
+            try
             {
-                List<string> patches;
-                if (!groups.TryGetValue(archive, out patches))
-                    patches = new List<string>();
-                string baseline = GetBaselinePath(archive);
-                string output;
-                if (archives.Count == 1)
+                foreach (string archive in archives)
                 {
-                    output = string.IsNullOrEmpty(outputBase)
-                        ? Path.Combine(outputDir, archive + "-stack.vromfs.bin")
-                        : outputBase;
-                }
-                else
-                {
-                    output = Path.Combine(outputDir, archive + "-stack.vromfs.bin");
-                }
-                if (string.Equals(Path.GetFullPath(output), Path.GetFullPath(baseline),
-                        StringComparison.OrdinalIgnoreCase))
-                    throw new Exception(archive + " 输出路径不能等于基线文件。");
+                    List<string> patches;
+                    if (!groups.TryGetValue(archive, out patches))
+                        patches = new List<string>();
+                    string baseline = GetBaselinePath(archive);
+                    string output;
+                    if (archives.Count == 1)
+                    {
+                        output = string.IsNullOrEmpty(outputBase)
+                            ? Path.Combine(outputDir, archive + "-stack.vromfs.bin")
+                            : outputBase;
+                    }
+                    else
+                    {
+                        output = Path.Combine(outputDir, archive + "-stack.vromfs.bin");
+                    }
+                    if (string.Equals(Path.GetFullPath(output), Path.GetFullPath(baseline),
+                            StringComparison.OrdinalIgnoreCase))
+                        throw new Exception(archive + " 输出路径不能等于基线文件。");
 
-                SaveSelectionToState(archive, patches);
-                List<string> args = new List<string>();
-                args.Add("sync");
-                args.Add("--archive");
-                args.Add(archive);
-                args.Add("--out");
-                args.Add(output);
-                if (install)
-                {
-                    args.Add("--install");
-                    args.Add("--game-root");
-                    args.Add(_projectRoot);
+                    SaveSelectionToState(archive, patches);
+                    List<string> args = new List<string>();
+                    args.Add("sync");
+                    args.Add("--archive");
+                    args.Add(archive);
+                    args.Add("--out");
+                    args.Add(output);
+                    if (install)
+                    {
+                        args.Add("--install");
+                        args.Add("--game-root");
+                        args.Add(_projectRoot);
+                    }
+                    AppendLog("-- sync " + archive + " patches=" + patches.Count
+                        + " install=" + (install ? "yes" : "no"));
+                    ProcessResult result = await RunLoaderAsync(args.ToArray());
+                    AppendLog(result.Stderr.Trim());
+                    if (result.ExitCode != 0)
+                    {
+                        AppendLog(result.Stdout.Trim());
+                        throw new Exception(archive + " 同步失败，见日志。");
+                    }
+                    Dictionary<string, object> data = ParseJson(result.Stdout);
+                    if (data == null)
+                        throw new Exception("无法解析 " + archive + " sync 输出。");
+                    string line = archive + ": output=" + JsonString(data, "output")
+                        + " sha256=" + JsonString(data, "outputSHA256")
+                        + " enabled=[" + JsonArray(data, "enabled") + "]";
+                    AppendLog("   " + line);
+                    summary.AppendLine(line);
                 }
-                AppendLog("-- sync " + archive + " patches=" + patches.Count
-                    + " install=" + (install ? "yes" : "no"));
-                ProcessResult result = RunLoader(args.ToArray());
-                AppendLog(result.Stderr.Trim());
-                if (result.ExitCode != 0)
-                {
-                    AppendLog(result.Stdout.Trim());
-                    throw new Exception(archive + " 同步失败，见日志。");
-                }
-                Dictionary<string, object> data = ParseJson(result.Stdout);
-                if (data == null)
-                    throw new Exception("无法解析 " + archive + " sync 输出。");
-                string line = archive + ": output=" + JsonString(data, "output")
-                    + " sha256=" + JsonString(data, "outputSHA256")
-                    + " enabled=[" + JsonArray(data, "enabled") + "]";
-                AppendLog("   " + line);
-                summary.AppendLine(line);
+                succeeded = true;
+            }
+            finally
+            {
+                EndProgress(succeeded);
             }
 
             string message = "同步完成。\r\n\r\n" + summary.ToString();
@@ -1328,6 +1484,57 @@ namespace WopPatchGui
                 "使用基线", MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
 
+        private async Task RestoreAllBaselinesAsync()
+        {
+            if (!ValidateProject())
+                return;
+            if (!IsAdministrator())
+            {
+                MessageBox.Show(this,
+                    "恢复全部归档到基线需要管理员权限。\r\n请退出后右键 WOP-PatchLoader.exe →“以管理员身份运行”。",
+                    "需要管理员权限", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+            if (DialogResult.Yes != MessageBox.Show(this,
+                "将清空全部补丁，并把所有已捕获基线的归档（当前为 GUI / game / ACES）直接恢复到原始基线。\r\n"
+                + "ACES 会执行官方重建，可能需要 1–3 分钟。\r\n\r\n"
+                + "请先完全退出游戏。继续？",
+                "全部恢复基线", MessageBoxButtons.YesNo, MessageBoxIcon.Warning))
+                return;
+
+            BeginProgress();
+            bool succeeded = false;
+            ProcessResult result;
+            try
+            {
+                result = await RunLoaderAsync(new string[] {
+                    "restore-baselines", "--game-root", _projectRoot
+                });
+                AppendLog(result.Stderr.Trim());
+                if (result.ExitCode != 0)
+                {
+                    AppendLog(result.Stdout.Trim());
+                    throw new Exception("全部恢复基线失败，见日志。");
+                }
+                Dictionary<string, object> data = ParseJson(result.Stdout);
+                if (data == null)
+                    throw new Exception("无法解析 restore-baselines 输出。");
+                succeeded = true;
+            }
+            finally
+            {
+                EndProgress(succeeded);
+            }
+            AppendLog(result.Stdout.Trim());
+            for (int i = 0; i < _patchList.Items.Count; i++)
+                _patchList.SetItemChecked(i, false);
+            LoadEnabledState();
+            MessageBox.Show(this,
+                "已清空所有补丁，并把所有已捕获基线的归档恢复到原始基线。\r\n"
+                + "ACES 已通过官方重建更新。",
+                "全部恢复基线", MessageBoxButtons.OK, MessageBoxIcon.Information);
+        }
+
         private void AdoptCurrent()
         {
             if (!ValidateProject())
@@ -1463,14 +1670,335 @@ namespace WopPatchGui
                 process.Start();
                 Task<string> stdout = process.StandardOutput.ReadToEndAsync();
                 Task<string> stderr = process.StandardError.ReadToEndAsync();
-                bool exited = process.WaitForExit(180000);
+                bool exited = process.WaitForExit(600000);
                 if (!exited)
                 {
                     try { process.Kill(); } catch { }
-                    throw new Exception("wop_patch.py 执行超时（180 秒）。");
+                    throw new Exception("wop_patch.py 执行超时（600 秒）。");
                 }
                 Task.WaitAll(new Task[] { stdout, stderr }, 5000);
                 return new ProcessResult(process.ExitCode, stdout.Result, stderr.Result);
+            }
+        }
+
+        private async Task<ProcessResult> RunLoaderAsync(string[] args)
+        {
+            string root = _projectBox.Text.Trim();
+            string python = Path.Combine(root, "runtime", "python", "python.exe");
+            string script = Path.Combine(_toolDir, "wop_patch.py");
+            List<string> all = new List<string>();
+            all.Add("-B");
+            all.Add("-X");
+            all.Add("utf8");
+            all.Add(script);
+            all.Add("--project-root");
+            all.Add(root);
+            foreach (string arg in args)
+                all.Add(arg);
+
+            StringBuilder command = new StringBuilder();
+            foreach (string arg in all)
+            {
+                if (command.Length > 0)
+                    command.Append(' ');
+                command.Append(Quote(arg));
+            }
+
+            ProcessStartInfo info = new ProcessStartInfo();
+            info.FileName = python;
+            info.Arguments = command.ToString();
+            info.WorkingDirectory = root;
+            info.UseShellExecute = false;
+            info.CreateNoWindow = true;
+            info.RedirectStandardOutput = true;
+            info.RedirectStandardError = true;
+            info.StandardOutputEncoding = new UTF8Encoding(false);
+            info.StandardErrorEncoding = new UTF8Encoding(false);
+
+            using (Process process = new Process())
+            {
+                process.StartInfo = info;
+                process.Start();
+                _activeProcess = process;
+                if (_progressRunning)
+                    _pauseButton.Enabled = true;
+                try
+                {
+                    Task<string> stdout = process.StandardOutput.ReadToEndAsync();
+                    Task<string> stderr = process.StandardError.ReadToEndAsync();
+                    Task waitTask = Task.Run(() => process.WaitForExit());
+                    double activeSeconds = 0;
+                    DateTime last = DateTime.UtcNow;
+                    while (true)
+                    {
+                        Task finished = await Task.WhenAny(waitTask, Task.Delay(500));
+                        DateTime now = DateTime.UtcNow;
+                        if (!_isPaused)
+                            activeSeconds += Math.Max(0, (now - last).TotalSeconds);
+                        last = now;
+                        if (finished == waitTask)
+                            break;
+                        // Python owns the rebuild timeout and must finish rollback before exit.
+                    }
+                    await waitTask;
+                    await Task.WhenAll(stdout, stderr);
+                    return new ProcessResult(process.ExitCode, stdout.Result, stderr.Result);
+                }
+                finally
+                {
+                    if (ReferenceEquals(_activeProcess, process))
+                        _activeProcess = null;
+                    _pauseButton.Enabled = false;
+                    _isPaused = false;
+                    _pauseButton.Text = "暂停";
+                }
+            }
+        }
+
+        private static readonly IntPtr InvalidHandleValue = new IntPtr(-1);
+        private const uint TH32CS_SNAPPROCESS = 0x00000002;
+        private const uint PROCESS_SUSPEND_RESUME = 0x0800;
+
+        [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Auto)]
+        private struct PROCESSENTRY32
+        {
+            public uint dwSize;
+            public uint cntUsage;
+            public uint th32ProcessID;
+            public IntPtr th32DefaultHeapID;
+            public uint th32ModuleID;
+            public uint cntThreads;
+            public uint th32ParentProcessID;
+            public int pcPriClassBase;
+            public uint dwFlags;
+            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 260)]
+            public string szExeFile;
+        }
+
+        [DllImport("kernel32.dll", SetLastError = true)]
+        private static extern IntPtr CreateToolhelp32Snapshot(uint dwFlags, uint th32ProcessID);
+
+        [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Auto)]
+        private static extern bool Process32First(IntPtr hSnapshot, ref PROCESSENTRY32 lppe);
+
+        [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Auto)]
+        private static extern bool Process32Next(IntPtr hSnapshot, ref PROCESSENTRY32 lppe);
+
+        [DllImport("kernel32.dll", SetLastError = true)]
+        private static extern IntPtr OpenProcess(uint dwDesiredAccess, bool bInheritHandle, int dwProcessId);
+
+        [DllImport("kernel32.dll", SetLastError = true)]
+        private static extern bool CloseHandle(IntPtr hObject);
+
+        [DllImport("ntdll.dll")]
+        private static extern int NtSuspendProcess(IntPtr processHandle);
+
+        [DllImport("ntdll.dll")]
+        private static extern int NtResumeProcess(IntPtr processHandle);
+
+        private static List<int> GetProcessTree(int rootPid)
+        {
+            Dictionary<int, List<int>> children = new Dictionary<int, List<int>>();
+            IntPtr snapshot = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+            if (snapshot == InvalidHandleValue)
+                throw new Exception("无法枚举构建进程树（CreateToolhelp32Snapshot 失败）。");
+            try
+            {
+                PROCESSENTRY32 entry = new PROCESSENTRY32();
+                entry.dwSize = (uint)Marshal.SizeOf(typeof(PROCESSENTRY32));
+                if (!Process32First(snapshot, ref entry))
+                    throw new Exception("无法读取构建进程树（Process32First 失败）。");
+                do
+                {
+                    int pid = unchecked((int)entry.th32ProcessID);
+                    int parent = unchecked((int)entry.th32ParentProcessID);
+                    List<int> list;
+                    if (!children.TryGetValue(parent, out list))
+                    {
+                        list = new List<int>();
+                        children[parent] = list;
+                    }
+                    list.Add(pid);
+                }
+                while (Process32Next(snapshot, ref entry));
+            }
+            finally
+            {
+                CloseHandle(snapshot);
+            }
+
+            List<int> result = new List<int>();
+            Queue<int> queue = new Queue<int>();
+            HashSet<int> seen = new HashSet<int>();
+            queue.Enqueue(rootPid);
+            while (queue.Count > 0)
+            {
+                int pid = queue.Dequeue();
+                if (!seen.Add(pid))
+                    continue;
+                result.Add(pid);
+                List<int> list;
+                if (!children.TryGetValue(pid, out list))
+                    continue;
+                foreach (int child in list)
+                    queue.Enqueue(child);
+            }
+            return result;
+        }
+
+        private static bool SetProcessSuspended(int pid, bool suspend)
+        {
+            IntPtr handle = OpenProcess(PROCESS_SUSPEND_RESUME, false, pid);
+            if (handle == IntPtr.Zero)
+                return false;
+            try
+            {
+                int status = suspend ? NtSuspendProcess(handle) : NtResumeProcess(handle);
+                return status == 0;
+            }
+            finally
+            {
+                CloseHandle(handle);
+            }
+        }
+
+        private static void SetProcessTreePaused(int rootPid, bool paused)
+        {
+            if (paused)
+            {
+                // Suspend the root first so it cannot create new children while
+                // we freeze the already-existing process tree; repeat once for
+                // a child that raced with the snapshot.
+                if (!SetProcessSuspended(rootPid, true))
+                    throw new Exception("无法暂停构建进程（OpenProcess/NtSuspendProcess 失败）。");
+                try
+                {
+                    List<int> pids = GetProcessTree(rootPid);
+                    pids.Reverse();
+                    foreach (int pid in pids)
+                    {
+                        if (pid != rootPid)
+                            SetProcessSuspended(pid, true);
+                    }
+                    foreach (int pid in GetProcessTree(rootPid))
+                    {
+                        if (pid != rootPid)
+                            SetProcessSuspended(pid, true);
+                    }
+                }
+                catch
+                {
+                    try { SetProcessSuspended(rootPid, false); } catch { }
+                    throw;
+                }
+            }
+            else
+            {
+                // Resume children before the root: the root is the process
+                // that waits for the children, so it must not run ahead.
+                List<int> pids = GetProcessTree(rootPid);
+                pids.Reverse();
+                foreach (int pid in pids)
+                {
+                    if (pid != rootPid)
+                        SetProcessSuspended(pid, false);
+                }
+                if (!SetProcessSuspended(rootPid, false))
+                    throw new Exception("无法继续构建进程（OpenProcess/NtResumeProcess 失败）。");
+            }
+        }
+
+        private double ActiveElapsedSeconds()
+        {
+            if (_progressWatch == null)
+                return 0;
+            TimeSpan elapsed = _progressWatch.Elapsed - _pausedDuration;
+            if (_isPaused && _pausedAt != DateTime.MinValue)
+                elapsed -= DateTime.Now - _pausedAt;
+            return Math.Max(0, elapsed.TotalSeconds);
+        }
+
+        private void BeginProgress()
+        {
+            _progressRunning = true;
+            _progressSucceeded = false;
+            _progressWatch = Stopwatch.StartNew();
+            _pausedDuration = TimeSpan.Zero;
+            _pausedAt = DateTime.MinValue;
+            _isPaused = false;
+            _pauseButton.Text = "暂停";
+            _pauseButton.Enabled = false;
+            _progressBar.Visible = true;
+            _progressBar.MarqueeAnimationSpeed = 24;
+            _progressLabel.Text = "构造中.... 已用时 0 s";
+            _progressTimer.Start();
+        }
+
+        private void EndProgress(bool succeeded)
+        {
+            if (!_progressRunning)
+                return;
+            _progressRunning = false;
+            _progressSucceeded = succeeded;
+            _progressTimer.Stop();
+            _progressWatch.Stop();
+            _progressBar.Visible = false;
+            _pauseButton.Enabled = false;
+            _pauseButton.Text = "暂停";
+            _isPaused = false;
+            _progressLabel.Text = (succeeded ? "构造完成" : "构造失败")
+                + ".... 已用时 " + ((int)Math.Floor(ActiveElapsedSeconds())) + " s";
+        }
+
+        private void UpdateProgressDisplay()
+        {
+            if (!_progressRunning)
+                return;
+            string seconds = ((int)Math.Floor(ActiveElapsedSeconds())).ToString();
+            _progressLabel.Text = (_isPaused ? "已暂停" : "构造中")
+                + ".... 已用时 " + seconds + " s";
+        }
+
+        private void TogglePause()
+        {
+            if (_activeProcess == null || !_progressRunning)
+                return;
+            if (!_isPaused)
+            {
+                try
+                {
+                    SetProcessTreePaused(_activeProcess.Id, true);
+                    _isPaused = true;
+                    _pausedAt = DateTime.Now;
+                    _pauseButton.Text = "继续";
+                    _progressBar.MarqueeAnimationSpeed = 0;
+                    AppendLog("已暂停构建进程树（PID=" + _activeProcess.Id + "），恢复后无损继续。");
+                    UpdateProgressDisplay();
+                }
+                catch (Exception ex)
+                {
+                    AppendLog("暂停失败: " + ex.Message);
+                }
+            }
+            else
+            {
+                try
+                {
+                    SetProcessTreePaused(_activeProcess.Id, false);
+                    DateTime now = DateTime.Now;
+                    if (_pausedAt != DateTime.MinValue)
+                        _pausedDuration += now - _pausedAt;
+                    _isPaused = false;
+                    _pausedAt = DateTime.MinValue;
+                    _pauseButton.Text = "暂停";
+                    _progressBar.MarqueeAnimationSpeed = 24;
+                    AppendLog("继续构建进程树（PID=" + _activeProcess.Id + "）。");
+                    UpdateProgressDisplay();
+                }
+                catch (Exception ex)
+                {
+                    AppendLog("继续失败: " + ex.Message);
+                }
             }
         }
 

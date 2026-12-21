@@ -20,6 +20,7 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path, PurePosixPath
 
+CLIENT_VERSION = '2.63.0.9'
 PROFILE_095 = "wop-095"
 PROFILE_095P = "wop-095p"
 ARCHIVE_MANIFEST_KEYS = {
@@ -28,6 +29,9 @@ ARCHIVE_MANIFEST_KEYS = {
     "game": "gameSHA256",
     "aces": "acesSHA256",
     "lang": "langSHA256",
+    "lang_extra": "lang_extraSHA256",
+    "mis": "misSHA256",
+    "wwdata": "wwdataSHA256",
 }
 
 
@@ -92,19 +96,17 @@ def _safe_base_path(game_root: Path, relative: str) -> Path:
 
 
 def detect_profile(game_root: Path) -> dict:
-    """Return a profile description for the installation.
-
-    kind == PROFILE_095P when client-build.json has a valid resourceBuild/base
-    ACES record.  A missing/foreign resourceBuild remains classic 0.9.5.
-    """
+    """Accept only the 26309 resource-build layout; never fall back to client ACES."""
     root = Path(game_root).resolve()
     manifest = load_manifest(root)
     version = str(manifest.get("clientVersion", ""))
+    if version != CLIENT_VERSION:
+        raise ProfileError(f'需要 WOP {CLIENT_VERSION}，实际版本：{version}')
     profile = {
         "kind": PROFILE_095,
         "gameRoot": str(root),
         "clientVersion": version,
-        "displayVersion": manifest.get("displayVersion", "WOP 0.9.5"),
+        "displayVersion": manifest.get("displayVersion", version),
         "manifestPath": str(root / "data" / "client-build.json"),
         "baseAcesArchive": None,
         "baseAcesPath": None,
@@ -114,7 +116,11 @@ def detect_profile(game_root: Path) -> dict:
         "modsFingerprint": manifest.get("modsFingerprint"),
     }
     resource = manifest.get("resourceBuild")
-    if isinstance(resource, dict) and resource.get("schemaVersion") in (1, 2):
+    if not isinstance(resource, dict) or resource.get('schemaVersion') != 2:
+        raise ProfileError('需要 resourceBuild.schemaVersion=2')
+    if resource.get('baseAcesArchive') != f'data/client-base/{version}/aces.vromfs.bin':
+        raise ProfileError('基础 ACES 路径与 WOP 2.63.0.9 不符')
+    if resource:
         relative = resource.get("baseAcesArchive")
         base_path = _safe_base_path(root, relative)
         if not base_path.is_file():
@@ -137,6 +143,7 @@ def detect_profile(game_root: Path) -> dict:
 
 def archive_path(game_root: Path, archive: str, profile: dict | None = None) -> Path:
     """Path a VROMFS patch should be built/applied against for an archive."""
+    manifest_key(archive)
     root = Path(game_root)
     profile = profile or detect_profile(root)
     if archive == "aces" and profile["is095Plus"]:

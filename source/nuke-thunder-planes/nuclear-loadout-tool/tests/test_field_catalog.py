@@ -47,7 +47,10 @@ class FieldCatalogTests(unittest.TestCase):
         self.assertIn("rocket.explosiveMass", fields)
         self.assertIn("rocket.guidanceType", fields)
         self.assertIn("rocket.explosionEffect", fields)
-        self.assertIn("rocket.yield", fields)
+        # Clean 2.63.0.9 has no customized rocket.yield rows; the editor
+        # merges the known bomb yields for this field instead.
+        self.assertIn("bomb.yield", fields)
+        self.assertIn("30", {row["value"] for row in fields["bomb.yield"]["values"]})
         values = fields["rocket.guidanceType"]["values"]
         self.assertIn("radar", {v["value"] for v in values})
         for row in fields["rocket.explosiveMass"]["values"]:

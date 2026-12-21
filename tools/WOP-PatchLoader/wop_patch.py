@@ -31,7 +31,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import wop_profile
 
 SCHEMA = "wop-patch/1"
-TOOL_VERSION = "2.0.0"
+TOOL_VERSION = "3.0.0-26309"
 DEFAULT_ARCHIVE = "gui"
 MANIFEST_NAME = "manifest.json"
 PAYLOAD_PREFIX = "files/"
@@ -78,19 +78,44 @@ def sha256_file(path: Path) -> str:
     return h.hexdigest()
 
 
-def find_project_root(explicit: str | None) -> Path:
-    candidates = []
-    if explicit:
-        candidates.append(Path(explicit))
-    script = Path(__file__).resolve()
-    candidates.extend([script.parents[1], script.parents[2]])
-    for candidate in candidates:
-        candidate = candidate.resolve()
-        if (candidate / "tools" / "extract_resources.py").is_file() and (
-            candidate / "client" / "gui.vromfs.bin"
-        ).is_file():
-            return candidate
-    raise PatchError("无法定位 WarThunderOffline 项目根目录；请用 --project-root 指定。")
+ROOT_SETTING = TOOL_DIR / 'wop-root.txt'
+_configured_root = None
+
+
+def configure_root(root: Path, persist=False) -> Path:
+    """Bind this process to one WOP tree, independently of cwd or installation depth."""
+    global _configured_root
+    root = Path(root).resolve()
+    for rel in ('tools/extract_resources.py', 'client/gui.vromfs.bin', 'data/client-build.json'):
+        if not (root / rel).is_file():
+            raise PatchError(f'请选择 WOP 2.63.0.9 根目录（不是 War Thunder 子目录），缺少 {root / rel}')
+    game_profile(root)
+    if persist:
+        try:
+            relative = Path(os.path.relpath(root, TOOL_DIR)).as_posix()
+        except ValueError as exc:
+            raise PatchError('跨盘符不能保存相对路径，请将加载器放在 WOP 同一盘，或使用 --project-root。') from exc
+        temp = ROOT_SETTING.with_suffix('.tmp')
+        temp.write_text(relative + '\n', encoding='utf-8')
+        os.replace(temp, ROOT_SETTING)
+    _configured_root = root
+    return root
+
+
+def find_project_root(explicit: str | None = None) -> Path:
+    if explicit is not None:
+        return configure_root(explicit)
+    if _configured_root is not None:
+        return _configured_root
+    if ROOT_SETTING.is_file():
+        relative = ROOT_SETTING.read_text(encoding='utf-8-sig').strip()
+        if not relative or Path(relative).anchor:
+            raise PatchError('wop-root.txt 必须是相对于加载器目录的路径')
+        return configure_root(TOOL_DIR / relative)
+    for candidate in (TOOL_DIR, *TOOL_DIR.parents):
+        if (candidate / 'data/client-build.json').is_file():
+            return configure_root(candidate)
+    raise PatchError('无法定位 WOP 2.63.0.9，请使用 --project-root 或在 GUI 选择根目录。')
 
 
 def game_profile(game_root: Path | None = None) -> dict:
@@ -130,8 +155,8 @@ def setup_vromfs(root: Path):
         from free_notice_policy import verify_archive
 
         _verify_archive = verify_archive
-    except Exception:
-        _verify_archive = None
+    except Exception as exc:
+        raise PatchError('无法加载 WOP 免费声明校验器') from exc
 
 
 class ArchiveImage:
@@ -241,6 +266,8 @@ def get_baseline(archive: str, state: dict | None = None) -> dict | None:
     record = state.get("archives", {}).get(archive)
     if not record:
         return None
+    if record.get('clientVersion') != wop_profile.CLIENT_VERSION or archive not in wop_profile.ARCHIVE_MANIFEST_KEYS:
+        raise PatchError(f'不兼容的基线：{archive}，请在独立新版本目录重新捕获。')
     path = _baseline_record_path(record)
     if not path.is_file():
         raise PatchError(f"基线文件缺失: {path}")
@@ -277,6 +304,8 @@ def capture_baseline(source: Path, archive: str | None = None,
                 "不能使用已经被 Mod 重建洗过的 client/aces.vromfs.bin。"
             )
     image = read_archive(source)
+    if image.client_version != profile['clientVersion']:
+        raise PatchError(f'基线版本不匹配：{image.client_version}')
     state = load_baseline_state()
     existing_record = state.get("archives", {}).get(archive)
     if existing_record:
@@ -303,7 +332,7 @@ def capture_baseline(source: Path, archive: str | None = None,
         "file": destination.relative_to(TOOL_DIR).as_posix(),
         "clientVersion": image.client_version,
         "capturedUTC": now_utc(),
-        "source": str(source.resolve()),
+        "source": _portable_patch_path(source) if source.resolve().drive == TOOL_DIR.drive else source.name,
         "members": len(image.members),
         "compressed": image.compressed,
         "profileKind": profile["kind"],
@@ -407,12 +436,12 @@ def _archive_state(state: dict, archive: str, create: bool = False) -> dict:
 
 
 def _portable_patch_path(path: Path) -> str:
-    """Store patches relative to the project root when possible."""
+    """The version directory's parent is the shared patch path anchor."""
     resolved = Path(path).resolve()
     try:
-        return resolved.relative_to(TOOL_DIR.resolve().parent).as_posix()
-    except ValueError:
-        return str(resolved)
+        return Path(os.path.relpath(resolved, TOOL_DIR.parent)).as_posix()
+    except ValueError as exc:
+        raise PatchError('跨盘补丁请先复制到加载器同一盘再添加。') from exc
 
 
 def _resolve_patch_path(value) -> Path:
@@ -535,7 +564,6 @@ def state_set_patches(archive: str, patch_paths: list[Path]) -> dict:
     builtins = _ensure_builtins(entry, archive, selected=patch_paths)
     entry["updatedUTC"] = now_utc()
     save_patch_state(state)
-    write_patch_status()
     return {"ok": True, "archive": archive, "builtins": builtins,
             "enabled": entry.get("enabled", [])}
 
@@ -570,7 +598,6 @@ def state_enable(archive: str, patch_paths: list[Path]) -> dict:
     builtins = _ensure_builtins(entry, archive)
     entry["updatedUTC"] = now_utc()
     save_patch_state(state)
-    write_patch_status()
     return {"ok": True, "archive": archive, "builtins": builtins,
             "enabled": entry.get("enabled", [])}
 
@@ -601,7 +628,6 @@ def state_disable(archive: str, ids: list[str] | None = None,
     builtins = _ensure_builtins(entry, archive)
     entry["updatedUTC"] = now_utc()
     save_patch_state(state)
-    write_patch_status()
     return {"ok": True, "archive": archive, "removed": removed,
             "builtins": builtins, "enabled": entry.get("enabled", [])}
 
@@ -729,6 +755,16 @@ def write_patch_status(project_root: Path | None = None) -> None:
         except OSError:
             pass
 
+def _check_output(output, project_root, game_root=None):
+    destination = Path(output).resolve()
+    if destination.is_relative_to(BASELINE_DIR.resolve()):
+        raise PatchError('输出不能覆盖基线目录')
+    for root in (project_root or find_project_root(), game_root):
+        if root and any(destination.is_relative_to((Path(root) / d).resolve())
+                        for d in ('client', 'data', 'runtime', 'tools')):
+            raise PatchError('请将输出放入加载器 out 目录，不能直接覆盖 WOP 受管文件。')
+
+
 def sync_archive(archive: str, output_path: Path | None = None, *,
                  install: bool = False, game_root: Path | None = None,
                  project_root: Path | None = None, force: bool = False,
@@ -755,18 +791,20 @@ def sync_archive(archive: str, output_path: Path | None = None, *,
             raise PatchError(f"启用的补丁目标归档不一致: {path}")
         actual_records.append(_patch_record(path, manifest))
     if actual_records != enabled:
-        # Store refreshed absolute paths/hashes after a move or rebuild.
+        # Refresh the relative paths/hashes after a move or rebuild.
         entry["enabled"] = actual_records
         enabled = actual_records
 
     output = Path(output_path) if output_path else TOOL_DIR / "out" / f"{archive}-stack.vromfs.bin"
+    if not dry_run:
+        _check_output(output, project_root, game_root)
     if not dry_run and output.resolve() == Path(baseline["path"]).resolve():
         raise PatchError("sync 输出不能覆盖基线文件")
 
     metadata = build_patch_metadata(enabled)
     # The in-game patch-info page lives in GUI only.  Do not inject its
     # metadata into other archives (notably base-aces on WOP 0.9.5+).
-    extra_members = {METADATA_MEMBER: metadata} if archive == "gui" else None
+    extra_members = {METADATA_MEMBER: metadata} if archive == 'gui' and any(r.get('builtin') for r in enabled) else None
 
     if enabled:
         result = merge_patches(
@@ -791,11 +829,10 @@ def sync_archive(archive: str, output_path: Path | None = None, *,
         }
     else:
         output.parent.mkdir(parents=True, exist_ok=True)
-        base_image = read_archive(baseline["path"])
-        base_members = dict(base_image.members)
-        base_members[METADATA_MEMBER] = metadata
-        packed = pack_archive(base_image, base_members, output, archive, work_tree=work_tree)
-        output_sha = packed.sha256
+        _copy_replace(Path(baseline['path']), output)
+        output_sha = sha256_file(output)
+        if output_sha != baseline['sha256']:
+            raise PatchError('空队列恢复基线校验失败')
         result = {
             "ok": True,
             "base": str(baseline["path"]),
@@ -832,7 +869,8 @@ def sync_archive(archive: str, output_path: Path | None = None, *,
         entry["lastSyncedUTC"] = now_utc()
         state.setdefault("archives", {})[archive] = entry
         save_patch_state(state)
-        write_patch_status(project_root)
+        if install:
+            write_patch_status(game_root or project_root)
     return result
 
 
@@ -914,7 +952,9 @@ def pack_archive(base: ArchiveImage, members: dict[str, bytes], output: Path,
         actual = result.members[name]
         if actual != expected:
             raise PatchError(f"打包后成员内容不一致: {name}")
-    if archive_name == "gui" and _verify_archive is not None:
+    if archive_name == 'gui':
+        if _verify_archive is None:
+            raise PatchError('缺少 GUI 免费声明校验器')
         _verify_archive(output)
     return result
 
@@ -953,6 +993,10 @@ def validate_manifest(manifest: dict):
     for key in ("id", "name", "version", "clientVersion", "archive", "operations"):
         if key not in manifest:
             raise PatchError(f"补丁 manifest 缺少字段: {key}")
+    if manifest['clientVersion'] != wop_profile.CLIENT_VERSION:
+        raise PatchError(f"补丁不是 2.63.0.9 版本：{manifest['clientVersion']}")
+    if manifest['archive'] not in wop_profile.ARCHIVE_MANIFEST_KEYS:
+        raise PatchError('不支持的补丁归档')
     if not isinstance(manifest["operations"], list) or not manifest["operations"]:
         raise PatchError("补丁没有 operations")
     if "readme" in manifest and not isinstance(manifest["readme"], str):
@@ -1061,6 +1105,8 @@ def build_patch(base_path: Path, target_path: Path, out_path: Path, *,
             raise PatchError("补丁说明必须是 UTF-8 文本") from exc
     base = read_archive(base_path)
     target = read_archive(target_path)
+    if base.client_version != wop_profile.CLIENT_VERSION:
+        raise PatchError('仅支持从 2.63.0.9 基准创建补丁')
     if base.version != target.version:
         raise PatchError("base 与 target 的归档版本不同")
     if base.compressed != target.compressed:
@@ -1175,6 +1221,10 @@ def merge_patches(base_path: Path, patch_paths: list[Path], output_path: Path | 
                   work_tree: Path | None = None, dry_run: bool = False,
                   extra_members: dict[str, bytes] | None = None) -> dict:
     setup_vromfs(project_root or find_project_root(None))
+    if not dry_run and output_path:
+        _check_output(output_path, project_root, game_root)
+        if Path(output_path).resolve() == Path(base_path).resolve():
+            raise PatchError('输出不能覆盖输入归档')
     base = read_archive(base_path)
     loaded = []
     for package in patch_paths:
@@ -1629,6 +1679,8 @@ def cmd_inspect(args):
 
 def cmd_profile(args):
     root = find_project_root(args.project_root)
+    if args.remember:
+        configure_root(root, persist=True)
     profile = game_profile(Path(args.game_root) if args.game_root else root)
     profile["resourceLockBusy"] = wop_profile.resource_lock_busy(
         Path(profile["gameRoot"])
@@ -1768,6 +1820,135 @@ def cmd_sync(args):
     print(json.dumps(result, ensure_ascii=False, indent=2))
 
 
+def restore_all_baselines(game_root: Path, *, project_root: Path | None = None,
+                          dry_run: bool = False) -> dict:
+    """Clear every enabled patch and restore all captured baselines.
+
+    GUI and game are restored by copying their baseline archives.  On WOP
+    0.9.5+ ACES is restored through its base-aces baseline and the normal
+    official rebuild.  A snapshot of the current client archives, base-aces,
+    manifest and WOP state is kept so a failed multi-archive restore can be
+    rolled back as one operation.
+    """
+    root = Path(project_root) if project_root is not None else find_project_root(None)
+    setup_vromfs(root)
+    game_root = Path(game_root)
+    profile = game_profile(game_root)
+    state = load_patch_state()
+    state_existed = STATE_FILE.is_file()
+
+    selected = []
+    for archive in ("gui", "game", "char", "lang", "aces"):
+        baseline = get_baseline(archive)
+        if baseline is not None:
+            selected.append((archive, baseline))
+    if not selected:
+        raise PatchError("没有任何已捕获基线的归档，无法恢复出厂基线")
+
+    if dry_run:
+        return {
+            "ok": True,
+            "dryRun": True,
+            "archives": [
+                {"archive": archive, "baselineSHA256": baseline["sha256"]}
+                for archive, baseline in selected
+            ],
+        }
+
+    backup_dir = game_root / "backups" / (
+        "wop-restore-baselines-" + datetime.now().strftime("%Y%m%d-%H%M%S-%f")
+    )
+    backup_dir.mkdir(parents=True, exist_ok=False)
+    backups = []
+
+    def add_backup(path: Path, label: str) -> None:
+        source = Path(path)
+        if source.is_file():
+            backup = backup_dir / label
+            shutil.copy2(source, backup)
+            backups.append((source, backup))
+
+    manifest_path = game_root / "data" / "client-build.json"
+    add_backup(STATE_FILE, "patches.json")
+    add_backup(manifest_path, "client-build.json")
+    add_backup(game_root / "data" / STATUS_FILE_NAME, "patchloader-status.json")
+    for archive, _baseline in selected:
+        add_backup(game_root / "client" / f"{archive}.vromfs.bin", f"client-{archive}.vromfs.bin")
+    if profile["is095Plus"]:
+        add_backup(Path(profile["baseAcesPath"]), "base-aces.vromfs.bin")
+
+    try:
+        for archive, baseline in selected:
+            entry = _archive_state(state, archive, create=True)
+            entry["baselineSHA256"] = baseline["sha256"]
+            entry["enabled"] = []
+            entry["lastAppliedEnabled"] = []
+        save_patch_state(state)
+
+        results = []
+        for archive, baseline in selected:
+            baseline_path = Path(baseline["path"])
+            if archive == "aces" and profile["is095Plus"]:
+                # The installer checks the current hash and lock before touching the base.
+                installed = install_aces_base_plus(baseline_path, game_root, force=False)
+                output_sha = installed["clientSHA256"]
+            else:
+                installed = install_archive_file(
+                    baseline_path, archive, game_root, force=False,
+                )
+                output_sha = installed.get("sha256") or baseline["sha256"]
+
+            entry = _archive_state(state, archive, create=True)
+            entry["baselineSHA256"] = baseline["sha256"]
+            entry["enabled"] = []
+            entry["lastAppliedEnabled"] = []
+            entry["lastOutputSHA256"] = output_sha
+            entry["updatedUTC"] = now_utc()
+            entry["lastSyncedUTC"] = now_utc()
+            save_patch_state(state)
+            results.append({
+                "archive": archive,
+                "baselineSHA256": baseline["sha256"],
+                "outputSHA256": output_sha,
+                "installed": installed,
+            })
+
+        write_patch_status(game_root)
+        return {
+            "ok": True,
+            "dryRun": False,
+            "backup": str(backup_dir),
+            "archives": results,
+        }
+    except Exception:
+        # install_archive_file()/install_aces_base_plus() keep their own
+        # per-archive backups, but a multi-archive restore must also roll back
+        # the archives restored before the failure.
+        for target, backup in backups:
+            try:
+                _copy_replace(backup, target)
+            except Exception:
+                pass
+        if not state_existed:
+            try:
+                STATE_FILE.unlink(missing_ok=True)
+            except Exception:
+                pass
+        raise
+
+
+def cmd_restore_baselines(args):
+    root = find_project_root(args.project_root)
+    setup_vromfs(root)
+    game_root = Path(args.game_root) if args.game_root else root
+    result = restore_all_baselines(
+        game_root,
+        project_root=root,
+        dry_run=args.dry_run,
+    )
+    print(json.dumps(result, ensure_ascii=False, indent=2))
+
+
 def cmd_verify(args):
     manifest = verify_package(Path(args.patch))
     print(json.dumps({
@@ -1809,7 +1990,8 @@ def main(argv=None):
                          help="只允许在 base 归档哈希完全匹配时应用")
     p_build.set_defaults(func=cmd_build)
 
-    p_profile = sub.add_parser("profile", help="检测 WOP 0.9.5 / 0.9.5+ 及受管归档路径")
+    p_profile = sub.add_parser("profile", help="检测 WOP 2.63.0.9 及受管归档路径")
+    p_profile.add_argument('--remember', action='store_true', help='保存相对 WOP 路径')
     p_profile.add_argument("--game-root", help="游戏根目录；默认 project-root")
     p_profile.set_defaults(func=cmd_profile)
 
@@ -1869,6 +2051,15 @@ def main(argv=None):
     p_sync.add_argument("--work-tree", help="可选：已解包目录树，用于受限环境/调试")
     p_sync.set_defaults(func=cmd_sync)
 
+    p_restore = sub.add_parser(
+        "restore-baselines",
+        help="清空全部补丁，并把所有已捕获基线的归档恢复为基线",
+    )
+    p_restore.add_argument("--game-root", help="游戏根目录；默认 project-root")
+    p_restore.add_argument("--dry-run", action="store_true",
+                           help="只列出将恢复的归档，不写文件")
+    p_restore.set_defaults(func=cmd_restore_baselines)
+
     p_adopt = sub.add_parser("adopt", help="把当前/指定归档登记为清单当前哈希（不改归档）")
     p_adopt.add_argument("--archive", default=DEFAULT_ARCHIVE)
     p_adopt.add_argument("--source", help="默认使用游戏 client/<archive>.vromfs.bin")
@@ -1887,14 +2078,11 @@ def main(argv=None):
     p_apply.set_defaults(func=cmd_apply)
 
     args = parser.parse_args(argv)
-    if getattr(args, "project_root", None) is None:
-        try:
-            args.project_root = str(find_project_root(None))
-        except PatchError:
-            args.project_root = None
     try:
+        if not args.project_root and getattr(args, 'game_root', None):
+            args.project_root = args.game_root
         return args.func(args)
-    except PatchError as exc:
+    except (PatchError, wop_profile.ProfileError, OSError, ValueError, ImportError) as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 2
 

@@ -1,236 +1,34 @@
-# WOP PatchLoader 2.1
+# WOP-PatchLoader 3.0.0-26309
 
-**War Thunder Offline 0.9.5 / 0.9.5+ / 0.9.6 的 VROMFS 补丁管理器。**
+只用于客户端 **2.63.0.9**、`resourceBuild.schemaVersion=2`。不安装或启动游戏，不提供原生组件或签名处理功能。只使用可信来源的补丁和 WOP 运行时。归档合并与哈希验证不保证客户端会接受修改后的资源。
 
-2.1 新增：**手动调整补丁加载顺序**。在补丁列表选中补丁后，用“上移 / 下移”调整顺序；同一归档内越靠上越先应用。顺序会在生成/安装时写入 WOP 状态，重新打开 GUI 后保留。
+## 放置与迁移
 
-2.0 的核心变化：自动识别 **WOP 0.9.5+ 资源构建布局**，正确处理 `base-aces` 与官方 ACES 重建，不再把 ACES 补丁直接写进会被洗掉的 `client/aces.vromfs.bin`。
+1. 解压到含 `client`、`tools`、`runtime`、`data/client-build.json` 的 WOP 根目录（不是其 `War Thunder` 子目录）。默认路径：`redekr's fix/WOP-PatchLoader/3.0.0-26309`。请保持目录完整，不要只复制 EXE。
+2. 也可以将文件夹放在外部。运行 `WOP-PatchLoader.exe`，用“项目目录”旁的浏览按钮选 WOP 根目录。程序使用该 WOP 自带的 Python。同盘选择相对版本目录保存在 `wop-root.txt`，无需注册表；跨盘只在本次会话有效。切换对象前请使用新的独立加载器目录，以免复用别处的基线。
+3. 不复制旧版队列、旧版内置页、旧版基线。每个归档单独选择干净的 2.63.0.9 文件并点“设为基线”。GUI/game 等取 `client/<归档>.vromfs.bin`，ACES 自动指向 `data/client-base/2.63.0.9/aces.vromfs.bin`。
+4. 添加 `.woppatch`、勾选并排序，依次校验、检查兼容性、仅生成文件。输出使用默认 `out/`。补丁应与加载器同盘；跨盘请先复制。移动时保持加载器、补丁与 WOP 之间的相对位置；相对位置改变后，重新选择项目和补丁。
+5. 确认安装时退出游戏及 Mod 管理器，先备份存档和 Mod。GUI 安装/恢复操作要求以管理员身份重新启动工具；查看与生成不要求。安装前备份保留在 WOP 的 `backups/`。ACES 安装通过 WOP 自带的官方重建工具生成最终归档。多归档安装逐项执行，并非整体事务。需要撤销时可先预览，再用“全部恢复基线”。
 
----
+## 命令行
 
-## 2.1 加载顺序
+在加载器目录运行。外置首次使用请先指定项目（将示例路径改成实际根目录）；跨盘时省略 `--remember`，每次传入 `--project-root`。
 
-WOP 按 GUI 补丁列表中的勾选顺序处理同一归档的补丁。存在依赖的补丁要手动排好：
-
-- 例如：步兵 GUI 补丁必须排在依赖它的核战 GUI 合集之前；
-- 选中补丁后点“上移”或“下移”，顺序会立即反映到列表；
-- “检查兼容性”“仅生成文件”“生成并安装”都使用当前列表顺序；
-- 成功生成/安装后，顺序会写入 WOP `patches.json`，下次打开 GUI 按该顺序恢复。
-
-不同归档（GUI / ACES / game）仍然按归档分组、各自使用自己的基线；列表顺序只在同一归档组内有意义。
-
----
-
-## 2.0 支持什么
-
-| 能力 | WOP 0.9.5 | WOP 0.9.5+ / 0.9.6 |
-|---|---|---|
-| GUI 补丁 | ✅ | ✅ |
-| game / char / lang 补丁 | ✅ | ✅ |
-| ACES 补丁 | 直接安装 client/aces | ✅ 写 base-aces + 官方重建 |
-| 基线/状态/回滚 | ✅ | ✅ |
-| 动态补丁信息页 | 需旧版内置页 | ✅ 内置页 2.0 |
-| data / backend sidecar | ❌ 本版不包含 | ❌ 本版不包含 |
-
-当前完整验证范围：`gui`、`aces`（WOP 0.9.5+），以及 profile 检测、baseline、state、官方重建链路。
-
----
-
-## 0.9.5+ 和 0.9.5 的区别
-
-WOP 0.9.5+ 中：
-
-```text
-client/aces.vromfs.bin
+```powershell
+.\wop_patch.cmd --project-root "..\..\.." profile --remember
+.\wop_patch.cmd profile
+.\wop_patch.cmd verify --patch "..\我的补丁.woppatch"
+.\wop_patch.cmd baseline capture --archive gui --source "..\..\..\client\gui.vromfs.bin"
+.\wop_patch.cmd state set --archive gui --patch "..\我的补丁.woppatch"
+.\wop_patch.cmd sync --archive gui --dry-run
+.\wop_patch.cmd sync --archive gui
+.\wop_patch.cmd restore-baselines --dry-run
 ```
 
-不是可直接长期修改的归档，而是由：
+`state set` 保存启用顺序；`sync` 默认仅生成。`sync --install` 才安装。`restore-baselines` 去掉 `--dry-run` 将执行恢复。未选补丁时 `sync` 逐字节复制基线。路径相关错误优先通过浏览按钮重选目录，或显式传参重新保存。`profile` 的历史标识 `wop-095p` 表示资源构建布局，具体版本以 `clientVersion` 为准。
 
-```text
-data/client-base/<clientVersion>/aces.vromfs.bin
-+ Mod/ 叠加层
-→ tools/rebuild_mod_resources.py
-```
+## Python 与构建
 
-生成出来的构建产物。
+`wop_patch.py` 所在目录加入 `sys.path`，导入后调用 `configure_root(root)`、`setup_vromfs(root)`；一个进程绑定一套工具。`state_show(archive)['enabled']` 里的 `path` 相对于 **版本目录的上级** `WOP-PatchLoader`，用 `_resolve_patch_path()` 解析；基线表的 `file` 相对于版本目录，`source` 仅作来源记录。启用/禁用只更新本地队列，安装/恢复后才写入 WOP 状态。补丁沿用 `wop-patch/1`，需按该版本重做成员前像，不可只改版本号。
 
-如果直接把补丁写进 `client/aces.vromfs.bin`，下一次资源重建会把它洗回原样。
-
-2.0 的处理方式：
-
-1. 读取 `data/client-build.json` 的 `resourceBuild`；
-2. ACES 补丁从 `data/client-base/<版本>/aces.vromfs.bin` 重建；
-3. 写入新的 base-aces；
-4. 更新 `resourceBuild.baseAcesSHA256`；
-5. 将 `modsFingerprint` 置为待重建；
-6. 调用游戏自带 `tools/rebuild_mod_resources.py`；
-7. 校验最终的 `client/aces.vromfs.bin` 和 `client-build.json`。
-
-上述任何一步失败，都会恢复 base-aces、client/aces 和 client-build.json。
-
----
-
-## 快速开始
-
-### 1. 放置
-
-```text
-WarThunderOffline\redekr's fix\WOP-PatchLoader
-```
-
-需要同目录下的：
-
-```text
-WOP-PatchLoader.exe
-wop_patch.py
-wop_profile.py
-builtin\
-source\
-```
-
-不要只复制 EXE。
-
-### 2. 关闭游戏和 Mod 管理器
-
-官方 ACES 重建期间不能有游戏进程占用资源文件。
-
-### 3. 右键以管理员身份运行
-
-```text
-WOP-PatchLoader.exe
-```
-
-### 4. 确认项目目录
-
-选择包含以下目录的游戏根目录：
-
-```text
-client\
-data\
-backend\
-tools\
-runtime\
-Mod\
-```
-
-GUI 会自动检测：
-
-- `WOP 0.9.5` 传统布局；
-- `WOP 0.9.5+` 资源构建布局；
-- ACES 受管路径。
-
-### 5. 设置基线
-
-每个归档第一次使用前：
-
-- GUI 归档：基准选 `client/gui.vromfs.bin`；
-- ACES（0.9.5+）：基准自动使用 `data/client-base/<版本>/aces.vromfs.bin`；
-- 其它归档：选对应 `client/<archive>.vromfs.bin`。
-
-点“设为基线”。
-
-> 基线不是“全局只有一个 gui 文件”：每个归档分别保存——gui、game、aces、char、lang 都有各自的基线。
-> GUI 只有一个“基准归档”输入框；选中某个补丁时会自动切到该补丁对应的归档。0.9.5+ 的 aces 会自动切到 `data/client-base/<版本>/aces.vromfs.bin`。
-> 点“基线列表”可以查看当前已经捕获了哪些归档、每个归档的 SHA256、来源文件和 `targetKind`。
-
-> 0.9.5+ 的 ACES 不要用 `client/aces.vromfs.bin` 当基准；它已经混入 Mod 重建结果。
-
-### 6. 安装
-
-```text
-勾选补丁
-→ 校验补丁包
-→ 检查兼容性
-→ 生成并安装到游戏
-```
-
-安装前必须关闭游戏；建议先备份 `Save/` 和 `Mod/`。
-
-### 7. 补丁信息页
-
-2.0 内置页适用于 WOP 0.9.5+：
-
-```text
-设置 → 离线版 → 补丁信息
-```
-
-页面数据由加载器写入：
-
-```text
-data/patchloader-status.json
-```
-
-支持“刷新”，不需要为了更新信息而重建 VROMFS。
-
----
-
-## 升级到 2.0
-
-从 1.1.x 升级时：
-
-1. 备份当前 `patches.json`、`baselines.json`、`baselines/`；
-2. 2.0 第一次运行会使用新的 profile 逻辑；
-3. 0.9.5+ 的旧基线和 state 可能指向已迁移的 0.9.5 路径，建议重新捕获：
-   - GUI：`client/gui.vromfs.bin`
-   - game：`client/game.vromfs.bin`
-   - ACES：`data/client-base/<版本>/aces.vromfs.bin`
-4. 再重新勾选/安装补丁。
-
-旧的启用列表不会自动迁移到新基线。
-
----
-
-## 常见问题
-
-### 页面打不开
-
-检查：
-
-```text
-data/patchloader-status.json
-```
-
-不存在时会回退到归档内快照；页面仍应可打开。
-
-### ACES 安装失败
-
-检查：
-
-- 游戏和 `aces.exe` 是否完全退出；
-- `client\win64\aces.exe` 是否被占用；
-- `work\mod-runtime\resource-build.lock` 是否被占用；
-- `tools\rebuild_mod_resources.py` 是否存在；
-- 日志中官方重建的 Python 错误。
-
-### 安装后 ACES 又变回旧内容
-
-说明补丁直接写了 `client/aces.vromfs.bin`，或者没有更新 `resourceBuild.baseAcesSHA256`。使用 2.0 的 ACES 流程，不要手动替换 client/aces。
-
-### 0.9.5 旧版怎么办
-
-0.9.5 传统布局仍可使用本代码；内置页 2.0 的 base 是 0.9.5+ GUI，不适用于旧 GUI 基线。旧 0.9.5 建议继续使用 1.1.1 发布包。
-
----
-
-## 文件
-
-```text
-WOP-PatchLoader/
-├── WOP-PatchLoader.exe
-├── wop_patch.py
-├── wop_profile.py
-├── builtin/wop-patch-info.woppatch
-├── source/
-├── README.md
-├── DEV_GUIDE.md
-├── PATCH_SPEC.md
-├── AGENTS.md
-├── verification.json
-└── ...
-```
-
-- 开发/Agent 文档：[DEV_GUIDE.md](DEV_GUIDE.md)
-- 补丁格式：[PATCH_SPEC.md](PATCH_SPEC.md)
-- Agent 约束：[AGENTS.md](AGENTS.md)
-
-作者：Reka（207791773@qq.com）
+Windows .NET Framework 4.x 下用 `build_gui.ps1` 构建 GUI 和 Unicode 命令行入口；`WOP-PatchLoader.exe --smoke-gui` 在工具目录生成测试结果。发行内容见 `verification.json`；不包含游戏资源、补丁、备份、配置、Python 运行时。
