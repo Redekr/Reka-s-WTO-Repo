@@ -25,7 +25,8 @@ from tkinter import filedialog, messagebox, simpledialog, ttk
 TOOL_DIR = Path(sys.executable).resolve().parent if getattr(sys, "frozen", False) else Path(__file__).resolve().parent
 DATA_DIR = TOOL_DIR / "data"
 CORE_PATH = TOOL_DIR / "nuclear_loadout_core.py"
-CONFIG_PATH = TOOL_DIR / "tool-config.json"
+CONFIG_PATH = TOOL_DIR / "library" / "tool-config.json"
+LEGACY_CONFIG_PATH = TOOL_DIR / "tool-config.json"
 FAVORITES_PATH = TOOL_DIR / "field-favorites.json"
 CREATE_NO_WINDOW = 0x08000000 if os.name == "nt" else 0
 
@@ -124,8 +125,12 @@ def save_field_favorites(items):
 
 def load_config():
     try:
-        if CONFIG_PATH.exists():
-            return json.loads(CONFIG_PATH.read_text("utf-8-sig"))
+        for path in (CONFIG_PATH, LEGACY_CONFIG_PATH):
+            if path.exists():
+                data = json.loads(path.read_text("utf-8-sig"))
+                if path == LEGACY_CONFIG_PATH and not CONFIG_PATH.exists():
+                    save_config(data)
+                return data
     except Exception:
         pass
     return {}
@@ -133,7 +138,11 @@ def load_config():
 
 def save_config(cfg):
     try:
-        CONFIG_PATH.write_text(json.dumps(cfg, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        payload = json.dumps(cfg, ensure_ascii=False, indent=2) + "\n"
+        CONFIG_PATH.parent.mkdir(parents=True, exist_ok=True)
+        CONFIG_PATH.write_text(payload, encoding="utf-8")
+        # Keep the old root file in sync for users running an older build.
+        LEGACY_CONFIG_PATH.write_text(payload, encoding="utf-8")
     except Exception:
         pass
 
@@ -612,7 +621,7 @@ class App:
 
     # ---------------- UI ----------------
     def _build_ui(self):
-        self.root.title("核弹/武器挂载工具 v1.4.4-26309 — WOP 2.63.0.9")
+        self.root.title("核弹/武器挂载工具 v1.4.5-26309 — WOP 2.63.0.9")
         self.root.geometry("1280x860")
         self.root.minsize(1080, 720)
         style = ttk.Style()
@@ -1347,7 +1356,10 @@ class App:
             if result.get("cancelled"):
                 self.log("移除旧版工具补丁已停止")
                 return
-            messagebox.showerror("移除失败", str(result.get("error", "未知错误")))
+            message = str(result.get("error", "未知错误"))
+            if "Permission denied" in message or "Errno 13" in message:
+                message += "\n\n请退出工具，右键 NuclearLoadoutTool.exe 选择“以管理员身份运行”。"
+            messagebox.showerror("移除失败", message)
             self.log("移除旧版工具补丁失败: " + str(result.get("error")))
             return
         self.log("已移除旧版工具补丁并重建队列基线，重试当前操作")

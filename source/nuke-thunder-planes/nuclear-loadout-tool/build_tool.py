@@ -9,7 +9,7 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parent
 NAME = 'NuclearLoadoutTool'
-PACKAGE = NAME + '-1.4.4-26309'
+PACKAGE = NAME + '-1.4.5-26309'
 
 
 def main():
@@ -18,7 +18,7 @@ def main():
     dist.mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory(dir=ROOT, prefix='build-') as temp:
         work = Path(temp)
-        subprocess.run([sys.executable, '-m', 'PyInstaller', '--log-level', 'WARN', '--onedir', '--windowed',
+        subprocess.run([sys.executable, '-m', 'PyInstaller', '--log-level', 'WARN', '--onedir', '--windowed', '--uac-admin',
                         '--name', NAME, '--distpath', str(work / 'dist'), '--workpath', str(work / 'work'),
                         '--specpath', str(work), str(ROOT / 'nuclear_loadout_gui.py')], cwd=ROOT, check=True)
         stage = work / 'dist' / NAME

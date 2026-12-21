@@ -38,7 +38,7 @@ from pathlib import Path
 TOOL_DIR = Path(__file__).resolve().parent
 DATA_DIR = TOOL_DIR / "data"
 OUTPUT_ROOT = TOOL_DIR / "output"
-TOOL_VERSION = "1.4.4-26309"
+TOOL_VERSION = "1.4.5-26309"
 CLIENT_VERSION = "2.63.0.9"
 LOADER_VERSION = "3.0.0-26309"
 BUNDLED_LOADER_DIR = TOOL_DIR / "patchloader" / "WOP-PatchLoader" / LOADER_VERSION
@@ -657,12 +657,26 @@ def normalize_text_blk(text: str) -> str:
 
 def decode_member(arc, table, member_lower: str):
     raw = None
-    try:
-        raw = CA.read_member(arc, table, member_lower)
-        if raw is None:
-            raw = CA.read_member(arc, table, member_lower.lower())
-    except Exception:
-        raw = None
+    if table is None:
+        # Fast read for a single member: avoid building the archive-wide
+        # digest table just to display one saved weapon's base information.
+        try:
+            actual = next(
+                (n for n in arc.name_list
+                 if n.as_posix().lower() == member_lower.lower()),
+                None,
+            )
+            if actual is not None:
+                raw = arc.unpack_into(actual).getvalue()
+        except Exception:
+            raw = None
+    else:
+        try:
+            raw = CA.read_member(arc, table, member_lower)
+            if raw is None:
+                raw = CA.read_member(arc, table, member_lower.lower())
+        except Exception:
+            raw = None
     if raw is None:
         return None
     if _looks_like_text_blk(raw):
@@ -698,8 +712,13 @@ def _aces_member_text(member_lower: str):
         cached = cache_kv_get(key)
         if cached is not None:
             return cached or None
-    with open_aces() as (arc, table):
-        text = decode_member(arc, table, member_lower)
+    try:
+        bin_file, _, vrom_file = CA.codecs(GAME)
+        with bin_file(GAME / "client" / "aces.vromfs.bin") as packed, vrom_file(packed) as archive:
+            text = decode_member(archive, None, member_lower)
+    except Exception:
+        with open_aces() as (arc, table):
+            text = decode_member(arc, table, member_lower)
     if not COMPOSE_MODE:
         cache_kv_set(key, text or "")
     return text
@@ -732,7 +751,8 @@ def aces_member_map():
 # ---------------------------------------------------------------------------
 # SQLite cache (avoids re-reading ACES models/weapons on every action)
 # ---------------------------------------------------------------------------
-CACHE_DIR = TOOL_DIR / "cache"
+CACHE_DIR = TOOL_DIR / "library" / "cache"
+LEGACY_CACHE_DIR = TOOL_DIR / "cache"
 CACHE_DB = CACHE_DIR / "loadout-cache.sqlite"
 LIB_DIR = TOOL_DIR / "library"
 LIB_WEAPONS_DIR = LIB_DIR / "weapons"
@@ -757,6 +777,36 @@ def _cache_file_sig():
     return "|".join(parts)
 
 
+def _migrate_legacy_cache():
+    """Seed library/cache from a previous portable installation when possible."""
+    if CACHE_DIR != TOOL_DIR / "library" / "cache" or CACHE_DB.exists():
+        return
+    candidates = []
+    possibilities = [LEGACY_CACHE_DIR / CACHE_DB.name]
+    try:
+        possibilities.extend(TOOL_DIR.parent.glob("NuclearLoadoutTool-*/cache/loadout-cache.sqlite"))
+        possibilities.extend(TOOL_DIR.parent.glob("NuclearLoadoutTool-*/release/*/cache/loadout-cache.sqlite"))
+    except OSError:
+        pass
+    for path in possibilities:
+        try:
+            if path.is_file() and path.resolve() != CACHE_DB.resolve():
+                candidates.append(path)
+        except OSError:
+            pass
+    if not candidates:
+        return
+    source = max(candidates, key=lambda p: p.stat().st_mtime)
+    try:
+        CACHE_DIR.mkdir(parents=True, exist_ok=True)
+        for suffix in ("", "-wal", "-shm"):
+            src = Path(str(source) + suffix)
+            if src.is_file():
+                shutil.copy2(src, Path(str(CACHE_DB) + suffix))
+    except OSError:
+        pass
+
+
 def _cache_open():
     global _CACHE_CONN, _CACHE_SIG
     sig = _cache_file_sig()
@@ -768,6 +818,7 @@ def _cache_open():
         except Exception:
             pass
         _CACHE_CONN = None
+    _migrate_legacy_cache()
     CACHE_DIR.mkdir(parents=True, exist_ok=True)
     db = sqlite3.connect(str(CACHE_DB), timeout=60)
     try:
