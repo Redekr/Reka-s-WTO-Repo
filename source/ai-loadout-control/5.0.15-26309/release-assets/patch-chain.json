@@ -1,0 +1,252 @@
+{
+  "game": {
+    "baselineSHA256": "742b3e8392feb6c02a8d203eb9a1a5ce248766b74d1d0ca519da8a827243415f",
+    "lastOutputSHA256": "c3c179b50c32552e9b25a2c397dbf2eca33523860744749169e4cf630258650f",
+    "enabled": [
+      {
+        "id": "wop-infantry-fix-game",
+        "name": "步兵模式修复 B 1.11.4",
+        "description": "Take control first, then gate only the native ground spawn on presence of the PlaneActor flight-model component.",
+        "version": "1.11.4-B-26309",
+        "path": "wop-infantry-fix-game-1.11.4-B-26309.woppatch",
+        "sha256": "51bed7275da0c4e75203aeb7d5502755dc602ea8e408d58e1611cf54d4702e1d",
+        "archive": "game",
+        "builtin": false,
+        "removable": true,
+        "defaultEnabled": false
+      },
+      {
+        "id": "wop-custom-air-ai-native-respawn-game",
+        "name": "自定义空战 AI 原生复活（game）",
+        "description": "Native rearm for a confirmed dead aircraft.",
+        "version": "1.0.2-26309",
+        "path": "wop-custom-air-ai-native-respawn-game-1.0.2-26309.woppatch",
+        "sha256": "633795649aca2e2240120b0afe0d19da6bcdf2fb6b6de4957c0af18fcc91f310",
+        "archive": "game",
+        "builtin": false,
+        "removable": true,
+        "defaultEnabled": false
+      },
+      {
+        "id": "wop-custom-air-b52-cruise",
+        "name": "自定义空战 B-52H 巡航导航",
+        "description": "Hold B-52H cruise waypoints with the native tracking tree and return control for native bombing.",
+        "version": "1.0.2-26309",
+        "archive": "game",
+        "path": "wop-custom-air-b52-cruise-1.0.2-26309.woppatch",
+        "sha256": "42cad615f949ca4b8a139db32bc4eb460cb7465a99fc0c93cccb9dcda03e54d9",
+        "builtin": false,
+        "removable": true,
+        "defaultEnabled": false
+      },
+      {
+        "id": "wop-nuclear-air-repair",
+        "name": "核战空战：动态地面单位与飞行脚本栈修复",
+        "version": "1.0.0-26309",
+        "description": "核战空战：动态地面单位与飞行脚本栈修复",
+        "archive": "game",
+        "path": "wop-nuclear-air-repair-1.0.0-26309.woppatch",
+        "sha256": "ba2aea546457d184d273a36a1cc875988b381d55fb79c551dc01216f531da4b5",
+        "builtin": false,
+        "removable": true,
+        "defaultEnabled": false
+      },
+      {
+        "id": "wop-nuclear-player-airfields-game",
+        "version": "1.0.0-26309",
+        "name": "核战玩家编号机场选择 game",
+        "description": "核战玩家编号机场选择 game",
+        "path": "wop-nuclear-player-airfields-game-1.0.0-26309.woppatch",
+        "archive": "game",
+        "sha256": "2ec0336a9234797dc48f40d35c1cf18ea1f0231e484f911f6f70ab2fa0e24022",
+        "builtin": false,
+        "removable": true,
+        "defaultEnabled": false
+      }
+    ],
+    "builtinDisabled": []
+  },
+  "gui": {
+    "baselineSHA256": "2e69bae1ec32d79d33e9cf236e07e0527533b53bb096561ef09426eae89645de",
+    "lastOutputSHA256": "e63b75491b834cfc394522082b96d7c6268ae5072eca4dc33619ce895eeaf351",
+    "enabled": [
+      {
+        "id": "wop-infantry-fix-gui",
+        "name": "步兵 GUI 修复 B 1.5.21",
+        "description": "Force initial fixed-wing entries to t1_airfield_spawn so they use the verified ground-entry flow.",
+        "version": "1.5.21-B-26309",
+        "path": "wop-infantry-fix-gui-1.5.21-B-26309.woppatch",
+        "sha256": "cb4bd72ed33e36dd07e5da78fbbe3041e294ada45c85a7e44a719ab74940be0b",
+        "archive": "gui",
+        "builtin": false,
+        "removable": true,
+        "defaultEnabled": false
+      },
+      {
+        "id": "nuclear-escalation-loadouts-gui",
+        "name": "核战 + 核挂载合集（GUI，需先启用步兵修复 1.5.21-B）",
+        "description": "Safe hangar container resolution and nuclear tooltip fallbacks; recapture downstream queue baseline.",
+        "version": "1.0.2-26309",
+        "path": "nuclear-escalation-loadouts-gui-1.0.2-26309.woppatch",
+        "sha256": "35dea5095813e92b7514b40dd486f657bf9e1bef01d25a66cb1c7b1e04dc2ab3",
+        "archive": "gui",
+        "builtin": false,
+        "removable": true,
+        "defaultEnabled": false
+      },
+      {
+        "id": "wop-ground-rb-settlement-queue",
+        "name": "陆历结算排队修复（nuclear）",
+        "description": "Discard unsent AI scheduling on ordinary Ground RB settlement.",
+        "version": "1.0.0-26309",
+        "path": "wop-ground-rb-settlement-queue-1.0.0-26309.woppatch",
+        "sha256": "5cac700c78cf9d3c9c00c00203974d59f8a0d823808f349e30b058692ac566fc",
+        "archive": "gui",
+        "builtin": false,
+        "removable": true,
+        "defaultEnabled": false
+      },
+      {
+        "id": "wop-custom-air-ai-respawn",
+        "name": "自定义与核战空战 AI 重生",
+        "version": "1.0.3-26309",
+        "description": "自定义与核战空战 AI 重生",
+        "archive": "gui",
+        "path": "wop-custom-air-ai-respawn-1.0.3-26309.woppatch",
+        "sha256": "dad367c3b48bcad6e9f41f10a4fdf2fd213fdd5f11c211365a26fc9579242b37",
+        "builtin": false,
+        "removable": true,
+        "defaultEnabled": false
+      },
+      {
+        "id": "wop-nuclear-player-airfields-gui",
+        "version": "1.0.0-26309",
+        "name": "核战玩家编号机场选择 gui",
+        "description": "核战玩家编号机场选择 gui",
+        "path": "wop-nuclear-player-airfields-gui-1.0.0-26309.woppatch",
+        "archive": "gui",
+        "sha256": "d7963acebfeb97b0686b50fb4976c64fd4cbdd289a4cc5e1f613137e73ac66a2",
+        "builtin": false,
+        "removable": true,
+        "defaultEnabled": false
+      },
+      {
+        "id": "wop-nuclear-mission-rank-bootstrap",
+        "name": "核战任务入口 rank 模板重新加载",
+        "description": "Set mission.mis_file and save the finalized mission so native loader reads ecs_templates_rank_tables.",
+        "version": "1.0.0-26309",
+        "path": "wop-nuclear-mission-rank-bootstrap-1.0.0-26309.woppatch",
+        "sha256": "423deb41d03b3da39713e38e94d6c2383ce2830976529de12a62e70e86af494e",
+        "archive": "gui",
+        "builtin": false,
+        "removable": true,
+        "defaultEnabled": false
+      },
+      {
+        "id": "wop-nuclear-rank-template-resolver",
+        "name": "核战 rank 模板兼容解析",
+        "description": "Resolve ranked nuclear ECS wrapper names to base templates in WOP before native mission launch.",
+        "version": "1.0.0-26309",
+        "path": "wop-nuclear-rank-template-resolver-1.0.0-26309.woppatch",
+        "sha256": "b0fcf6bb3df10ea14aae8a1acaa363a08bd3ab99b4b2ad00c98795badf193507",
+        "archive": "gui",
+        "builtin": false,
+        "removable": true,
+        "defaultEnabled": false
+      },
+      {
+        "id": "wop-nuclear-rank-template-resolver-fix",
+        "name": "核战 rank 模板解析绑定修正",
+        "description": "Fix Quirrel immutable let bindings in the nuclear rank-template resolver.",
+        "version": "1.0.0-26309",
+        "path": "wop-nuclear-rank-template-resolver-fix-1.0.0-26309.woppatch",
+        "sha256": "33bd9a51511b3f1b4a06d7916216f9acf54fad3ec16deda8e22771b481baf77b",
+        "archive": "gui",
+        "builtin": false,
+        "removable": true,
+        "defaultEnabled": false
+      },
+      {
+        "id": "wop-nuclear-rank-tdm-variants-gui",
+        "name": "核战 rank TDM 变体选择",
+        "description": "Select a rank-resolved nuclear TDM variant for the current econ rank.",
+        "version": "1.0.0-26309",
+        "path": "wop-nuclear-rank-tdm-variants-gui-1.0.0-26309.woppatch",
+        "sha256": "8cb637df4f9fc5ce1d9a320584a85d40aa0769b10445e01a9ccb112c057198b0",
+        "archive": "gui",
+        "builtin": false,
+        "removable": true,
+        "defaultEnabled": false
+      },
+      {
+        "id": "wop-basehit-v2-paired-gui",
+        "name": "BaseHit v2 - requires matching runtime",
+        "description": "Paired runtime required. Do not use alone.",
+        "version": "2.0.0-26309",
+        "path": "basehit-v2-paired-gui.woppatch",
+        "sha256": "df35a13bcd8e628dc32064ada3f294f7688a2005620bfc976eae55576acb9e75",
+        "archive": "gui",
+        "builtin": false,
+        "removable": true,
+        "defaultEnabled": false
+      },
+      {
+        "id": "wop-fleet-ai-air-gui",
+        "name": "Fleet AI airborne sorties",
+        "description": "Separate naval AI flight spawns and attack roles; requires 5.0.9 backend.",
+        "version": "1.0.0-26309",
+        "path": "wop-fleet-ai-air-gui-1.0.0-26309.woppatch",
+        "sha256": "34d5ea81be1a580cbaabd28e9388f708afc95fbe3af633fe7e412b028e504587",
+        "archive": "gui",
+        "builtin": false,
+        "removable": true,
+        "defaultEnabled": false
+      },
+      {
+        "id": "wop-fleet-ai-start-gui",
+        "name": "Fleet AI first-life aircraft",
+        "description": "Fleet aircraft starts and air-only rosters; requires controller 5.0.10.",
+        "version": "1.0.0-26309",
+        "path": "wop-fleet-ai-start-gui-1.0.0-26309.woppatch",
+        "sha256": "c4af5a06975b91df132704efbe4c36618c8debbe432553a952761af2ad0159df",
+        "archive": "gui",
+        "builtin": false,
+        "removable": true,
+        "defaultEnabled": false
+      },
+      {
+        "id": "wop-fleet-player-gui",
+        "name": "Fleet player aircraft",
+        "description": "Fleet player aircraft entry and airborne spawn; requires 5.0.11.",
+        "version": "1.0.0-26309",
+        "path": "wop-fleet-player-gui-1.0.0-26309.woppatch",
+        "sha256": "029c8052139815dc5681a1d6dae8e28a9b8bb7dfd010947c6ccd8319bc235109",
+        "archive": "gui",
+        "builtin": false,
+        "removable": true,
+        "defaultEnabled": false
+      }
+    ],
+    "builtinDisabled": [
+      "wop-patch-info"
+    ]
+  },
+  "mis": {
+    "baselineSHA256": "db3f3ab7c432f7ed7371cd90b06bdbcabebc6c75e9c1f7449b4f0169366cc050",
+    "lastOutputSHA256": "ef831dc23c2f0f3f5440307ca1ee57526d8d12870dd00862cb2315e25ae719c4",
+    "enabled": [
+      {
+        "id": "wop-nuclear-rank-tdm-variants-mis",
+        "name": "核战 rank TDM 变体（mis）",
+        "description": "Add eight rank-resolved TDM variants per nuclear map to mis.",
+        "version": "1.0.0-26309",
+        "path": "wop-nuclear-rank-tdm-variants-mis-1.0.0-26309.woppatch",
+        "sha256": "6329b598505f6637b3ea16832d195645ec667e1e4831a8a747b174c40c3ff621",
+        "archive": "mis",
+        "builtin": false,
+        "removable": true,
+        "defaultEnabled": false
+      }
+    ]
+  }
+}

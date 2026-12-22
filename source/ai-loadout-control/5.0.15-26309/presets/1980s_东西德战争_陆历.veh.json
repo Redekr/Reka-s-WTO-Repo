@@ -1,0 +1,49 @@
+{
+  "kind": "vehPreset",
+  "schemaVersion": 2,
+  "mode": "realistic",
+  "group": "army",
+  "sides": {
+    "ally": {
+      "enabled": true,
+      "units": {
+        "germ_leopard_2a4": 160.0,
+        "germ_leopard_2a4_pzbtl_123": 40.0,
+        "germ_leopard_1a5": 100.0,
+        "germ_leopard_a1a1_120": 50.0,
+        "germ_kpz_70": 50.0,
+        "germ_mkpz_super_m48": 40.0,
+        "germ_flakpz_1a2_Gepard": 60.0,
+        "germ_wiesel_1_tow": 50.0,
+        "germ_flarakpz_1": 40.0,
+        "us_m1_abrams": 110.0,
+        "us_m60a3_tts": 70.0,
+        "us_m3a3_bradley": 60.0,
+        "us_m1128_mgs": 60.0,
+        "us_m163_vulcan": 50.0,
+        "us_m60a3_slep": 60.0
+      },
+      "allowExperimental": false
+    },
+    "enemy": {
+      "enabled": true,
+      "units": {
+        "germ_kpz_t72m1": 180.0,
+        "germ_bmp_1_ddr": 60.0,
+        "germ_9a33bm3": 50.0,
+        "germ_9a35_m": 40.0,
+        "ussr_t_72b": 120.0,
+        "ussr_t_72b_1989": 70.0,
+        "ussr_t_64_b_1984": 70.0,
+        "ussr_t_80b": 90.0,
+        "ussr_t_72a": 50.0,
+        "ussr_t_62m1": 40.0,
+        "ussr_bmp_2": 80.0,
+        "ussr_bmp_2m": 50.0,
+        "ussr_zsu_23_4": 40.0,
+        "ussr_zprk_2s6": 60.0
+      },
+      "allowExperimental": false
+    }
+  }
+}
