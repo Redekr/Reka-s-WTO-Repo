@@ -1,0 +1,4850 @@
+{
+"source": "client/aces.vromfs.bin",
+"units": {
+"a_109_eoa2": [
+"a_109_eoa2_default",
+"a_109_eoa2_4xTOW",
+"a_109_eoa2_fn_m3p",
+"a_109_eoa2_gun_fn_m3p_hvar"
+],
+"a_129_a": [
+"a_129_a_default",
+"a_129a_rocket",
+"a_129a_gun_fn_m3p",
+"a_129a_gun_fn_m3p_hvar",
+"a_129a_gun_fn_m3p_rocket",
+"a_129a_gun_fn_m3p_hvar_rocket",
+"a_129a_rocket_8xTOW",
+"a_129a_8_hellfire",
+"a_129a_gun_fn_m3p_8xTOW",
+"a_129a_gun_fn_m3p_8_hellfire",
+"a_129a_gun_fn_m3p_hvar_8xTOW",
+"a_129a_gun_fn_m3p_hvar_8_hellfire",
+"a_129a_gun_fn_m3p_hvar_rocket_TOW",
+"a_129a_gun_fn_m3p_hvar_rocket_hellfire",
+"a_129a_rocket_TOW",
+"a_129a_rocket_hellfire"
+],
+"a_129_cbt": [
+"a_129_cbt_default",
+"a_129_cbt_rocket_ffar",
+"a_129_cbt_hydra_70_m229",
+"a_129_cbt_gun_fn_m3p",
+"a_129_cbt_gun_fn_m3p_hvar",
+"a_129_cbt_rocket_4xTOW2",
+"a_129_cbt_rocket_8xTOW2",
+"a_129_cbt_4_hellfire",
+"a_129_cbt_8_hellfire",
+"a_129_cbt_stinger",
+"a_129_cbt_mistral"
+],
+"a_129_d": [
+"a_129_d_default",
+"a_129_d_rocket_ffar",
+"a_129_d_hydra_70_m229",
+"a_129_d_gun_fn_m3p",
+"a_129_d_gun_fn_m3p_hvar",
+"a_129_d_4_hellfire_default",
+"a_129_d_8_hellfire",
+"a_129_d_4_spike",
+"a_129_d_8_spike",
+"a_129_d_4_spike_wo_mitl",
+"a_129_d_8_spike_wo_mitl",
+"a_129_d_stinger",
+"a_129_d_mistral"
+],
+"ab_205a_1": [
+"ab_205a_1_default",
+"ab_205a_1_xm158",
+"ab_205a_1_xm158_xm21",
+"ab_205a_1_xm159"
+],
+"ah_1f": [
+"ah_1f_default",
+"ah_1f_rocket",
+"ah_1f_rocket_ffar",
+"ah_1f_rocket_4xTOW",
+"ah_1f_rocket_8xTOW",
+"ah_1f_rocket_8xTOW2"
+],
+"ah_1f_event": [
+"ah_1f_event_default",
+"ah_1f_event_8xTOW2",
+"ah_1f_event_rocket_4xTOW2",
+"ah_1f_event_rocket_8xTOW2"
+],
+"ah_1f_iaf": [
+"ah_1f_iaf_default",
+"ah_1f_iaf_rocket_ffar",
+"ah_1f_iaf_rocket",
+"ah_1f_iaf_rocket_4xTOW",
+"ah_1f_iaf_rocket_8xTOW",
+"ah_1f_iaf_rocket_8xTOW2"
+],
+"ah_1g": [
+"ah_1g_default",
+"ah_1g_rocket",
+"ah_1g_rocket_ffar",
+"ah_1g_xm18",
+"ah_1g_xm35"
+],
+"ah_1g_iaf": [
+"ah_1g_iaf_default",
+"ah_1g_iaf_rocket_ffar",
+"ah_1g_iaf_rocket",
+"ah_1g_iaf_xm18",
+"ah_1g_iaf_xm35"
+],
+"ah_1q_iaf": [
+"ah_1q_iaf_default",
+"ah_1q_iaf_rocket_ffar",
+"ah_1q_iaf_rocket",
+"ah_1q_iaf_xm18",
+"ah_1q_iaf_rocket_4xTOW",
+"ah_1q_iaf_rocket_8xTOW"
+],
+"ah_1s": [
+"ah_1s_default",
+"ah_1s_rocket",
+"ah_1s_rocket_ffar",
+"ah_1s_rocket_4xTOW",
+"ah_1s_rocket_8xTOW",
+"ah_1s_xm18"
+],
+"ah_1s_early": [
+"ah_1s_default",
+"ah_1s_rocket",
+"ah_1s_rocket_ffar",
+"ah_1s_early_rocket_4xTOW",
+"ah_1s_early_rocket_8xTOW",
+"ah_1s_xm18"
+],
+"ah_1s_late": [
+"ah_1s_default",
+"ah_1s_rocket",
+"ah_1s_rocket_ffar",
+"ah_1s_late_rocket_4xTOW",
+"ah_1s_late_rocket_8xTOW",
+"ah_1s_late_rocket_4xTOW2",
+"ah_1s_late_rocket_8xTOW2",
+"ah_1s_xm18"
+],
+"ah_1w": [
+"ah_1w_default",
+"ah_1w_aim_9",
+"ah_1w_agm_122",
+"ah_1w_rocket",
+"ah_1w_rocket_zuni",
+"ah_1w_apkws_m151",
+"ah_1w_apkws_m282",
+"ah_1w_rocket_4xTOW",
+"ah_1w_rocket_8xTOW",
+"ah_1w_rocket_4x_hellfire",
+"ah_1w_rocket_8x_hellfire",
+"ah_1w_gpu_2a"
+],
+"ah_1w_china": [
+"ah_1w_default",
+"ah_1w_aim_9",
+"ah_1w_agm_122",
+"ah_1w_rocket",
+"ah_1w_rocket_zuni",
+"ah_1w_apkws_m151",
+"ah_1w_apkws_m282",
+"ah_1w_rocket_4xTOW",
+"ah_1w_rocket_8xTOW",
+"ah_1w_rocket_4x_hellfire",
+"ah_1w_rocket_8x_hellfire",
+"ah_1w_gpu_2a"
+],
+"ah_1z": [
+"ah_1g_default",
+"ah_1z_aim_9l",
+"ah_1z_aim_9m",
+"ah_1z_hydra_70_m247",
+"ah_1z_apkws_m151",
+"ah_1z_apkws_m282",
+"ah_1z_4_hellfire",
+"ah_1z_8_hellfire",
+"ah_1z_16_hellfire",
+"ah_1z_xm18"
+],
+"ah_2_rooivalk": [
+"ah_2_rooivalk_default",
+"ah_2_rooivalk_mistral",
+"ah_2_rooivalk_rocket_mistral",
+"ah_2_rooivalk_mk81_mistral",
+"ah_2_rooivalk_mokopa",
+"ah_2_rooivalk_mokopa_mistral",
+"ah_2_rooivalk_rocket_mokopa_mistral"
+],
+"ah_56a": [
+"ah_56a_default",
+"ah_56a_rocket_ffar",
+"ah_56a_tow"
+],
+"ah_60_iaf": [
+"ah_60_iaf_default",
+"ah_60_iaf_stinger",
+"ah_60_iaf_hydra_70_m247",
+"ah_60_iaf_gatr",
+"ah_60_iaf_4_hellfire",
+"ah_60_iaf_rocket_4_hellfire",
+"ah_60_iaf_8_hellfire",
+"ah_60_iaf_16_hellfire",
+"ah_60_iaf_8_spike",
+"ah_60_iaf_16_spike",
+"ah_60_iaf_8_spike_wo_mitl",
+"ah_60_iaf_16_spike_wo_mitl"
+],
+"ah_64a": [
+"ah_64a_default",
+"ah_64a_aim_9",
+"ah_64a_stinger",
+"ah_64a_hydra_70_m247",
+"ah_64a_apkws_m151",
+"ah_64a_apkws_m282",
+"ah_64d_rocket_4_hellfire",
+"ah_64d_8_hellfire",
+"ah_64a_16_hellfire"
+],
+"ah_64a_greece_usa": [
+"ah_64a_greece_usa_default",
+"ah_64a_greece_usa_aim_9",
+"ah_64a_greece_usa_stinger",
+"ah_64a_greece_usa_hydra_70_m247",
+"ah_64a_greece_usa_apkws_m151",
+"ah_64a_greece_usa_apkws_m282",
+"ah_64a_greece_usa_8_hellfire_stinger",
+"ah_64a_greece_usa_16_hellfire_stinger"
+],
+"ah_64a_iaf": [
+"ah_64a_iaf_default",
+"ah_64a_iaf_hydra_70_m247",
+"ah_64a_iaf_rocket_4_hellfire",
+"ah_64a_iaf_rocket_8_hellfire",
+"ah_64a_iaf_16_hellfire",
+"ah_64a_iaf_stinger"
+],
+"ah_64a_killstreak": [
+"ah_64a_killstreak_default",
+"ah_64a_killstreak_8_hellfire",
+"ah_64a_killstreak_hydra_70_m247"
+],
+"ah_64a_peten": [
+"ah_64a_peten_default",
+"ah_64a_stinger",
+"ah_64a_peten_hydra_70_m247",
+"ah_64a_peten_8_hellfire_stinger",
+"ah_64a_peten_16_hellfire_stinger"
+],
+"ah_64a_peten_iaf": [
+"ah_64a_default",
+"ah_64a_stinger",
+"ah_64a_hydra_70_m247",
+"ah_64a_peten_8_hellfire_stinger",
+"ah_64a_peten_16_hellfire_stinger"
+],
+"ah_64d": [
+"ah_64d_default",
+"ah_64d_stinger",
+"ah_64d_hydra_70_m247",
+"ah_64d_apkws_m151",
+"ah_64d_apkws_m282",
+"ah_64d_rocket_4_hellfire",
+"ah_64d_8_hellfire",
+"ah_64d_16_hellfire",
+"ah_64d_ltc_amase"
+],
+"ah_64d_i_saraph": [
+"ah_64d_i_saraph_default",
+"ah_64d_i_saraph_hydra_70_m247",
+"ah_64d_i_saraph_rocket_4_hellfire",
+"ah_64d_i_saraph_8_hellfire",
+"ah_64d_i_saraph_16_hellfire",
+"ah_64d_i_saraph_spike_nlos",
+"ah_64d_i_saraph_spike_nlos_wo_mitl",
+"ah_64d_i_saraph_aim92"
+],
+"ah_64d_japan": [
+"ah_64d_japan_default",
+"ah_64d_stinger",
+"ah_64d_japan_hydra_70_m247",
+"ah_64d_japan_rocket_4_hellfire",
+"ah_64d_japan_8_hellfire",
+"ah_64d_japan_16_hellfire"
+],
+"ah_64d_lightweight_japan": [
+"ah_64d_japan_default",
+"ah_64d_stinger",
+"ah_64d_japan_hydra_70_m247",
+"ah_64d_japan_rocket_4_hellfire",
+"ah_64d_japan_8_hellfire",
+"ah_64d_japan_16_hellfire"
+],
+"ah_64d_netherlands": [
+"ah_64d_default",
+"ah_64d_netherlands_8_hellfire_hydra_70_atas",
+"ah_64d_netherlands_8_hellfire_hydra_70_amase",
+"ah_64d_netherlands_16_hellfie_atas",
+"ah_64d_netherlands_16_hellfire_amase",
+"ah_64d_netherlands_16_hellfire",
+"ah_64d_netherlands_apkws_m151",
+"ah_64d_netherlands_apkws_m282",
+"ah_64d_netherlands_hydra_70",
+"ah_64d_netherlands_amase",
+"ah_64d_netherlands_atas"
+],
+"ah_64e": [
+"ah_64e_default",
+"ah_64e_stinger",
+"ah_64e_hydra_70_m247",
+"ah_64e_apkws_m151",
+"ah_64e_apkws_m282",
+"ah_64e_16_hellfire",
+"ah_64e_agm_179",
+"ah_64e_agm_179_ir",
+"ah_64e_spike_nlos",
+"ah_64e_spike_nlos_wo_mitl"
+],
+"ah_64e_britain": [
+"ah_64e_default",
+"ah_64e_stinger",
+"ah_64e_hydra_70_m247",
+"ah_64e_apkws_m151",
+"ah_64e_apkws_m282",
+"ah_64e_16_hellfire",
+"ah_64e_agm_179",
+"ah_64e_agm_179_ir",
+"ah_64e_spike_nlos",
+"ah_64e_spike_nlos_wo_mitl"
+],
+"ah_64e_china": [
+"ah_64e_china_default",
+"ah_64e_china_stinger",
+"ah_64e_china_hydra_70_m247",
+"ah_64e_china_apkws_m151",
+"ah_64e_china_apkws_m282",
+"ah_64e_china_16_hellfire",
+"ah_64e_china_agm_179",
+"ah_64e_china_agm_179_ir",
+"ah_64e_china_circm",
+"ah_64e_china_spike_nlos",
+"ah_64e_china_spike_nlos_wo_mitl"
+],
+"ah_64e_indonesia": [
+"ah_64e_default",
+"ah_64e_stinger",
+"ah_64e_hydra_70_m247",
+"ah_64e_apkws_m151",
+"ah_64e_apkws_m282",
+"ah_64e_16_hellfire",
+"ah_64e_agm_179",
+"ah_64e_agm_179_ir",
+"ah_64e_spike_nlos",
+"ah_64e_spike_nlos_wo_mitl"
+],
+"ah_64e_netherlands": [
+"ah_64e_default",
+"ah_64e_stinger",
+"ah_64e_hydra_70_m247",
+"ah_64e_apkws_m151",
+"ah_64e_apkws_m282",
+"ah_64e_16_hellfire",
+"ah_64e_agm_179",
+"ah_64e_agm_179_ir",
+"ah_64e_spike_nlos",
+"ah_64e_spike_nlos_wo_mitl"
+],
+"ah_6m": [
+"ah_6m_default",
+"ah_6m_2_m134",
+"ah_6m_2_lau_131a",
+"ah_6m_2_apkws_m151",
+"ah_6m_2_apkws_m282",
+"ah_6m_2_hellfire_default",
+"ah_6m_4_hellfire",
+"ah_6m_2_gau_19"
+],
+"ah_mk1": [
+"ah_mk1_default",
+"ah_mk1_starstreak",
+"ah_mk1_hydra_70_m247",
+"ah_mk1_rocket_4_hellfire",
+"ah_mk1_8_hellfire",
+"ah_mk1_16_hellfire",
+"ah_64d_ltc_amase"
+],
+"ahs": [
+"ahs_default",
+"ahs_aim_9",
+"ahs_stinger",
+"ahs_hydra_70_m247",
+"ahs_8_hellfire",
+"ahs_16_hellfire",
+"ahs_4_hellfire_default"
+],
+"aw_159": [
+"aw_159_default",
+"aw_159_martel",
+"aw_159_spike",
+"aw_159_spike_wo_mitl"
+],
+"aw_249_pre_serie": [
+"aw_249_default",
+"aw_249_rocket_ffar",
+"aw_249_8_spike",
+"aw_249_8_spike_wo_mitl",
+"aw_249_stinger"
+],
+"bo_105cb2": [
+"bo_105cb2_default",
+"bo_105_tow_x8",
+"bo_105_gunpods",
+"bo_105_gr_pods",
+"bo_105_ltc",
+"bo_105cb2_gun_pod_ltc"
+],
+"bo_105pah1": [
+"bo_105pah1_default",
+"bo_105pah1_gun_pod_rmp",
+"bo_105pah1_gun_pod_hmp400",
+"bo_105pah1_ltc"
+],
+"bo_105pah1_a1": [
+"bo_105pah1_a1_default",
+"bo_105pah1_gun_pod_rmp",
+"bo_105pah1_gun_pod_hmp400",
+"bo_105pah1_ltc"
+],
+"cn_al_khalid_1": [
+"tank_weapon_preset_default"
+],
+"cn_antelope_tc_1l_ads": [
+"tank_weapon_preset_default"
+],
+"cn_bt_5": [
+"tank_weapon_preset_default"
+],
+"cn_cm11": [
+"tank_weapon_preset_default"
+],
+"cn_cm_25": [
+"tank_weapon_preset_default"
+],
+"cn_cm_34": [
+"tank_weapon_preset_default"
+],
+"cn_fk_2000": [
+"tank_weapon_preset_default"
+],
+"cn_gmc_cckw_353_m45_quad": [
+"tank_weapon_preset_default"
+],
+"cn_hj_9": [
+"tank_weapon_preset_default"
+],
+"cn_hq_11": [
+"tank_weapon_preset_default"
+],
+"cn_hq_17": [
+"tank_weapon_preset_default"
+],
+"cn_is_2_1943": [
+"tank_weapon_preset_default"
+],
+"cn_is_2_1943_no402": [
+"tank_weapon_preset_default"
+],
+"cn_is_2_1944": [
+"tank_weapon_preset_default"
+],
+"cn_isu_122": [
+"tank_weapon_preset_default"
+],
+"cn_isu_152": [
+"ussr_isu_152_default"
+],
+"cn_lvt_4_zis_2": [
+"tank_weapon_preset_default"
+],
+"cn_m10": [
+"tank_weapon_preset_default"
+],
+"cn_m113a1_tow": [
+"tank_weapon_preset_default"
+],
+"cn_m18_hellcat": [
+"us_m18_hellcat_default"
+],
+"cn_m1a2t": [
+"tank_weapon_preset_default"
+],
+"cn_m24_chaffee": [
+"us_m24_chaffee_default"
+],
+"cn_m36": [
+"tank_weapon_preset_default"
+],
+"cn_m3a3_stuart": [
+"tank_weapon_preset_default"
+],
+"cn_m3a3_stuart_1st_ptg": [
+"tank_weapon_preset_default"
+],
+"cn_m41_a3_walker_bulldog": [
+"us_m41_walker_bulldog_default"
+],
+"cn_m42_duster": [
+"us_m42_duster_default"
+],
+"cn_m48a1_patton_III": [
+"tank_weapon_preset_default"
+],
+"cn_m4a1_76w_sherman": [
+"tank_weapon_preset_default"
+],
+"cn_m4a4_sherman": [
+"tank_weapon_preset_default"
+],
+"cn_m4a4_sherman_1st_ptg": [
+"tank_weapon_preset_default"
+],
+"cn_m55": [
+"tank_weapon_preset_default"
+],
+"cn_m5a1_stuart": [
+"us_m5a1_stuart_default"
+],
+"cn_m60a3_tts": [
+"tank_weapon_preset_default"
+],
+"cn_m8_greyhound": [
+"tank_weapon_preset_default"
+],
+"cn_m8_scott": [
+"us_m8_scott_default"
+],
+"cn_m_41d": [
+"tank_weapon_preset_default"
+],
+"cn_mbt2000": [
+"tank_weapon_preset_default"
+],
+"cn_mbt2000_sm": [
+"tank_weapon_preset_default"
+],
+"cn_object_122tm": [
+"tank_weapon_preset_default"
+],
+"cn_object_211": [
+"tank_weapon_preset_default"
+],
+"cn_oplot_t": [
+"tank_weapon_preset_default"
+],
+"cn_pgz_04a": [
+"tank_weapon_preset_default"
+],
+"cn_pgz_09": [
+"cn_pgz_09_default"
+],
+"cn_pgz_625_fb10": [
+"tank_weapon_preset_default"
+],
+"cn_pgz_88": [
+"tank_weapon_preset_default"
+],
+"cn_plz_05": [
+"tank_weapon_preset_default"
+],
+"cn_plz_45": [
+"tank_weapon_preset_default"
+],
+"cn_plz_83": [
+"tank_weapon_preset_default"
+],
+"cn_plz_83_130": [
+"tank_weapon_preset_default"
+],
+"cn_pt_76": [
+"tank_weapon_preset_default"
+],
+"cn_ptl_02": [
+"tank_weapon_preset_default"
+],
+"cn_ptz_89": [
+"tank_weapon_preset_default"
+],
+"cn_qn506": [
+"tank_weapon_preset_default"
+],
+"cn_sdkfz_222_early": [
+"tank_weapon_preset_default"
+],
+"cn_su_100_1945": [
+"tank_weapon_preset_default"
+],
+"cn_su_76m_1943": [
+"tank_weapon_preset_default"
+],
+"cn_t_26_1940": [
+"ussr_t_26_1940_default"
+],
+"cn_t_26_no531": [
+"ussr_t_26_1940_default"
+],
+"cn_t_34_1942": [
+"ussr_t_34_1942_default"
+],
+"cn_t_34_85_d_5t": [
+"ussr_t_34_85_zis_53_default"
+],
+"cn_t_34_85_zis_53_no215": [
+"ussr_t_34_85_zis_53_default"
+],
+"cn_t_62": [
+"t_62_default"
+],
+"cn_t_80ud_478be": [
+"tank_weapon_preset_default"
+],
+"cn_tor_m1": [
+"tank_weapon_preset_default"
+],
+"cn_type_58": [
+"tank_weapon_preset_default"
+],
+"cn_type_59": [
+"tank_weapon_preset_default"
+],
+"cn_type_59d": [
+"tank_weapon_preset_default"
+],
+"cn_type_62": [
+"tank_weapon_preset_default"
+],
+"cn_type_63_I": [
+"tank_weapon_preset_default"
+],
+"cn_type_64": [
+"tank_weapon_preset_default"
+],
+"cn_type_65_aa": [
+"tank_weapon_preset_default"
+],
+"cn_type_69": [
+"tank_weapon_preset_default"
+],
+"cn_type_69_2a": [
+"tank_weapon_preset_default"
+],
+"cn_type_69_2g": [
+"tank_weapon_preset_default"
+],
+"cn_type_86": [
+"tank_weapon_preset_default"
+],
+"cn_type_95_ha_go": [
+"tank_weapon_preset_default"
+],
+"cn_type_97_chi_ha": [
+"tank_weapon_preset_default"
+],
+"cn_type_97_kai": [
+"jp_type_97_kai_default"
+],
+"cn_vt_4": [
+"tank_weapon_preset_default"
+],
+"cn_vt_4b": [
+"tank_weapon_preset_default"
+],
+"cn_vt_5": [
+"tank_weapon_preset_default"
+],
+"cn_wma_301": [
+"tank_weapon_preset_default"
+],
+"cn_wz_1001": [
+"tank_weapon_preset_default"
+],
+"cn_wz_141": [
+"tank_weapon_preset_default"
+],
+"cn_wz_305": [
+"tank_weapon_preset_default"
+],
+"cn_zbd_04": [
+"tank_weapon_preset_default"
+],
+"cn_zbd_04a": [
+"tank_weapon_preset_default"
+],
+"cn_zsd63_pg87": [
+"cn_zsd63_pg87_default"
+],
+"cn_zsl_92": [
+"tank_weapon_preset_default"
+],
+"cn_ztl_11": [
+"tank_weapon_preset_default"
+],
+"cn_zts_63_1980": [
+"tank_weapon_preset_default"
+],
+"cn_ztz_59a": [
+"tank_weapon_preset_default"
+],
+"cn_ztz_88a": [
+"tank_weapon_preset_default"
+],
+"cn_ztz_88b": [
+"tank_weapon_preset_default"
+],
+"cn_ztz_96": [
+"tank_weapon_preset_default"
+],
+"cn_ztz_96a": [
+"tank_weapon_preset_default"
+],
+"cn_ztz_96a_prot": [
+"tank_weapon_preset_default"
+],
+"cn_ztz_96a_race": [
+"tank_weapon_preset_default"
+],
+"cn_ztz_96b": [
+"tank_weapon_preset_default"
+],
+"cn_ztz_99": [
+"tank_weapon_preset_default"
+],
+"cn_ztz_99_w": [
+"tank_weapon_preset_default"
+],
+"cn_ztz_99a": [
+"tank_weapon_preset_default"
+],
+"fr_amc_34": [
+"tank_weapon_preset_default"
+],
+"fr_amc_35": [
+"fr_amc_35_default"
+],
+"fr_amd_35": [
+"tank_weapon_preset_default"
+],
+"fr_amd_35_kwk39": [
+"tank_weapon_preset_default"
+],
+"fr_amd_35_sa35": [
+"tank_weapon_preset_default"
+],
+"fr_aml_90": [
+"tank_weapon_preset_default"
+],
+"fr_amr_35_zt3": [
+"tank_weapon_preset_default"
+],
+"fr_amx_10m_acra": [
+"tank_weapon_preset_default"
+],
+"fr_amx_10p": [
+"tank_weapon_preset_default"
+],
+"fr_amx_10rc": [
+"tank_weapon_preset_default"
+],
+"fr_amx_13_75": [
+"fr_amx_13_75_default"
+],
+"fr_amx_13_75_ss11": [
+"tank_weapon_preset_default"
+],
+"fr_amx_13_90": [
+"fr_amx_13_90_default"
+],
+"fr_amx_13_chaffee": [
+"tank_weapon_preset_default"
+],
+"fr_amx_13_dca_40": [
+"fr_amx_13_dca_40_default"
+],
+"fr_amx_13_fl_11": [
+"fr_amx_13_fl_11_default"
+],
+"fr_amx_13_hot": [
+"tank_weapon_preset_default"
+],
+"fr_amx_30": [
+"tank_weapon_preset_default"
+],
+"fr_amx_30_1972": [
+"fr_amx_30_1972_default"
+],
+"fr_amx_30_ACRA": [
+"tank_weapon_preset_default"
+],
+"fr_amx_30_auf_1": [
+"tank_weapon_preset_default"
+],
+"fr_amx_30_b2": [
+"tank_weapon_preset_default"
+],
+"fr_amx_30_b2_brenus": [
+"tank_weapon_preset_default"
+],
+"fr_amx_30_dca": [
+"fr_amx_30_dca_default"
+],
+"fr_amx_30_roland": [
+"tank_weapon_preset_default"
+],
+"fr_amx_30_super": [
+"tank_weapon_preset_default"
+],
+"fr_amx_32": [
+"tank_weapon_preset_default"
+],
+"fr_amx_32_105": [
+"tank_weapon_preset_default"
+],
+"fr_amx_40": [
+"tank_weapon_preset_default"
+],
+"fr_amx_50": [
+"fr_amx_50_default"
+],
+"fr_amx_50_1950": [
+"tank_weapon_preset_default"
+],
+"fr_amx_50_foch": [
+"tank_weapon_preset_default"
+],
+"fr_amx_50_surbaisse": [
+"fr_amx_50_surbaisse_default"
+],
+"fr_amx_50_surblinde": [
+"tank_weapon_preset_default"
+],
+"fr_amx_elc_901": [
+"tank_weapon_preset_default"
+],
+"fr_amx_elc_bis": [
+"tank_weapon_preset_default"
+],
+"fr_amx_m4": [
+"fr_amx_m4_default"
+],
+"fr_amx_vtt_dca": [
+"tank_weapon_preset_default"
+],
+"fr_arl_44": [
+"fr_arl_44_default"
+],
+"fr_arl_44_acl1": [
+"fr_arl_44_acl1_default"
+],
+"fr_arl_44_mod": [
+"tank_weapon_preset_default"
+],
+"fr_b1_bis": [
+"tank_weapon_preset_default"
+],
+"fr_b1_ter": [
+"tank_weapon_preset_default"
+],
+"fr_bat_chat_25t": [
+"tank_weapon_preset_default"
+],
+"fr_cckw_353_bofors": [
+"tank_weapon_preset_default"
+],
+"fr_char_2c": [
+"tank_weapon_preset_default"
+],
+"fr_char_2c_bis": [
+"tank_weapon_preset_default"
+],
+"fr_citroen_kegresse_p4t": [
+"tank_weapon_preset_default"
+],
+"fr_crotale_ng": [
+"tank_weapon_preset_default"
+],
+"fr_crusader_mk_2": [
+"uk_crusader_mk_2_default"
+],
+"fr_cv_9035_nl": [
+"tank_weapon_preset_default"
+],
+"fr_embt": [
+"tank_weapon_preset_default"
+],
+"fr_fcm_36": [
+"tank_weapon_preset_default"
+],
+"fr_hotchkiss_h35": [
+"tank_weapon_preset_default"
+],
+"fr_hotchkiss_h39": [
+"fr_hotchkiss_h39_default"
+],
+"fr_hotchkiss_h39_cambronne": [
+"fr_hotchkiss_h39_default"
+],
+"fr_jaguar_ebrc": [
+"tank_weapon_preset_default"
+],
+"fr_leclerc_azur": [
+"tank_weapon_preset_default"
+],
+"fr_leclerc_s1": [
+"fr_leclerc_s1_default"
+],
+"fr_leclerc_s2": [
+"tank_weapon_preset_default"
+],
+"fr_leclerc_sxxi": [
+"tank_weapon_preset_default"
+],
+"fr_leopard_1a5be": [
+"tank_weapon_preset_default"
+],
+"fr_leopard_2a4nl": [
+"tank_weapon_preset_default"
+],
+"fr_leopard_2a4nl_les": [
+"germ_leopard_2a4_default"
+],
+"fr_leopard_2a5nl": [
+"tank_weapon_preset_default"
+],
+"fr_leopard_2a6nl": [
+"tank_weapon_preset_default"
+],
+"fr_lorraine_100": [
+"tank_weapon_preset_default"
+],
+"fr_lorraine_155": [
+"tank_weapon_preset_default"
+],
+"fr_lorraine_37l": [
+"tank_weapon_preset_default"
+],
+"fr_lorraine_40t": [
+"fr_lorraine_40t_default"
+],
+"fr_lvt_bofors": [
+"tank_weapon_preset_default"
+],
+"fr_m10": [
+"us_m10_default"
+],
+"fr_m26_pershing": [
+"us_m26_pershing_default"
+],
+"fr_m36b2_cefeo": [
+"tank_weapon_preset_default"
+],
+"fr_m3a3_stuart": [
+"tank_weapon_preset_default"
+],
+"fr_m44": [
+"tank_weapon_preset_default"
+],
+"fr_m46_patton": [
+"us_m46_patton_default"
+],
+"fr_m4a1_sherman": [
+"us_m4a1_1942_sherman_default"
+],
+"fr_m4a1_sherman_fl_10": [
+"fr_m4a1_sherman_fl_10_default"
+],
+"fr_m4a3_105_sherman": [
+"tank_weapon_preset_default"
+],
+"fr_m4a3e2_sherman_jumbo": [
+"us_m4a3e2_sherman_jumbo_default"
+],
+"fr_m4a4_cn_75_50": [
+"fr_m4a4_cn_75_50_default"
+],
+"fr_m4a4_sherman": [
+"tank_weapon_preset_default"
+],
+"fr_m55": [
+"tank_weapon_preset_default"
+],
+"fr_marder_clovis": [
+"tank_weapon_preset_default"
+],
+"fr_marder_df_105": [
+"tank_weapon_preset_default"
+],
+"fr_mars_15": [
+"tank_weapon_preset_default"
+],
+"fr_msc": [
+"tank_weapon_preset_default"
+],
+"fr_panhard_ebr_1951": [
+"tank_weapon_preset_default"
+],
+"fr_panhard_ebr_1954": [
+"tank_weapon_preset_default"
+],
+"fr_panhard_ebr_1963": [
+"tank_weapon_preset_default"
+],
+"fr_pzkpfw_V_panther_dauphine": [
+"tank_weapon_preset_default"
+],
+"fr_renault_d2": [
+"fr_renault_d2_default"
+],
+"fr_renault_r39": [
+"tank_weapon_preset_default"
+],
+"fr_saint_chamond": [
+"tank_weapon_preset_default"
+],
+"fr_samp_t_fcs": [
+"tank_weapon_preset_default"
+],
+"fr_sk105_a2": [
+"tank_weapon_preset_default"
+],
+"fr_somua_s35": [
+"fr_somua_s35_default"
+],
+"fr_somua_sau40": [
+"tank_weapon_preset_default"
+],
+"fr_somua_sm": [
+"tank_weapon_preset_default"
+],
+"fr_tpk_641_vpc": [
+"tank_weapon_preset_default"
+],
+"fr_vab_santal": [
+"tank_weapon_preset_default"
+],
+"fr_vbci": [
+"tank_weapon_preset_default"
+],
+"fr_vbci2_mct30": [
+"tank_weapon_preset_default"
+],
+"fr_vcac_mephisto": [
+"tank_weapon_preset_default"
+],
+"fr_vextra_105": [
+"tank_weapon_preset_default"
+],
+"g_lynx": [
+"g_lynx_default",
+"g_lynx_4_stinger",
+"g_lynx_4_hellfire",
+"g_lynx_8_hellfire",
+"g_lynx_4_TOW",
+"g_lynx_8_TOW",
+"g_lynx_cannon",
+"g_lynx_8_hellfire_cannon_stinger"
+],
+"germ_9a33bm3": [
+"tank_weapon_preset_default"
+],
+"germ_9a35_m": [
+"ussr_9a35_m2_default"
+],
+"germ_a7v": [
+"tank_weapon_preset_default"
+],
+"germ_a7v_event": [
+"tank_weapon_preset_default"
+],
+"germ_amd_35_kwk": [
+"tank_weapon_preset_default"
+],
+"germ_amd_35_kwk39": [
+"tank_weapon_preset_default"
+],
+"germ_begleitpanzer_57": [
+"tank_weapon_preset_default"
+],
+"germ_beutepanzer_mk_iv": [
+"tank_weapon_preset_default"
+],
+"germ_beutepanzer_mk_iv_event": [
+"tank_weapon_preset_default"
+],
+"germ_bmp_1_ddr": [
+"ussr_bmp_1_default"
+],
+"germ_boxer_3105": [
+"tank_weapon_preset_default"
+],
+"germ_boxer_swatrinf": [
+"tank_weapon_preset_default"
+],
+"germ_embt": [
+"tank_weapon_preset_default"
+],
+"germ_erprobungstrager_3_achs_turm": [
+"tank_weapon_preset_default"
+],
+"germ_flakpanzer_38t_Gepard": [
+"tank_weapon_preset_default"
+],
+"germ_flakpanzer_IV_Kugelblitz": [
+"tank_weapon_preset_default"
+],
+"germ_flakpanzer_IV_Ostwind": [
+"germ_flakpanzer_IV_Ostwind_default"
+],
+"germ_flakpanzer_IV_Ostwind_2": [
+"germ_flakpanzer_IV_Ostwind_2_default"
+],
+"germ_flakpanzer_IV_Ostwind_2_net": [
+"germ_flakpanzer_IV_Ostwind_2_default"
+],
+"germ_flakpanzer_IV_Wirbelwind": [
+"germ_flakpanzer_IV_Wirbelwind_default"
+],
+"germ_flakpanzer_I_ausf_A": [
+"tank_weapon_preset_default"
+],
+"germ_flakpanzer_V_Coelian": [
+"tank_weapon_preset_default"
+],
+"germ_flakpanzer_zerstorer_45": [
+"tank_weapon_preset_default"
+],
+"germ_flakpz_1a2_Gepard": [
+"tank_weapon_preset_default"
+],
+"germ_flakpz_I_Gepard": [
+"germ_flakpz_I_Gepard_default"
+],
+"germ_flarakpz_1": [
+"tank_weapon_preset_default"
+],
+"germ_flarakrad": [
+"tank_weapon_preset_default"
+],
+"germ_garford_putilov": [
+"tank_weapon_preset_default"
+],
+"germ_garford_putilov_event": [
+"tank_weapon_preset_default"
+],
+"germ_hummel": [
+"tank_weapon_preset_default"
+],
+"germ_infanterie_kampfpanzer_churchill": [
+"uk_a_22b_mk_3_churchill_1942_default"
+],
+"germ_iris_slm_fcs": [
+"tank_weapon_preset_default"
+],
+"germ_jaguar_2": [
+"tank_weapon_preset_default"
+],
+"germ_jgdpz_38t": [
+"tank_weapon_preset_default"
+],
+"germ_jgdpz_IV_L48": [
+"germ_jgdpz_IV_L48_default"
+],
+"germ_kanonenjagdpanzer": [
+"tank_weapon_preset_default"
+],
+"germ_kpz_70": [
+"germ_kpz_70_default"
+],
+"germ_kpz_t72m1": [
+"tank_weapon_preset_default"
+],
+"germ_kv_1B_finland": [
+"tank_weapon_preset_default"
+],
+"germ_kv_1_kwk_40": [
+"germ_kv_1_kwk_40_default"
+],
+"germ_kv_2_754r": [
+"tank_weapon_preset_default"
+],
+"germ_le_kpz_m41": [
+"tank_weapon_preset_default"
+],
+"germ_leopard_1a5": [
+"tank_weapon_preset_default"
+],
+"germ_leopard_2_pt14": [
+"tank_weapon_preset_default"
+],
+"germ_leopard_2a4": [
+"germ_leopard_2a4_default"
+],
+"germ_leopard_2a4_pzbtl_123": [
+"tank_weapon_preset_default"
+],
+"germ_leopard_2a4m_can": [
+"tank_weapon_preset_default"
+],
+"germ_leopard_2a4m_can_sm": [
+"tank_weapon_preset_default"
+],
+"germ_leopard_2a5": [
+"germ_leopard_2a5_default"
+],
+"germ_leopard_2a5_pso": [
+"tank_weapon_preset_default"
+],
+"germ_leopard_2a5_yt_cup_2019": [
+"germ_leopard_2a5_default"
+],
+"germ_leopard_2a6": [
+"germ_leopard_2a6_default"
+],
+"germ_leopard_2a7v": [
+"tank_weapon_preset_default"
+],
+"germ_leopard_2av": [
+"tank_weapon_preset_default"
+],
+"germ_leopard_2k": [
+"tank_weapon_preset_default"
+],
+"germ_leopard_2pl": [
+"tank_weapon_preset_default"
+],
+"germ_leopard_I": [
+"germ_leopard_I_default"
+],
+"germ_leopard_I_a1": [
+"tank_weapon_preset_default"
+],
+"germ_leopard_a1a1_120": [
+"tank_weapon_preset_default"
+],
+"germ_leopard_c2_mexas": [
+"tank_weapon_preset_default"
+],
+"germ_m109g": [
+"tank_weapon_preset_default"
+],
+"germ_m44": [
+"tank_weapon_preset_default"
+],
+"germ_m55": [
+"tank_weapon_preset_default"
+],
+"germ_marder_1a1": [
+"tank_weapon_preset_default"
+],
+"germ_marder_1a3": [
+"tank_weapon_preset_default"
+],
+"germ_marder_clovis": [
+"tank_weapon_preset_default"
+],
+"germ_marder_df_105": [
+"tank_weapon_preset_default"
+],
+"germ_mkpz_m47": [
+"tank_weapon_preset_default"
+],
+"germ_mkpz_m48a2c": [
+"germ_mkpz_m48a2c_default"
+],
+"germ_mkpz_m48a2ga2": [
+"tank_weapon_preset_default"
+],
+"germ_mkpz_super_m48": [
+"tank_weapon_preset_default"
+],
+"germ_nbfz_VI": [
+"tank_weapon_preset_default"
+],
+"germ_panther_II": [
+"germ_panther_II_default"
+],
+"germ_panther_II_tutorial": [
+"tank_weapon_preset_default"
+],
+"germ_panzerbefelhswagen_IV_ausf_J": [
+"germ_pzkpfw_IV_ausf_J_default"
+],
+"germ_panzerbefelhswagen_VI_P": [
+"tank_weapon_preset_default"
+],
+"germ_panzerbefelhswagen_jagdpanther": [
+"tank_weapon_preset_default"
+],
+"germ_panzerjager_1": [
+"tank_weapon_preset_default"
+],
+"germ_panzerjager_nashorn": [
+"tank_weapon_preset_default"
+],
+"germ_panzerjager_panther": [
+"tank_weapon_preset_default"
+],
+"germ_panzerjager_panther_g2": [
+"tank_weapon_preset_default"
+],
+"germ_panzerjager_tiger": [
+"tank_weapon_preset_default"
+],
+"germ_panzerjager_tiger_P_elefant": [
+"tank_weapon_preset_default"
+],
+"germ_panzerjager_tiger_P_ferdinand": [
+"tank_weapon_preset_default"
+],
+"germ_panzerwerfer_42": [
+"tank_weapon_preset_default"
+],
+"germ_pz_IV_L70": [
+"tank_weapon_preset_default"
+],
+"germ_pz_IV_L70_A": [
+"tank_weapon_preset_default"
+],
+"germ_pzh_2000": [
+"tank_weapon_preset_default"
+],
+"germ_pzkpfw_35t": [
+"germ_pzkpfw_35t_default"
+],
+"germ_pzkpfw_35t_romania_mare": [
+"germ_pzkpfw_35t_default"
+],
+"germ_pzkpfw_38t_Aufklarungspanzer": [
+"tank_weapon_preset_default"
+],
+"germ_pzkpfw_38t_Marder_III": [
+"tank_weapon_preset_default"
+],
+"germ_pzkpfw_38t_Marder_III_ausf_H": [
+"tank_weapon_preset_default"
+],
+"germ_pzkpfw_38t_ausf_A": [
+"germ_pzkpfw_38t_ausf_A_default"
+],
+"germ_pzkpfw_38t_ausf_F": [
+"germ_pzkpfw_38t_ausf_A_default"
+],
+"germ_pzkpfw_38t_na": [
+"tank_weapon_preset_default"
+],
+"germ_pzkpfw_III_ausf_B": [
+"tank_weapon_preset_default"
+],
+"germ_pzkpfw_III_ausf_E": [
+"tank_weapon_preset_default"
+],
+"germ_pzkpfw_III_ausf_F": [
+"germ_pzkpfw_III_ausf_F_default"
+],
+"germ_pzkpfw_III_ausf_J": [
+"germ_pzkpfw_III_ausf_L_default"
+],
+"germ_pzkpfw_III_ausf_J_L42": [
+"germ_pzkpfw_III_ausf_F_default"
+],
+"germ_pzkpfw_III_ausf_J_td": [
+"germ_pzkpfw_III_ausf_L_default"
+],
+"germ_pzkpfw_III_ausf_L": [
+"germ_pzkpfw_III_ausf_L_default"
+],
+"germ_pzkpfw_III_ausf_M": [
+"germ_pzkpfw_III_ausf_M_default"
+],
+"germ_pzkpfw_III_ausf_N": [
+"tank_weapon_preset_default"
+],
+"germ_pzkpfw_II_ausf_C": [
+"germ_pzkpfw_II_ausf_C_default"
+],
+"germ_pzkpfw_II_ausf_C_DAK": [
+"germ_pzkpfw_II_ausf_C_default"
+],
+"germ_pzkpfw_II_ausf_C_td": [
+"germ_pzkpfw_II_ausf_C_default"
+],
+"germ_pzkpfw_II_ausf_F": [
+"tank_weapon_preset_default"
+],
+"germ_pzkpfw_II_ausf_H": [
+"tank_weapon_preset_default"
+],
+"germ_pzkpfw_IV_ausf_C": [
+"germ_pzkpfw_IV_ausf_C_default"
+],
+"germ_pzkpfw_IV_ausf_E": [
+"germ_pzkpfw_IV_ausf_E_default"
+],
+"germ_pzkpfw_IV_ausf_F": [
+"germ_pzkpfw_IV_ausf_F_default"
+],
+"germ_pzkpfw_IV_ausf_F2": [
+"tank_weapon_preset_default"
+],
+"germ_pzkpfw_IV_ausf_G": [
+"germ_pzkpfw_IV_ausf_G_default"
+],
+"germ_pzkpfw_IV_ausf_H": [
+"germ_pzkpfw_IV_ausf_H_default"
+],
+"germ_pzkpfw_IV_ausf_J": [
+"germ_pzkpfw_IV_ausf_J_default"
+],
+"germ_pzkpfw_Maus": [
+"tank_weapon_preset_default"
+],
+"germ_pzkpfw_VI_ausf_b_tiger_IIh": [
+"germ_pzkpfw_VI_ausf_b_tiger_II_default"
+],
+"germ_pzkpfw_VI_ausf_b_tiger_IIh_kwk46": [
+"tank_weapon_preset_default"
+],
+"germ_pzkpfw_VI_ausf_b_tiger_IIh_sla": [
+"tank_weapon_preset_default"
+],
+"germ_pzkpfw_VI_ausf_b_tiger_IIp": [
+"germ_pzkpfw_VI_ausf_b_tiger_II_default"
+],
+"germ_pzkpfw_VI_ausf_e_tiger": [
+"tank_weapon_preset_default"
+],
+"germ_pzkpfw_VI_ausf_h1_tiger": [
+"germ_pzkpfw_VI_ausf_h1_tiger_default"
+],
+"germ_pzkpfw_VI_ausf_h1_tiger_animal_version": [
+"germ_pzkpfw_VI_ausf_h1_tiger_default"
+],
+"germ_pzkpfw_VI_ausf_h1_tiger_east": [
+"germ_pzkpfw_VI_ausf_h1_tiger_default"
+],
+"germ_pzkpfw_VI_ausf_h1_tiger_west": [
+"germ_pzkpfw_VI_ausf_h1_tiger_default"
+],
+"germ_pzkpfw_VI_tiger_P": [
+"tank_weapon_preset_default"
+],
+"germ_pzkpfw_V_ausf_a_panther": [
+"germ_pzkpfw_V_ausf_a_panther_default"
+],
+"germ_pzkpfw_V_ausf_d_panther": [
+"germ_pzkpfw_V_ausf_d_panther_default"
+],
+"germ_pzkpfw_V_ausf_f_panther": [
+"tank_weapon_preset_default"
+],
+"germ_pzkpfw_V_ausf_g_panther": [
+"germ_pzkpfw_V_ausf_g_panther_default"
+],
+"germ_pzkpfw_V_ersatz_m10": [
+"tank_weapon_preset_default"
+],
+"germ_pzkpfw_e_100": [
+"tank_weapon_preset_default"
+],
+"germ_pzsfl_IVa_dickermax": [
+"tank_weapon_preset_default"
+],
+"germ_pzsflk40_sturer_emil": [
+"tank_weapon_preset_default"
+],
+"germ_radpanzer_90": [
+"tank_weapon_preset_default"
+],
+"germ_raketenjagdpanzer_2": [
+"tank_weapon_preset_default"
+],
+"germ_raketenjagdpanzer_2_hot": [
+"tank_weapon_preset_default"
+],
+"germ_ru251": [
+"germ_ru251_default"
+],
+"germ_schutzenpanzer_puma": [
+"tank_weapon_preset_default"
+],
+"germ_schutzenpanzer_puma_vjtf": [
+"tank_weapon_preset_default"
+],
+"germ_schutzenpanzer_puma_vjtf_mod": [
+"tank_weapon_preset_default"
+],
+"germ_sdkfz_221_s_pz_b_41": [
+"tank_weapon_preset_default"
+],
+"germ_sdkfz_222": [
+"tank_weapon_preset_default"
+],
+"germ_sdkfz_234_1": [
+"tank_weapon_preset_default"
+],
+"germ_sdkfz_234_2": [
+"tank_weapon_preset_default"
+],
+"germ_sdkfz_234_2_mod": [
+"germ_sdkfz_234_2_default"
+],
+"germ_sdkfz_234_2_td": [
+"tank_weapon_preset_default"
+],
+"germ_sdkfz_234_3": [
+"tank_weapon_preset_default"
+],
+"germ_sdkfz_234_4": [
+"tank_weapon_preset_default"
+],
+"germ_sdkfz_251_10": [
+"tank_weapon_preset_default"
+],
+"germ_sdkfz_251_21": [
+"germ_sdkfz_251_21_default"
+],
+"germ_sdkfz_251_22": [
+"tank_weapon_preset_default"
+],
+"germ_sdkfz_251_9": [
+"tank_weapon_preset_default"
+],
+"germ_sdkfz_6_2_flak36": [
+"tank_weapon_preset_default"
+],
+"germ_sdkfz_9_flak37": [
+"germ_sdkfz_9_flak37_default"
+],
+"germ_sk105_a2": [
+"tank_weapon_preset_default"
+],
+"germ_sppz2_luchs_a2": [
+"tank_weapon_preset_default"
+],
+"germ_spz_12_3": [
+"tank_weapon_preset_default"
+],
+"germ_spz_oerlikon_raketenautomat": [
+"tank_weapon_preset_default"
+],
+"germ_stug_III_ausf_A": [
+"tank_weapon_preset_default"
+],
+"germ_stug_III_ausf_F": [
+"tank_weapon_preset_default"
+],
+"germ_stug_III_ausf_G": [
+"tank_weapon_preset_default"
+],
+"germ_stuh_III_ausf_G": [
+"tank_weapon_preset_default"
+],
+"germ_sturmmorser_sturmtiger": [
+"tank_weapon_preset_default"
+],
+"germ_sturmmorser_sturmtiger_event": [
+"tank_weapon_preset_default"
+],
+"germ_sturmpanzer_II": [
+"tank_weapon_preset_default"
+],
+"germ_sturmpanzer_IV_brummbar": [
+"tank_weapon_preset_default"
+],
+"germ_t_34_747": [
+"germ_t_34_747_default"
+],
+"germ_th_400": [
+"tank_weapon_preset_default"
+],
+"germ_th_800_bismark": [
+"tank_weapon_preset_default"
+],
+"germ_thyssen_henschel_tam": [
+"germ_thyssen_henschel_tam_default"
+],
+"germ_thyssen_henschel_tam_2c": [
+"tank_weapon_preset_default"
+],
+"germ_thyssen_henschel_tam_2ip": [
+"tank_weapon_preset_default"
+],
+"germ_vilkas": [
+"tank_weapon_preset_default"
+],
+"germ_vk_3002m": [
+"tank_weapon_preset_default"
+],
+"germ_vsw_flak_41": [
+"tank_weapon_preset_default"
+],
+"germ_vt_1_2": [
+"tank_weapon_preset_default"
+],
+"germ_waffentrager_krupp_steyr": [
+"germ_waffentrager_krupp_steyr_default"
+],
+"germ_wiesel_1_mk20": [
+"tank_weapon_preset_default"
+],
+"germ_wiesel_1_tow": [
+"tank_weapon_preset_default"
+],
+"germ_wiesel_2_adwc": [
+"germ_wiesel_2_adwc_default"
+],
+"h145m": [
+"h145m_default",
+"h145m_gun_fn_m3p",
+"h145m_gun_fn_m3p_hvar",
+"h145m_gun_m261",
+"h145m_fz207",
+"h145m_fz275",
+"h145m_8_spike",
+"h145m_8_spike_wo_mitl"
+],
+"h_34": [
+"h_34_default",
+"h_34_us_v1",
+"h_34_us_v6"
+],
+"h_34_france": [
+"h_34_default",
+"h_34_fr_v1"
+],
+"h_34_killstreak": [
+"h_34_killstreak_default"
+],
+"hkp2": [
+"hkp2_default"
+],
+"hkp3c": [
+"hkp3c_default"
+],
+"hkp9a_cb2": [
+"hkp9a_cb2_default",
+"hkp9a_cb2_ffv_uni_pod",
+"hkp9a_cb2_rb55b_ffv_uni_pod"
+],
+"hkp9a_cb3_fc": [
+"hkp9a_cb3_fc_default",
+"hkp9a_cb3_fc_rb55c_ffv_uni_pod",
+"hkp9a_cb3_fc_ffv_uni_pod"
+],
+"iar_316b": [
+"iar_316b_default",
+"iar_316b_lpr",
+"iar_316b_ro_57",
+"iar_316b_9m14"
+],
+"il_9a33bm3": [
+"tank_weapon_preset_default"
+],
+"il_aml_90": [
+"tank_weapon_preset_default"
+],
+"il_amx_13_75": [
+"fr_amx_13_75_default"
+],
+"il_centurion_mk_5_shot": [
+"tank_weapon_preset_default"
+],
+"il_centurion_shot_kal_alef": [
+"tank_weapon_preset_default"
+],
+"il_centurion_shot_kal_d": [
+"tank_weapon_preset_default"
+],
+"il_centurion_shot_kal_gimel": [
+"tank_weapon_preset_default"
+],
+"il_eitan": [
+"tank_weapon_preset_default"
+],
+"il_hunter_afv": [
+"tank_weapon_preset_default"
+],
+"il_leopard_2a6_hel": [
+"tank_weapon_preset_default"
+],
+"il_m109": [
+"tank_weapon_preset_default"
+],
+"il_m109a1": [
+"tank_weapon_preset_default"
+],
+"il_m113_hvms": [
+"tank_weapon_preset_default"
+],
+"il_m113a1_tow": [
+"tank_weapon_preset_default"
+],
+"il_m163_vulcan": [
+"us_m163_vulcan_default"
+],
+"il_m48a1_patton_III": [
+"tank_weapon_preset_default"
+],
+"il_m_51": [
+"tank_weapon_preset_default"
+],
+"il_m_51_w": [
+"tank_weapon_preset_default"
+],
+"il_machbet": [
+"tank_weapon_preset_default"
+],
+"il_magach_2": [
+"tank_weapon_preset_default"
+],
+"il_magach_3": [
+"tank_weapon_preset_default"
+],
+"il_magach_3_idf": [
+"tank_weapon_preset_default"
+],
+"il_magach_5": [
+"tank_weapon_preset_default"
+],
+"il_magach_6": [
+"tank_weapon_preset_default"
+],
+"il_magach_6_rocket": [
+"tank_weapon_preset_default"
+],
+"il_magach_6a": [
+"tank_weapon_preset_default"
+],
+"il_magach_6b": [
+"tank_weapon_preset_default"
+],
+"il_magach_6b_gal": [
+"tank_weapon_preset_default"
+],
+"il_magach_6b_gal_batash": [
+"tank_weapon_preset_default"
+],
+"il_magach_6c": [
+"tank_weapon_preset_default"
+],
+"il_magach_6m": [
+"tank_weapon_preset_default"
+],
+"il_magach_6r": [
+"tank_weapon_preset_default"
+],
+"il_magach_7c": [
+"tank_weapon_preset_default"
+],
+"il_merkava_mk_1": [
+"tank_weapon_preset_default"
+],
+"il_merkava_mk_1b": [
+"tank_weapon_preset_default"
+],
+"il_merkava_mk_2b_early": [
+"tank_weapon_preset_default"
+],
+"il_merkava_mk_2d": [
+"tank_weapon_preset_default"
+],
+"il_merkava_mk_3_raam_segol": [
+"tank_weapon_preset_default"
+],
+"il_merkava_mk_3b": [
+"tank_weapon_preset_default"
+],
+"il_merkava_mk_3c": [
+"tank_weapon_preset_default"
+],
+"il_merkava_mk_4_lic": [
+"tank_weapon_preset_default"
+],
+"il_merkava_mk_4b": [
+"tank_weapon_preset_default"
+],
+"il_merkava_mk_4m": [
+"tank_weapon_preset_default"
+],
+"il_mim_72_chaparral": [
+"tank_weapon_preset_default"
+],
+"il_namer_rcws_30": [
+"tank_weapon_preset_default"
+],
+"il_namer_tsrikhon": [
+"tank_weapon_preset_default"
+],
+"il_sabra_mk1": [
+"tank_weapon_preset_default"
+],
+"il_sholef": [
+"tank_weapon_preset_default"
+],
+"il_spyder_aio": [
+"tank_weapon_preset_default"
+],
+"il_ss_11_halftrack": [
+"tank_weapon_preset_default"
+],
+"il_tcm_20": [
+"tank_weapon_preset_default"
+],
+"il_tiran_4": [
+"tank_weapon_preset_default"
+],
+"il_tiran_4_sh": [
+"tank_weapon_preset_default"
+],
+"il_tiran_6": [
+"tank_weapon_preset_default"
+],
+"il_tor_m1": [
+"tank_weapon_preset_default"
+],
+"il_zsu_23_4": [
+"ussr_zsu_23_4_default"
+],
+"il_zsu_57_2": [
+"tank_weapon_preset_default"
+],
+"it_2s1": [
+"tank_weapon_preset_default"
+],
+"it_39m_csaba": [
+"tank_weapon_preset_default"
+],
+"it_40_43m_zrinyi_2": [
+"tank_weapon_preset_default"
+],
+"it_40m_turan_1": [
+"tank_weapon_preset_default"
+],
+"it_41m_turan_2": [
+"tank_weapon_preset_default"
+],
+"it_43m_turan_3": [
+"tank_weapon_preset_default"
+],
+"it_44m_zrinyi_1": [
+"tank_weapon_preset_default"
+],
+"it_9a33bm3": [
+"tank_weapon_preset_default"
+],
+"it_9a35_m": [
+"ussr_9a35_m2_default"
+],
+"it_ab_41": [
+"tank_weapon_preset_default"
+],
+"it_ab_43": [
+"tank_weapon_preset_default"
+],
+"it_ariete_amv_pt1": [
+"tank_weapon_preset_default"
+],
+"it_as_42_47": [
+"tank_weapon_preset_default"
+],
+"it_as_42_metropolitana": [
+"tank_weapon_preset_default"
+],
+"it_aubl_74_60_70m": [
+"tank_weapon_preset_default"
+],
+"it_b1_centauro": [
+"tank_weapon_preset_default"
+],
+"it_b1_centauro_romor": [
+"tank_weapon_preset_default"
+],
+"it_breda_52_autocannone": [
+"tank_weapon_preset_default"
+],
+"it_btr_80a_hungary": [
+"tank_weapon_preset_default"
+],
+"it_c13_t90": [
+"tank_weapon_preset_default"
+],
+"it_c13_tua": [
+"tank_weapon_preset_default"
+],
+"it_c1_ariete": [
+"tank_weapon_preset_default"
+],
+"it_c1_ariete_certezza": [
+"tank_weapon_preset_default"
+],
+"it_c1_ariete_preserie": [
+"tank_weapon_preset_default"
+],
+"it_c1_ariete_pso": [
+"tank_weapon_preset_default"
+],
+"it_centauro_2": [
+"tank_weapon_preset_default"
+],
+"it_centauro_mgs_120": [
+"tank_weapon_preset_default"
+],
+"it_centauro_rgo_120": [
+"tank_weapon_preset_default"
+],
+"it_dardo_vcc": [
+"tank_weapon_preset_default"
+],
+"it_fiat_6614_106sr": [
+"tank_weapon_preset_default"
+],
+"it_fiat_6614_firos": [
+"tank_weapon_preset_default"
+],
+"it_fiat_6616_cockerill": [
+"tank_weapon_preset_default"
+],
+"it_fiat_6616_ub": [
+"tank_weapon_preset_default"
+],
+"it_fiat_cm52": [
+"tank_weapon_preset_default"
+],
+"it_freccia": [
+"tank_weapon_preset_default"
+],
+"it_freccia_hitfist_ows": [
+"tank_weapon_preset_default"
+],
+"it_kf_41": [
+"tank_weapon_preset_default"
+],
+"it_l3_cc": [
+"tank_weapon_preset_default"
+],
+"it_l6": [
+"tank_weapon_preset_default"
+],
+"it_l6_leone": [
+"tank_weapon_preset_default"
+],
+"it_lancia3ro_100": [
+"tank_weapon_preset_default"
+],
+"it_lancia_flak38": [
+"tank_weapon_preset_default"
+],
+"it_leopard_1a2": [
+"tank_weapon_preset_default"
+],
+"it_leopard_1a5": [
+"tank_weapon_preset_default"
+],
+"it_leopard_2a4": [
+"tank_weapon_preset_default"
+],
+"it_leopard_2a7_hungary": [
+"tank_weapon_preset_default"
+],
+"it_leopard_bofors": [
+"tank_weapon_preset_default"
+],
+"it_m109g": [
+"tank_weapon_preset_default"
+],
+"it_m113a1_tow": [
+"tank_weapon_preset_default"
+],
+"it_m11_39": [
+"tank_weapon_preset_default"
+],
+"it_m13_40_serie_1": [
+"tank_weapon_preset_default"
+],
+"it_m13_40_serie_2": [
+"tank_weapon_preset_default"
+],
+"it_m13_40_serie_3": [
+"tank_weapon_preset_default"
+],
+"it_m14_41": [
+"it_m14_41_default"
+],
+"it_m14_41_47_40": [
+"tank_weapon_preset_default"
+],
+"it_m15_42": [
+"tank_weapon_preset_default"
+],
+"it_m15_42_contraereo": [
+"it_m15_42_contraereo_default"
+],
+"it_m18_hellcat": [
+"us_m18_hellcat_default"
+],
+"it_m24_chaffee": [
+"us_m24_chaffee_default"
+],
+"it_m26_ariete": [
+"tank_weapon_preset_default"
+],
+"it_m26a1_pershing": [
+"tank_weapon_preset_default"
+],
+"it_m36b1": [
+"tank_weapon_preset_default"
+],
+"it_m3a3_stuart": [
+"tank_weapon_preset_default"
+],
+"it_m44": [
+"tank_weapon_preset_default"
+],
+"it_m47_105": [
+"tank_weapon_preset_default"
+],
+"it_m4a4_sherman": [
+"tank_weapon_preset_default"
+],
+"it_m55": [
+"tank_weapon_preset_default"
+],
+"it_m60a1_ariete": [
+"tank_weapon_preset_default"
+],
+"it_of_40_mk_1": [
+"tank_weapon_preset_default"
+],
+"it_of_40_mk_2a": [
+"tank_weapon_preset_default"
+],
+"it_of_40_mtca": [
+"tank_weapon_preset_default"
+],
+"it_oto_r3_106sr": [
+"tank_weapon_preset_default"
+],
+"it_oto_r3_t20_fa": [
+"tank_weapon_preset_default"
+],
+"it_otobreda_sidam_25": [
+"it_otobreda_sidam_25_default"
+],
+"it_otobreda_sidam_25_mistral": [
+"tank_weapon_preset_default"
+],
+"it_otomatic": [
+"tank_weapon_preset_default"
+],
+"it_p_26_40": [
+"tank_weapon_preset_default"
+],
+"it_p_40": [
+"tank_weapon_preset_default"
+],
+"it_palmaria": [
+"tank_weapon_preset_default"
+],
+"it_pzh_2000": [
+"tank_weapon_preset_default"
+],
+"it_pzh_2000_hu": [
+"tank_weapon_preset_default"
+],
+"it_pzkpfw_III_ausf_N": [
+"tank_weapon_preset_default"
+],
+"it_pzkpfw_IV_ausf_G": [
+"tank_weapon_preset_default"
+],
+"it_pzkpfw_VI_ausf_e_tiger": [
+"tank_weapon_preset_default"
+],
+"it_sahariano": [
+"it_sahariano_default"
+],
+"it_samp_t_fcs": [
+"tank_weapon_preset_default"
+],
+"it_semovente_breda_501": [
+"tank_weapon_preset_default"
+],
+"it_semovente_l40": [
+"tank_weapon_preset_default"
+],
+"it_semovente_m41_75_18": [
+"tank_weapon_preset_default"
+],
+"it_semovente_m41_75_32": [
+"tank_weapon_preset_default"
+],
+"it_semovente_m41m_90": [
+"tank_weapon_preset_default"
+],
+"it_semovente_m42_75_34": [
+"tank_weapon_preset_default"
+],
+"it_semovente_m43_105": [
+"tank_weapon_preset_default"
+],
+"it_semovente_m43_105_leoncello": [
+"tank_weapon_preset_default"
+],
+"it_semovente_m43_75_34": [
+"tank_weapon_preset_default"
+],
+"it_semovente_m43_75_46": [
+"tank_weapon_preset_default"
+],
+"it_sherman_75_37": [
+"tank_weapon_preset_default"
+],
+"it_sherman_VII": [
+"tank_weapon_preset_default"
+],
+"it_sherman_vc_firefly": [
+"tank_weapon_preset_default"
+],
+"it_stug_III_ausf_G": [
+"tank_weapon_preset_default"
+],
+"it_t_72m1": [
+"tank_weapon_preset_default"
+],
+"it_toldi_II_a": [
+"tank_weapon_preset_default"
+],
+"it_v_4_straussler": [
+"tank_weapon_preset_default"
+],
+"it_vbc_pt2": [
+"tank_weapon_preset_default"
+],
+"it_vcc_80_hitfist_30": [
+"tank_weapon_preset_default"
+],
+"it_vcc_80_hitfist_60": [
+"tank_weapon_preset_default"
+],
+"it_vrcc_centauro": [
+"tank_weapon_preset_default"
+],
+"it_zsu_23_4": [
+"ussr_zsu_23_4_default"
+],
+"it_zsu_57_2": [
+"tank_weapon_preset_default"
+],
+"jp_btr_3e1": [
+"tank_weapon_preset_default"
+],
+"jp_halftrack_m16": [
+"us_halftrack_m16_default"
+],
+"jp_harimau": [
+"tank_weapon_preset_default"
+],
+"jp_hiro_sha": [
+"tank_weapon_preset_default"
+],
+"jp_icv_ifv_prototype": [
+"tank_weapon_preset_default"
+],
+"jp_icv_prototype": [
+"tank_weapon_preset_default"
+],
+"jp_leopard_2ri": [
+"tank_weapon_preset_default"
+],
+"jp_m163_vulcan": [
+"us_m163_vulcan_default"
+],
+"jp_m19": [
+"us_m19_default"
+],
+"jp_m24_chaffee": [
+"us_m24_chaffee_default"
+],
+"jp_m36b2_jgsdf": [
+"tank_weapon_preset_default"
+],
+"jp_m41_walker_bulldog": [
+"jp_m41_walker_bulldog_default"
+],
+"jp_m42_duster": [
+"jp_m42_duster_default"
+],
+"jp_m44": [
+"tank_weapon_preset_default"
+],
+"jp_m47_patton_II": [
+"us_m47_patton_II_default"
+],
+"jp_m4a3e8_76w_sherman": [
+"jp_m4a3e8_76w_sherman_default"
+],
+"jp_m60a3_tts": [
+"tank_weapon_preset_default"
+],
+"jp_navy_120mm_spg": [
+"tank_weapon_preset_default"
+],
+"jp_oplot_t": [
+"tank_weapon_preset_default"
+],
+"jp_pzkpfw_VI_ausf_e_tiger": [
+"jp_pzkpfw_VI_ausf_e_tiger_default"
+],
+"jp_st_a1": [
+"jp_st_a1_default"
+],
+"jp_st_a2": [
+"jp_st_a2_default"
+],
+"jp_st_a3": [
+"tank_weapon_preset_default"
+],
+"jp_st_b1": [
+"jp_st_b1_default"
+],
+"jp_stingray": [
+"tank_weapon_preset_default"
+],
+"jp_sub_i_ii_20mm": [
+"tank_weapon_preset_default"
+],
+"jp_tkx_prot": [
+"tank_weapon_preset_default"
+],
+"jp_type_03_chusam_fcs": [
+"tank_weapon_preset_default"
+],
+"jp_type_10": [
+"tank_weapon_preset_default"
+],
+"jp_type_10_prototype": [
+"tank_weapon_preset_default"
+],
+"jp_type_16": [
+"tank_weapon_preset_default"
+],
+"jp_type_16_mcv_prot": [
+"tank_weapon_preset_default"
+],
+"jp_type_16_mod": [
+"tank_weapon_preset_default"
+],
+"jp_type_1_chi_he": [
+"jp_type_1_chi_he_default"
+],
+"jp_type_1_chi_he_5th_regiment": [
+"jp_type_1_chi_he_default"
+],
+"jp_type_2_ho_i": [
+"jp_type_2_ho_i_default"
+],
+"jp_type_2_ho_ni_2": [
+"tank_weapon_preset_default"
+],
+"jp_type_2_ka_mi": [
+"tank_weapon_preset_default"
+],
+"jp_type_3_chi_nu": [
+"jp_type_3_chi_nu_default"
+],
+"jp_type_3_chi_nu_75cm_type_5": [
+"jp_type_3_chi_nu_75cm_type_5_default"
+],
+"jp_type_3_ho_ni_I": [
+"tank_weapon_preset_default"
+],
+"jp_type_3_ho_ni_III": [
+"tank_weapon_preset_default"
+],
+"jp_type_3_ka_chi": [
+"tank_weapon_preset_default"
+],
+"jp_type_4_chi_to": [
+"jp_type_4_chi_to_default"
+],
+"jp_type_4_chi_to_late": [
+"tank_weapon_preset_default"
+],
+"jp_type_4_ho_ro": [
+"tank_weapon_preset_default"
+],
+"jp_type_5_chi_ri": [
+"jp_type_5_chi_ri_default"
+],
+"jp_type_5_ho_ri_production": [
+"tank_weapon_preset_default"
+],
+"jp_type_5_ho_ri_prototype": [
+"tank_weapon_preset_default"
+],
+"jp_type_5_na_to": [
+"tank_weapon_preset_default"
+],
+"jp_type_60_atm": [
+"tank_weapon_preset_default"
+],
+"jp_type_60_sprg": [
+"tank_weapon_preset_default"
+],
+"jp_type_61": [
+"jp_type_61_default"
+],
+"jp_type_61_mod": [
+"jp_type_61_default"
+],
+"jp_type_74": [
+"jp_type_74_default"
+],
+"jp_type_74_c": [
+"tank_weapon_preset_default"
+],
+"jp_type_74_f": [
+"tank_weapon_preset_default"
+],
+"jp_type_74_mod_g_kai": [
+"tank_weapon_preset_default"
+],
+"jp_type_74_red_star": [
+"tank_weapon_preset_default"
+],
+"jp_type_75": [
+"tank_weapon_preset_default"
+],
+"jp_type_75_mlrs": [
+"jp_type_75_mlrs_default"
+],
+"jp_type_81_tansam": [
+"tank_weapon_preset_default"
+],
+"jp_type_81_tansam_fcs": [
+"jp_type_81_tansam_default"
+],
+"jp_type_87": [
+"jp_type_87_default"
+],
+"jp_type_87_rcv": [
+"tank_weapon_preset_default"
+],
+"jp_type_87_rcv_prot": [
+"tank_weapon_preset_default"
+],
+"jp_type_89": [
+"tank_weapon_preset_default"
+],
+"jp_type_89b_i_go_otsu": [
+"tank_weapon_preset_default"
+],
+"jp_type_90": [
+"tank_weapon_preset_default"
+],
+"jp_type_90b": [
+"tank_weapon_preset_default"
+],
+"jp_type_90b_camo": [
+"tank_weapon_preset_default"
+],
+"jp_type_90b_sm": [
+"tank_weapon_preset_default"
+],
+"jp_type_93": [
+"tank_weapon_preset_default"
+],
+"jp_type_94": [
+"tank_weapon_preset_default"
+],
+"jp_type_95_ha_go": [
+"tank_weapon_preset_default"
+],
+"jp_type_95_ha_go_commander": [
+"tank_weapon_preset_default"
+],
+"jp_type_95_heavy": [
+"jp_type_95_heavy_default"
+],
+"jp_type_95_so_ki": [
+"tank_weapon_preset_default"
+],
+"jp_type_97_chi_ha": [
+"tank_weapon_preset_default"
+],
+"jp_type_97_chi_ha_12cm": [
+"tank_weapon_preset_default"
+],
+"jp_type_97_kai": [
+"jp_type_97_kai_default"
+],
+"jp_type_97_kai_td": [
+"jp_type_97_kai_default"
+],
+"jp_type_98_ke_ni": [
+"tank_weapon_preset_default"
+],
+"jp_type_98_ta_se": [
+"tank_weapon_preset_default"
+],
+"jp_type_99": [
+"tank_weapon_preset_default"
+],
+"ka_29": [
+"ka_29_default",
+"ka_29_rocket_s5kp",
+"ka_29_rocket_b8v20",
+"ka_29_rocket_9M114_x2_default",
+"ka_29_rocket_9M114",
+"ka_29_upk_23_250",
+"ka_29_2a42"
+],
+"ka_50": [
+"ka_50_default",
+"ka_50_9m39_igla",
+"ka_50_rocket_c_8_ko",
+"ka_50_rocket_vyhr",
+"ka_50_fab_250",
+"ka_50_fab_500",
+"ka_50_upk_23_250"
+],
+"ka_52": [
+"ka_52_default",
+"ka_52_9m39",
+"ka_52_rocket_c_8_ko",
+"ka_52_rocket_c_13",
+"ka_52_9m120_4",
+"ka_52_9k127",
+"ka_52_9m120_16",
+"ka_52_fab_250",
+"ka_52_fab_500",
+"ka_52_upk_23_250"
+],
+"lynx_ah_mk1": [
+"lynx_ah_mk1_default",
+"lynx_ah_mk1_4_stinger",
+"lynx_ah_mk1_hydra_70_m229",
+"lynx_ah_mk1_4_TOW2",
+"lynx_ah_mk1_8_TOW2",
+"lynx_ah_mk1_4_hellfire",
+"lynx_ah_mk1_8_hellfire",
+"lynx_ah_mk1_cannon",
+"lynx_ah_mk1_8_hellfire_cannon"
+],
+"md_500_tow_late": [
+"md_500_tow_late_default",
+"md_500_tow_late_2_tow",
+"md_500_tow_late_2_tow2"
+],
+"mh_60l_dap": [
+"mh_60l_dap_default",
+"mh_60l_dap_stinger",
+"mh_60l_dap_hydra_70_m247",
+"mh_60l_dap_apkws_m151",
+"mh_60l_dap_apkws_m282",
+"mh_60l_dap_4_hellfire",
+"mh_60l_dap_rocket_4_hellfire",
+"mh_60l_dap_8_hellfire",
+"mh_60l_dap_16_hellfire",
+"mh_60l_dap_2_m134",
+"mh_60l_dap_2_lr30",
+"mh_60l_dap_2_gau19"
+],
+"mi_24a": [
+"mi_24a_default",
+"mi_24a_ub32",
+"mi_24a_rocket_9M17M",
+"mi_24a_4xfab250",
+"mi_24a_2xfab500",
+"mi_24a_upk_23_250"
+],
+"mi_24d": [
+"mi_24d_default",
+"mi_24d_ub32",
+"mi_24d_ub32_9m17m",
+"mi_24d_s_24",
+"mi_24d_s_24_9m17m",
+"mi_24d_rocket_9m17m",
+"mi_24d_4xfab250",
+"mi_24d_4xfab250_9m17m",
+"mi_24d_2xfab500",
+"mi_24d_2xfab500_9m17m",
+"mi_24d_upk_23_250",
+"mi_24d_upk_23_250_9m17m"
+],
+"mi_24d_german": [
+"mi_24d_default",
+"mi_24d_ub32",
+"mi_24d_s_24",
+"mi_24d_rocket_9m17m",
+"mi_24d_4xfab250",
+"mi_24d_2xfab500",
+"mi_24d_upk_23_250"
+],
+"mi_24d_hungary": [
+"mi_24d_default",
+"mi_24d_ub32",
+"mi_24d_s_24",
+"mi_24d_rocket_9m17m",
+"mi_24d_4xfab250",
+"mi_24d_2xfab500",
+"mi_24d_upk_23_250"
+],
+"mi_24p": [
+"mi_24p_default",
+"mi_24p_r_60_x1",
+"mi_24p_r_60_x2",
+"mi_24p_r_60m_x1",
+"mi_24p_r_60m_x2",
+"mi_24p_rocket_c_8_ko",
+"mi_24p_s_24",
+"mi_24p_rocket_s5kp",
+"mi_24p_rocket_9M114",
+"mi_24p_rocket_9M114_4",
+"mi_24p_4xfab250",
+"mi_24p_2xfab500",
+"mi_24p_upk_23_250",
+"mi_24p_guv_8700"
+],
+"mi_24p_german": [
+"mi_24p_german_default",
+"mi_24p_german_r_60_x1",
+"mi_24p_german_r_60_x2",
+"mi_24p_german_r_60mk_x1",
+"mi_24p_german_r_60mk_x2",
+"mi_24p_german_rocket_c_8_ko",
+"mi_24p_s_24",
+"mi_24p_rocket_s5kp",
+"mi_24p_german_rocket_9M114",
+"mi_24p_german_rocket_9M114_4",
+"mi_24p_german_4xfab250",
+"mi_24p_german_2xfab500",
+"mi_24p_german_upk_23_250",
+"mi_24p_guv_8700"
+],
+"mi_24p_german_hfs80": [
+"mi_24p_german_default",
+"mi_24p_german_r_60_x1",
+"mi_24p_german_r_60_x2",
+"mi_24p_german_r_60mk_x1",
+"mi_24p_german_r_60mk_x2",
+"mi_24p_german_rocket_c_8_ko",
+"mi_24p_hsf80_german_rocket_c_8_ko_9m114",
+"mi_24p_s_24",
+"mi_24p_hungary_s_24_9M114",
+"mi_24p_rocket_s5kp",
+"mi_24p_rocket_s5kp_9M114",
+"mi_24p_german_rocket_9M114",
+"mi_24p_german_rocket_9M114_4",
+"mi_24p_german_4xfab250",
+"mi_24p_german_hsf80_4xfab250_9m114",
+"mi_24p_german_2xfab500",
+"mi_24p_german_hsf80_2xfab500_r60mk_9m114",
+"mi_24p_german_upk_23_250",
+"mi_24p_german_hsf80_upk_23_250_9m114",
+"mi_24p_guv_8700",
+"mi_24p_german_hsf80_guv_8700_9m114"
+],
+"mi_24p_hungary": [
+"mi_24p_default",
+"mi_24p_r_60_x1",
+"mi_24p_r_60_x2",
+"mi_24p_r_60m_x1",
+"mi_24p_r_60m_x2",
+"mi_24p_rocket_c_8_ko",
+"mi_24p_hungary_rocket_c_8_ko",
+"mi_24p_s_24",
+"mi_24p_hungary_s_24_9M114",
+"mi_24p_rocket_s5kp",
+"mi_24p_rocket_s5kp_9M114",
+"mi_24p_rocket_9M114",
+"mi_24p_rocket_9M114_4",
+"mi_24p_4xfab250",
+"mi_24p_hungary_4xfab250_9M114",
+"mi_24p_2xfab500",
+"mi_24p_hungary_2xfab500_r60m_9M114",
+"mi_24p_upk_23_250",
+"mi_24p_hungary_upk_23_250_9M114",
+"mi_24p_guv_8700",
+"mi_24p_hungary_guv_8700_9M114"
+],
+"mi_24v": [
+"mi_24v_default",
+"mi_24v_r_60_x1",
+"mi_24v_r_60_x2",
+"mi_24v_r_60m_x1",
+"mi_24v_r_60m_x2",
+"mi_24v_rocket_c_8_ko",
+"mi_24v_s_24",
+"mi_24v_rocket_s5kp",
+"mi_24v_rocket_9M114",
+"mi_24v_rocket_9M114_4",
+"mi_24v_4xfab250",
+"mi_24v_2xfab500",
+"mi_24v_upk_23_250",
+"mi_24v_guv_8700"
+],
+"mi_24v_hungary": [
+"mi_24v_default",
+"mi_24v_r_60_x1",
+"mi_24v_r_60_x2",
+"mi_24v_r_60m_x1",
+"mi_24v_r_60m_x2",
+"mi_24v_rocket_c_8_ko",
+"mi_24v_s_24",
+"mi_24v_rocket_s5kp",
+"mi_24v_rocket_9M114",
+"mi_24v_rocket_9M114_4",
+"mi_24v_4xfab250",
+"mi_24v_2xfab500",
+"mi_24v_upk_23_250",
+"mi_24v_guv_8700"
+],
+"mi_28a_sweden": [
+"mi_28a_sweden_default",
+"mi_28a_sweden_rocket_c_8_ko",
+"mi_28a_sweden_rocket_c_13",
+"mi_28a_sweden_rocket_9M120",
+"mi_28a_sweden_upk_23_250"
+],
+"mi_28n": [
+"mi_28n_default",
+"mi_28n_rocket_9M39",
+"mi_28n_rocket_c_8_ko",
+"mi_28n_rocket_c_13",
+"mi_28n_rocket_9M120_4_default",
+"mi_28n_rocket_9M120_4",
+"mi_28n_rocket_9M120",
+"mi_28n_upk_23_250"
+],
+"mi_28n_killstreak": [
+"mi_28n_killstreak_default",
+"mi_28n_killstreak_atgm",
+"mi_28n_killstreak_combined",
+"mi_28n_killstreak_mguns"
+],
+"mi_28nm": [
+"mi_28nm_default",
+"mi_28nm_rocket_9M39",
+"mi_28nm_rocket_c_8_ko",
+"mi_28nm_rocket_c_13of",
+"mi_28nm_rocket_9M120_4_default",
+"mi_28nm_rocket_9M123",
+"mi_28nm_rocket_9M120_4",
+"mi_28nm_rocket_9M120",
+"mi_28nm_rocket_vyhr",
+"mi_28nm_rocket_lmur",
+"mi_28nm_rocket_lmur_wo_mitl",
+"mi_28nm_fab250",
+"mi_28nm_fab500",
+"mi_28nm_upk_23_250"
+],
+"mi_35m": [
+"mi_35m_default",
+"mi_35m_rocket_9M39",
+"mi_35m_rocket_c_8_ko",
+"mi_35m_rocket_c_13",
+"mi_35m_rocket_9M114",
+"mi_35m_rocket_9M114_4",
+"mi_35m_rocket_9M120_4",
+"mi_35m_upk_23_250"
+],
+"mi_35m_killstreak": [
+"mi_35m_killstreak_default",
+"mi_35m_killstreak_rocket_9M120_4",
+"mi_35m_killstreak_rocket_c_8_ko",
+"mi_35m_killstreak_upk_250"
+],
+"mi_35m_pakistan": [
+"mi_35m_pakistan_default",
+"mi_35m_pakistan_rocket_9M39",
+"mi_35m_pakistan_rocket_c_8_ko",
+"mi_35m_pakistan_rocket_c_13",
+"mi_35m_pakistan_upk_23_250",
+"mi_35m_pakistan_9m114_c_8_ko",
+"mi_35m_pakistan_9m114_c_13",
+"mi_35m_pakistan_9m114_upk_23_250"
+],
+"mi_35p": [
+"mi_35p_default",
+"mi_35p_rocket_9M39",
+"mi_35p_rocket_c_8_ko",
+"mi_35p_rocket_c_13",
+"mi_35p_rocket_9M120_x16",
+"mi_35p_rocket_9M120",
+"mi_35p_rocket_9k127",
+"mi_35p_4xfab250",
+"mi_35p_2xfab500",
+"mi_35p_upk_23_250"
+],
+"mi_35p_indonesia": [
+"mi_24p_default",
+"mi_24p_r_60_x1",
+"mi_24p_r_60_x2",
+"mi_24p_r_60m_x1",
+"mi_24p_r_60m_x2",
+"mi_24p_rocket_c_8_ko",
+"mi_24p_s_24",
+"mi_24p_rocket_s5kp",
+"mi_24p_rocket_9M114",
+"mi_24p_rocket_9M114_4",
+"mi_24p_4xfab250",
+"mi_24p_2xfab500",
+"mi_24p_upk_23_250",
+"mi_24p_guv_8700"
+],
+"mi_4av": [
+"mi_4av_default",
+"mi_4av_4x9m17m",
+"mi_4av_6xfab100",
+"mi_4av_4xfab250",
+"mi_4av_4xfab250_9m17m"
+],
+"mi_4av_killstreak": [
+"mi_4av_killstreak_default"
+],
+"mi_8amtsh": [
+"mi_8amtsh_default",
+"mi_8amtsh_b8m_9m114_default",
+"mi_8amtsh_9m114",
+"mi_8amtsh_fab100",
+"mi_8amtsh_fab250m_62",
+"mi_8amtsh_fab500m_62",
+"mi_8amtsh_zb500",
+"mi_8amtsh_upk_23_250",
+"mi_8amtsh_guv_8700",
+"mi_8amtsh_9m39",
+"mi_8amtsh_9m39_x2"
+],
+"mi_8amtsh_vn": [
+"mi_8amtsh_vn_default",
+"mi_8amtsh_vn_b8m_9m120_default",
+"mi_8amtsh_vn_9m120",
+"mi_8amtsh_vn_fab100",
+"mi_8amtsh_vn_fab250m_62",
+"mi_8amtsh_vn_fab500m_62",
+"mi_8amtsh_vn_zb500",
+"mi_8amtsh_vn_upk_23_250",
+"mi_8amtsh_vn_9m336",
+"mi_8amtsh_vn_9m336_x2"
+],
+"mi_8tb": [
+"mi_8tb_default",
+"mi_8tb_ub16",
+"mi_8tb_ub32",
+"mi_8tb_ub32_9m14_default",
+"mi_8tb_9m14",
+"mi_8tb_fab100",
+"mi_8tb_fab250",
+"mi_8tb_fab250m_62",
+"mi_8tb_fab500m_62",
+"mi_8tb_fab500",
+"mi_8tb_zb500"
+],
+"mi_8tv": [
+"mi_8tv_default",
+"mi_8tv_ub16",
+"mi_8tv_ub32",
+"mi_8tv_ub32_9m17_default",
+"mi_8tv_9m17",
+"mi_8tv_fab100",
+"mi_8tv_fab250",
+"mi_8tv_fab250m_62",
+"mi_8tv_fab500m_62",
+"mi_8tv_fab500",
+"mi_8tv_zb500"
+],
+"oh_58d": [
+"oh_58d_default",
+"oh_58d_gau19",
+"oh_58d_m134",
+"oh_58d_lr30",
+"oh_58d_hellfire_defult",
+"oh_58d_apkws_m151",
+"oh_58d_apkws_m282",
+"oh_58d_hellfire",
+"oh_58d_atas"
+],
+"oh_58d_china": [
+"oh_58d_default",
+"oh_58d_gau19",
+"oh_58d_hellfire_defult",
+"oh_58d_apkws_m151",
+"oh_58d_apkws_m282",
+"oh_58d_hellfire",
+"oh_58d_atas"
+],
+"rah_66": [
+"rah_66_default",
+"rah_66_hydra_70",
+"rah_66_6_hellfire",
+"rah_66_atam"
+],
+"sa_313b": [
+"sa_313b_default"
+],
+"sa_313b_france": [
+"sa_313b_default"
+],
+"sa_316b": [
+"sa_316b_default"
+],
+"sa_341f": [
+"sa_341f_default",
+"sa_341f_rocket_atam_mistral",
+"sa_341f_hot",
+"sa_341f_hot_2"
+],
+"sa_342l_china": [
+"sa_342l_china_default",
+"sa_342l_china_hf_27",
+"sa_342l_china_hj_8",
+"sa_342l_china_hj_8e",
+"sa_342l_china_hot",
+"sa_342l_china_gun_pod"
+],
+"sa_342m": [
+"sa_342m_default",
+"sa_342m_rocket_atam_mistral",
+"sa_342m_hot",
+"sa_342m_hot_2"
+],
+"scout_ah_mk1": [
+"scout_ah_mk1_default"
+],
+"super_hind_mk3": [
+"super_hind_mk3_default",
+"super_hind_mk3_s_24",
+"super_hind_mk3_zt_35_default",
+"super_hind_mk3_zt_35",
+"super_hind_mk3_4xfab250",
+"super_hind_mk3_4xmk82",
+"super_hind_mk3_2xfab500",
+"super_hind_mk3_2xzab500"
+],
+"sw_a_34_comet": [
+"uk_a_34_comet_default"
+],
+"sw_asrad_r": [
+"tank_weapon_preset_default"
+],
+"sw_bkan_1c": [
+"tank_weapon_preset_default"
+],
+"sw_bmp_2md": [
+"tank_weapon_preset_default"
+],
+"sw_bt_42": [
+"tank_weapon_preset_default"
+],
+"sw_charioteer_mk_7": [
+"uk_charioteer_mk_7_default"
+],
+"sw_crotale_ng": [
+"tank_weapon_preset_default"
+],
+"sw_cv_90105": [
+"tank_weapon_preset_default"
+],
+"sw_cv_90105_tml": [
+"tank_weapon_preset_default"
+],
+"sw_cv_90120": [
+"tank_weapon_preset_default"
+],
+"sw_cv_9030_fin": [
+"tank_weapon_preset_default"
+],
+"sw_cv_9035_dk": [
+"tank_weapon_preset_default"
+],
+"sw_cv_90_mk4": [
+"tank_weapon_preset_default"
+],
+"sw_eldenhet_98": [
+"tank_weapon_preset_default"
+],
+"sw_ikv_103": [
+"tank_weapon_preset_default"
+],
+"sw_ikv_72": [
+"tank_weapon_preset_default"
+],
+"sw_ikv_73": [
+"tank_weapon_preset_default"
+],
+"sw_ikv_91": [
+"tank_weapon_preset_default"
+],
+"sw_ikv_91_105": [
+"sw_ikv_91_105_default"
+],
+"sw_itpsv_90": [
+"tank_weapon_preset_default"
+],
+"sw_k9_vidar": [
+"tank_weapon_preset_default"
+],
+"sw_kungstiger": [
+"tank_weapon_preset_default"
+],
+"sw_kv_1_1942_fin": [
+"tank_weapon_preset_default"
+],
+"sw_l_62_anti_II": [
+"tank_weapon_preset_default"
+],
+"sw_lago_1": [
+"tank_weapon_preset_default"
+],
+"sw_landsverk_ush_204_gk": [
+"tank_weapon_preset_default"
+],
+"sw_landsverk_ush_405": [
+"tank_weapon_preset_default"
+],
+"sw_leopard_1a5no": [
+"tank_weapon_preset_default"
+],
+"sw_leopard_2a4_fin": [
+"tank_weapon_preset_default"
+],
+"sw_leopard_2a6nl": [
+"tank_weapon_preset_default"
+],
+"sw_lvkv_42": [
+"tank_weapon_preset_default"
+],
+"sw_lvkv_90c": [
+"tank_weapon_preset_default"
+],
+"sw_lvrbv_701": [
+"tank_weapon_preset_default"
+],
+"sw_m24_chaffee_dk": [
+"us_m24_chaffee_default"
+],
+"sw_nasams_fcs": [
+"tank_weapon_preset_default"
+],
+"sw_nomads": [
+"tank_weapon_preset_default"
+],
+"sw_patria_amv_ctcv_105": [
+"tank_weapon_preset_default"
+],
+"sw_patria_bmp_3": [
+"tank_weapon_preset_default"
+],
+"sw_pbil_m40": [
+"sw_pbil_m40_default"
+],
+"sw_pbv_301": [
+"tank_weapon_preset_default"
+],
+"sw_pbv_302_bill": [
+"tank_weapon_preset_default"
+],
+"sw_pbv_501": [
+"tank_weapon_preset_default"
+],
+"sw_pt_76b": [
+"ussr_pt_76b_default"
+],
+"sw_pv_m39": [
+"tank_weapon_preset_default"
+],
+"sw_pvkv_II": [
+"tank_weapon_preset_default"
+],
+"sw_pvkv_III": [
+"tank_weapon_preset_default"
+],
+"sw_pvkv_iv": [
+"tank_weapon_preset_default"
+],
+"sw_pvkv_m43_1946": [
+"tank_weapon_preset_default"
+],
+"sw_pvkv_m43_1963": [
+"tank_weapon_preset_default"
+],
+"sw_pvlvv_fm42": [
+"tank_weapon_preset_default"
+],
+"sw_pvrbv_551": [
+"tank_weapon_preset_default"
+],
+"sw_pzkpfw_IV_ausf_J": [
+"tank_weapon_preset_default"
+],
+"sw_sav_fm48": [
+"tank_weapon_preset_default"
+],
+"sw_sav_m43_1944": [
+"tank_weapon_preset_default"
+],
+"sw_sav_m43_1946": [
+"tank_weapon_preset_default"
+],
+"sw_sherman_3_4": [
+"tank_weapon_preset_default"
+],
+"sw_stormpjas_fm43_44": [
+"tank_weapon_preset_default"
+],
+"sw_strf_9056": [
+"tank_weapon_preset_default"
+],
+"sw_strf_90b": [
+"tank_weapon_preset_default"
+],
+"sw_strf_90c": [
+"tank_weapon_preset_default"
+],
+"sw_strv121b_christian2": [
+"tank_weapon_preset_default"
+],
+"sw_strv_101": [
+"tank_weapon_preset_default"
+],
+"sw_strv_103_0": [
+"tank_weapon_preset_default"
+],
+"sw_strv_103a": [
+"tank_weapon_preset_default"
+],
+"sw_strv_103c": [
+"tank_weapon_preset_default"
+],
+"sw_strv_104": [
+"tank_weapon_preset_default"
+],
+"sw_strv_105": [
+"tank_weapon_preset_default"
+],
+"sw_strv_121": [
+"tank_weapon_preset_default"
+],
+"sw_strv_122": [
+"tank_weapon_preset_default"
+],
+"sw_strv_122b_plss": [
+"tank_weapon_preset_default"
+],
+"sw_strv_122b_plus": [
+"tank_weapon_preset_default"
+],
+"sw_strv_74": [
+"tank_weapon_preset_default"
+],
+"sw_strv_81": [
+"tank_weapon_preset_default"
+],
+"sw_strv_81_rb52": [
+"tank_weapon_preset_default"
+],
+"sw_strv_m31": [
+"tank_weapon_preset_default"
+],
+"sw_strv_m38": [
+"tank_weapon_preset_default"
+],
+"sw_strv_m39": [
+"tank_weapon_preset_default"
+],
+"sw_strv_m39_td": [
+"tank_weapon_preset_default"
+],
+"sw_strv_m40l": [
+"tank_weapon_preset_default"
+],
+"sw_strv_m41_s1": [
+"tank_weapon_preset_default"
+],
+"sw_strv_m41_s2": [
+"tank_weapon_preset_default"
+],
+"sw_strv_m42_delat_torn": [
+"tank_weapon_preset_default"
+],
+"sw_strv_m42_eh": [
+"tank_weapon_preset_default"
+],
+"sw_t_28": [
+"ussr_t_28_default"
+],
+"sw_t_34_1941": [
+"ussr_t_34_1941_default"
+],
+"sw_t_34_85_zis_53": [
+"ussr_t_34_85_zis_53_default"
+],
+"sw_t_50_fin": [
+"ussr_t_50_default"
+],
+"sw_t_54_1951": [
+"ussr_t_54_1951_default"
+],
+"sw_t_55m": [
+"tank_weapon_preset_default"
+],
+"sw_t_72m1": [
+"tank_weapon_preset_default"
+],
+"sw_t_80u": [
+"tank_weapon_preset_default"
+],
+"sw_tgdgb_m40_lv": [
+"tank_weapon_preset_default"
+],
+"sw_udes_33": [
+"tank_weapon_preset_default"
+],
+"sw_veak_40": [
+"tank_weapon_preset_default"
+],
+"sw_vickers_mk_e_37": [
+"tank_weapon_preset_default"
+],
+"sw_vickers_mk_e_45": [
+"tank_weapon_preset_default"
+],
+"sw_zsu_57_2": [
+"tank_weapon_preset_default"
+],
+"t_129_atak": [
+"t_129_atak_default",
+"t_129_atak_atas_x2",
+"t_129_atak_fz207_x19",
+"t_129_atak_umtas_x4",
+"t_129_atak_cirit_x4",
+"t_129_atak_cirit_x2_umtas_x2",
+"t_129_atak_atas_x2_umtas_x4",
+"t_129_atak_atas_umtas_cirit_fz207"
+],
+"tiger_hac_france": [
+"tiger_hac_france_default",
+"tiger_hac_france_tel22_tda",
+"tiger_hac_france_hot3",
+"tiger_hac_france_atgw3",
+"tiger_hac_france_stinger",
+"tiger_hac_france_mistral"
+],
+"tiger_had_block2_france": [
+"tiger_had_france_default",
+"tiger_had_france_tel22_tda",
+"tiger_had_france_tel12_tda",
+"tiger_had_france_4_hellfire_default",
+"tiger_had_france_8_hellfire",
+"tiger_had_block2_france_4_spike",
+"tiger_had_block2_france_8_spike",
+"tiger_had_block2_france_4_spike_wo_mitl",
+"tiger_had_block2_france_8_spike_wo_mitl",
+"tiger_had_france_stinger",
+"tiger_had_france_mistral"
+],
+"tiger_had_france": [
+"tiger_had_france_default",
+"tiger_had_france_tel22_tda",
+"tiger_had_france_tel12_tda",
+"tiger_had_france_hot3_x2_default",
+"tiger_had_france_hot3",
+"tiger_had_france_4_hellfire",
+"tiger_had_france_8_hellfire",
+"tiger_had_france_stinger",
+"tiger_had_france_mistral"
+],
+"tiger_had_spain": [
+"tiger_had_spain_default",
+"tiger_had_spain_tel12_tda",
+"tiger_had_spain_8_hellfire",
+"tiger_had_spain_mistral",
+"tiger_had_spain_hydra_70"
+],
+"tiger_hap_france": [
+"tiger_hap_france_default",
+"tiger_hap_france_tel22_tda",
+"tiger_hap_france_tel12_tda",
+"tiger_hap_france_hot3_default",
+"tiger_hap_france_hot3",
+"tiger_hap_france_stinger",
+"tiger_hap_france_mistral",
+"tiger_hap_france_hot3_mistral",
+"tiger_hap_france_hot3_tel12_tda",
+"tiger_hap_france_tel22_tda_stinger"
+],
+"tiger_uht": [
+"tiger_uht_default",
+"tiger_uht_apkws_m151",
+"tiger_uht_apkws_m282",
+"tiger_uht_hot3",
+"tiger_uht_atgw3",
+"tiger_uht_gun_fn_m3p",
+"tiger_uht_gun_fn_m3p_rocket",
+"tiger_uht_stinger"
+],
+"uh_1b": [
+"uh_1b_default",
+"uh_1b_xm159",
+"uh_1b_rocket_ss11_default",
+"uh_1b_rocket_ss11",
+"uh_1b_xm18",
+"uh_1b_xm21"
+],
+"uh_1b_japan": [
+"uh_1b_japan_default"
+],
+"uh_1c": [
+"uh_1c_default",
+"uh_1c_xm159",
+"uh_1c_rocket_ss11_default",
+"uh_1c_rocket_ss11",
+"uh_1c_rocket_TOW",
+"uh_1c_xm18",
+"uh_1c_xm21"
+],
+"uh_1c_xm_30": [
+"uh_1c_xm_30_default",
+"uh_1c_xm_30_rocket",
+"uh_1c_xm_30_xm159",
+"uh_1c_xm_30_rocket_TOW",
+"uh_1c_xm_30_xm18",
+"uh_1c_xm_30_xm21"
+],
+"uh_1d": [
+"uh_1d_default",
+"uh_1d_lr68",
+"uh_1d_rocket_ss11_default",
+"uh_1d_rocket_ss11",
+"uh_1d_xm18"
+],
+"uk_17_pdr_m10_achilles": [
+"uk_17_pdr_m10_achilles_default"
+],
+"uk_17_pdr_m10_achilles_norfolk_yeomanry": [
+"uk_17_pdr_m10_achilles_default"
+],
+"uk_3_inch_gun_carrier": [
+"tank_weapon_preset_default"
+],
+"uk_9a33bm2": [
+"tank_weapon_preset_default"
+],
+"uk_9a35_m": [
+"ussr_9a35_m2_default"
+],
+"uk_a17_mk_1_tetrarch": [
+"tank_weapon_preset_default"
+],
+"uk_a1e1_independent": [
+"tank_weapon_preset_default"
+],
+"uk_a25_mk_8": [
+"tank_weapon_preset_default"
+],
+"uk_a27m_cromwell_1": [
+"uk_a27m_cromwell_I_default"
+],
+"uk_a27m_cromwell_5": [
+"uk_a27m_cromwell_5_default"
+],
+"uk_a27m_cromwell_5_rp3": [
+"tank_weapon_preset_default"
+],
+"uk_a30_challenger": [
+"tank_weapon_preset_default"
+],
+"uk_a30_sp_avenger": [
+"tank_weapon_preset_default"
+],
+"uk_a30_sp_avenger_kit_3rank": [
+"tank_weapon_preset_default"
+],
+"uk_a39_tortoise": [
+"tank_weapon_preset_default"
+],
+"uk_a_12_mk_2_matilda_2": [
+"tank_weapon_preset_default"
+],
+"uk_a_13_mk1": [
+"tank_weapon_preset_default"
+],
+"uk_a_13_mk1_3rd_rtr": [
+"tank_weapon_preset_default"
+],
+"uk_a_13_mk2": [
+"uk_a_13_mk2_default"
+],
+"uk_a_13_mk2_1939": [
+"tank_weapon_preset_default"
+],
+"uk_a_22_mk_1_churchill_1941": [
+"tank_weapon_preset_default"
+],
+"uk_a_22b_mk_3_churchill_1942": [
+"uk_a_22b_mk_3_churchill_1942_default"
+],
+"uk_a_22f_mk_7_churchill_1944": [
+"uk_a_22f_mk_7_churchill_1944_default"
+],
+"uk_a_22f_mk_7_churchill_crocodile": [
+"tank_weapon_preset_default"
+],
+"uk_a_33_excelsior": [
+"tank_weapon_preset_default"
+],
+"uk_a_34_comet": [
+"uk_a_34_comet_default"
+],
+"uk_a_34_comet_iron_duke": [
+"uk_a_34_comet_default"
+],
+"uk_a_43_black_prince": [
+"uk_a_43_black_prince_default"
+],
+"uk_ac1_sentinel": [
+"tank_weapon_preset_default"
+],
+"uk_ac4_thunderbolt": [
+"uk_ac4_thunderbolt_default"
+],
+"uk_adats_m113a3": [
+"tank_weapon_preset_default"
+],
+"uk_ajax": [
+"tank_weapon_preset_default"
+],
+"uk_alecto_mk_1": [
+"tank_weapon_preset_default"
+],
+"uk_arjun_mk1": [
+"tank_weapon_preset_default"
+],
+"uk_armored_car_aec_mk_2": [
+"tank_weapon_preset_default"
+],
+"uk_armored_car_mk_2_aa": [
+"tank_weapon_preset_default"
+],
+"uk_as_90_mk_2": [
+"tank_weapon_preset_default"
+],
+"uk_badger": [
+"tank_weapon_preset_default"
+],
+"uk_bosvark": [
+"tank_weapon_preset_default"
+],
+"uk_boxer_crv_block2": [
+"tank_weapon_preset_default"
+],
+"uk_centurion_action_x": [
+"tank_weapon_preset_default"
+],
+"uk_centurion_mk_1": [
+"uk_centurion_mk_1_default"
+],
+"uk_centurion_mk_10": [
+"uk_centurion_mk_10_default"
+],
+"uk_centurion_mk_2": [
+"tank_weapon_preset_default"
+],
+"uk_centurion_mk_3": [
+"tank_weapon_preset_default"
+],
+"uk_centurion_mk_3_ss11": [
+"tank_weapon_preset_default"
+],
+"uk_centurion_mk_5_avre_era": [
+"uk_centurion_mk_5_avre_default"
+],
+"uk_centurion_mk_5_raac": [
+"tank_weapon_preset_default"
+],
+"uk_centurion_shot_kal_d": [
+"tank_weapon_preset_default"
+],
+"uk_challenger_1": [
+"tank_weapon_preset_default"
+],
+"uk_challenger_1_mk_3_gulf": [
+"tank_weapon_preset_default"
+],
+"uk_challenger_2_bn": [
+"tank_weapon_preset_default"
+],
+"uk_challenger_2_dorchester": [
+"uk_challenger_2_dorchester_default"
+],
+"uk_challenger_2_lep": [
+"tank_weapon_preset_default"
+],
+"uk_challenger_2_megatron": [
+"tank_weapon_preset_default"
+],
+"uk_challenger_2_megatron_sm": [
+"tank_weapon_preset_default"
+],
+"uk_challenger_2_tes": [
+"tank_weapon_preset_default"
+],
+"uk_challenger_2e": [
+"tank_weapon_preset_default"
+],
+"uk_challenger_II": [
+"tank_weapon_preset_default"
+],
+"uk_challenger_II_yt_cup_2019": [
+"tank_weapon_preset_default"
+],
+"uk_challenger_mk_3": [
+"uk_challenger_mk_3_default"
+],
+"uk_charioteer_mk_7": [
+"uk_charioteer_mk_7_default"
+],
+"uk_chieftain_900": [
+"tank_weapon_preset_default"
+],
+"uk_chieftain_marksman": [
+"uk_chieftain_marksman_default"
+],
+"uk_chieftain_mk_10": [
+"uk_chieftain_mk_10_default"
+],
+"uk_chieftain_mk_3": [
+"uk_chieftain_mk_3_default"
+],
+"uk_chieftain_mk_5": [
+"tank_weapon_preset_default"
+],
+"uk_churchill_avre": [
+"tank_weapon_preset_default"
+],
+"uk_churchill_na75": [
+"tank_weapon_preset_default"
+],
+"uk_concept3_ngac": [
+"tank_weapon_preset_default"
+],
+"uk_conqueror_mk_2": [
+"uk_mk_2_conqueror_default"
+],
+"uk_cruiser_ram_1": [
+"tank_weapon_preset_default"
+],
+"uk_crusader_aa_mk_1": [
+"tank_weapon_preset_default"
+],
+"uk_crusader_aa_mk_2": [
+"tank_weapon_preset_default"
+],
+"uk_crusader_aa_mk_2_kit_3rank": [
+"tank_weapon_preset_default"
+],
+"uk_crusader_aa_mk_2_tutorial": [
+"tank_weapon_preset_default"
+],
+"uk_crusader_mk_2": [
+"uk_crusader_mk_2_default"
+],
+"uk_crusader_mk_2_the_saint": [
+"uk_crusader_mk_2_default"
+],
+"uk_crusader_mk_3": [
+"uk_crusader_mk_3_default"
+],
+"uk_daimler_mk_2": [
+"tank_weapon_preset_default"
+],
+"uk_desert_warrior": [
+"tank_weapon_preset_default"
+],
+"uk_eland_90_mk_7": [
+"tank_weapon_preset_default"
+],
+"uk_falcon": [
+"uk_falcon_default"
+],
+"uk_fv102_striker": [
+"tank_weapon_preset_default"
+],
+"uk_fv107_scimitar": [
+"tank_weapon_preset_default"
+],
+"uk_fv107_scimitar_mk2": [
+"tank_weapon_preset_default"
+],
+"uk_fv221_caernarvon": [
+"uk_fv221_caernarvon_default"
+],
+"uk_fv4004_conway": [
+"tank_weapon_preset_default"
+],
+"uk_fv4005": [
+"tank_weapon_preset_default"
+],
+"uk_fv4202": [
+"tank_weapon_preset_default"
+],
+"uk_fv438_swingfire": [
+"tank_weapon_preset_default"
+],
+"uk_fv510_isv": [
+"tank_weapon_preset_default"
+],
+"uk_fv721_fox": [
+"tank_weapon_preset_default"
+],
+"uk_g6_spg": [
+"tank_weapon_preset_default"
+],
+"uk_garford_putilov_event": [
+"tank_weapon_preset_default"
+],
+"uk_khalid": [
+"tank_weapon_preset_default"
+],
+"uk_m109a1": [
+"tank_weapon_preset_default"
+],
+"uk_m1a1_aim_abrams": [
+"tank_weapon_preset_default"
+],
+"uk_m1a2_sep3_abrams": [
+"tank_weapon_preset_default"
+],
+"uk_m3_stuart": [
+"tank_weapon_preset_default"
+],
+"uk_m3a1_stuart": [
+"tank_weapon_preset_default"
+],
+"uk_m44": [
+"tank_weapon_preset_default"
+],
+"uk_m4a5_ram_2": [
+"us_m4a5_ram_2_default"
+],
+"uk_mark_v": [
+"tank_weapon_preset_default"
+],
+"uk_mark_v_event": [
+"tank_weapon_preset_default"
+],
+"uk_marmon_herrington_mk_6_2pdr": [
+"tank_weapon_preset_default"
+],
+"uk_marmon_herrington_mk_6_6pdr": [
+"tank_weapon_preset_default"
+],
+"uk_matilda_hedgehog": [
+"tank_weapon_preset_default"
+],
+"uk_mk1_grant": [
+"tank_weapon_preset_default"
+],
+"uk_olifant_mk_1a": [
+"tank_weapon_preset_default"
+],
+"uk_olifant_mk_2": [
+"uk_olifant_mk_2_default"
+],
+"uk_olifant_optimering": [
+"tank_weapon_preset_default"
+],
+"uk_ram_90mm_aa": [
+"tank_weapon_preset_default"
+],
+"uk_ratel_20": [
+"tank_weapon_preset_default"
+],
+"uk_ratel_90": [
+"tank_weapon_preset_default"
+],
+"uk_ratel_zt3": [
+"tank_weapon_preset_default"
+],
+"uk_rooikat_105_td": [
+"tank_weapon_preset_default"
+],
+"uk_rooikat_76": [
+"tank_weapon_preset_default"
+],
+"uk_rooikat_mttd": [
+"tank_weapon_preset_default"
+],
+"uk_rooikat_za_35": [
+"uk_rooikat_za_35_default"
+],
+"uk_saint_chamond_event": [
+"tank_weapon_preset_default"
+],
+"uk_sarc_mk4_a": [
+"tank_weapon_preset_default"
+],
+"uk_sherman_II": [
+"us_m4a1_1942_sherman_default"
+],
+"uk_sherman_ic_firefly": [
+"tank_weapon_preset_default"
+],
+"uk_sherman_vc_firefly": [
+"uk_sherman_vc_firefly_default"
+],
+"uk_sherman_vc_firefly_kit_3rank": [
+"uk_sherman_vc_firefly_default"
+],
+"uk_shir_2": [
+"tank_weapon_preset_default"
+],
+"uk_skink_aa": [
+"uk_skink_aa_default"
+],
+"uk_sky_sabre_fcs": [
+"tank_weapon_preset_default"
+],
+"uk_sp_17_pdr_valentine": [
+"tank_weapon_preset_default"
+],
+"uk_stormer_air_defence": [
+"tank_weapon_preset_default"
+],
+"uk_stormer_hvm": [
+"tank_weapon_preset_default"
+],
+"uk_t17e2": [
+"uk_t17e2_default"
+],
+"uk_t_90s_bheeshma": [
+"tank_weapon_preset_default"
+],
+"uk_tog_2": [
+"tank_weapon_preset_default"
+],
+"uk_tracked_rapier": [
+"tank_weapon_preset_default"
+],
+"uk_ttd": [
+"tank_weapon_preset_default"
+],
+"uk_valentine_mk_1": [
+"uk_valentine_mk_1_default"
+],
+"uk_valentine_mk_11": [
+"tank_weapon_preset_default"
+],
+"uk_valentine_mk_9": [
+"tank_weapon_preset_default"
+],
+"uk_vfm_5": [
+"uk_vfm_5__default"
+],
+"uk_vickers_gbt_155": [
+"tank_weapon_preset_default"
+],
+"uk_vickers_mbt_mk_1": [
+"tank_weapon_preset_default"
+],
+"uk_vickers_mbt_mk_3": [
+"tank_weapon_preset_default"
+],
+"uk_vickers_mk7": [
+"tank_weapon_preset_default"
+],
+"uk_vickers_mk_11": [
+"tank_weapon_preset_default"
+],
+"uk_vickers_mk_6_aa_mk_1": [
+"tank_weapon_preset_default"
+],
+"uk_vijayanta": [
+"tank_weapon_preset_default"
+],
+"uk_ystervark_spaa": [
+"tank_weapon_preset_default"
+],
+"us_adats_bradley": [
+"tank_weapon_preset_default"
+],
+"us_ags_teledyne": [
+"tank_weapon_preset_default"
+],
+"us_amx_13_75": [
+"fr_amx_13_75_default"
+],
+"us_amx_13_90": [
+"fr_amx_13_90_default"
+],
+"us_ccvl": [
+"tank_weapon_preset_default"
+],
+"us_efv_p1": [
+"tank_weapon_preset_default"
+],
+"us_halftrack_m13": [
+"us_halftrack_m13_default"
+],
+"us_halftrack_m15": [
+"us_halftrack_m15_default"
+],
+"us_halftrack_m16": [
+"us_halftrack_m16_default"
+],
+"us_halftrack_m3_75mm_gmc": [
+"tank_weapon_preset_default"
+],
+"us_hstv_l": [
+"us_hstv_l_default"
+],
+"us_lav_ad": [
+"tank_weapon_preset_default"
+],
+"us_losat_ccv": [
+"tank_weapon_preset_default"
+],
+"us_lvt_4_zis_2": [
+"tank_weapon_preset_default"
+],
+"us_lvt_a1_m24": [
+"tank_weapon_preset_default"
+],
+"us_lvt_a_1": [
+"tank_weapon_preset_default"
+],
+"us_lvt_a_1_trb": [
+"tank_weapon_preset_default"
+],
+"us_lvt_a_4": [
+"tank_weapon_preset_default"
+],
+"us_m10": [
+"us_m10_default"
+],
+"us_m103": [
+"tank_weapon_preset_default"
+],
+"us_m109a1": [
+"tank_weapon_preset_default"
+],
+"us_m10_booker_late": [
+"tank_weapon_preset_default"
+],
+"us_m1128_mgs": [
+"tank_weapon_preset_default"
+],
+"us_m1128_wolfpack": [
+"tank_weapon_preset_default"
+],
+"us_m1296_dragoon": [
+"tank_weapon_preset_default"
+],
+"us_m163_vulcan": [
+"us_m163_vulcan_default"
+],
+"us_m18_hellcat": [
+"us_m18_hellcat_default"
+],
+"us_m18_hellcat_black_cat": [
+"tank_weapon_preset_default"
+],
+"us_m18_hellcat_black_cat_race": [
+"tank_weapon_preset_default"
+],
+"us_m18_hellcat_kit_3rank": [
+"us_m18_hellcat_default"
+],
+"us_m18_super_hellcat": [
+"tank_weapon_preset_default"
+],
+"us_m19": [
+"us_m19_default"
+],
+"us_m1_abrams": [
+"tank_weapon_preset_default"
+],
+"us_m1_abrams_kvt": [
+"us_m1_abrams_kvt_default"
+],
+"us_m1_ip_abrams": [
+"us_m1_ip_abrams_default"
+],
+"us_m1a1_abrams": [
+"tank_weapon_preset_default"
+],
+"us_m1a1_abrams_yt_cup_2019": [
+"tank_weapon_preset_default"
+],
+"us_m1a1_aim_abrams": [
+"tank_weapon_preset_default"
+],
+"us_m1a1_hc_abrams": [
+"tank_weapon_preset_default"
+],
+"us_m1a1_hc_usmc": [
+"us_m1a1_hc_usmc_default"
+],
+"us_m1a1_hc_usmc_sm": [
+"us_m1a1_hc_usmc_default"
+],
+"us_m1a2_abrams": [
+"us_m1a2_abrams_default"
+],
+"us_m1a2_sep2_abrams": [
+"tank_weapon_preset_default"
+],
+"us_m1a2_sep2_abrams_trophy": [
+"tank_weapon_preset_default"
+],
+"us_m1a2_sep3_abrams": [
+"tank_weapon_preset_default"
+],
+"us_m1a2_sep_abrams": [
+"us_m1a2_sep_abrams_default"
+],
+"us_m22_locust": [
+"us_m22_locust_default"
+],
+"us_m247": [
+"us_m247_default"
+],
+"us_m24_chaffee": [
+"us_m24_chaffee_default"
+],
+"us_m24_chaffee_tl": [
+"us_m24_chaffee_default"
+],
+"us_m26_pershing": [
+"us_m26_pershing_default"
+],
+"us_m26_pershing_tutorial": [
+"tank_weapon_preset_default"
+],
+"us_m26_t99": [
+"tank_weapon_preset_default"
+],
+"us_m26e1_pershing": [
+"tank_weapon_preset_default"
+],
+"us_m2_medium": [
+"tank_weapon_preset_default"
+],
+"us_m2a2": [
+"tank_weapon_preset_default"
+],
+"us_m2a4": [
+"tank_weapon_preset_default"
+],
+"us_m2a4_1st_armor_div": [
+"tank_weapon_preset_default"
+],
+"us_m36": [
+"tank_weapon_preset_default"
+],
+"us_m36b2": [
+"tank_weapon_preset_default"
+],
+"us_m3_bradley": [
+"us_m3_bradley_default"
+],
+"us_m3_lee": [
+"us_m3_lee_default"
+],
+"us_m3_stuart": [
+"tank_weapon_preset_default"
+],
+"us_m3a1_stuart": [
+"tank_weapon_preset_default"
+],
+"us_m3a1_stuart_nvidia": [
+"tank_weapon_preset_default"
+],
+"us_m3a1_stuart_usmc": [
+"tank_weapon_preset_default"
+],
+"us_m3a3_bradley": [
+"tank_weapon_preset_default"
+],
+"us_m41_walker_bulldog": [
+"us_m41_walker_bulldog_default"
+],
+"us_m42_duster": [
+"us_m42_duster_default"
+],
+"us_m44": [
+"tank_weapon_preset_default"
+],
+"us_m46_patton": [
+"us_m46_patton_default"
+],
+"us_m46_patton_73_armor_bat": [
+"tank_weapon_preset_default"
+],
+"us_m47_patton_II": [
+"us_m47_patton_II_default"
+],
+"us_m48a1_patton_III": [
+"tank_weapon_preset_default"
+],
+"us_m4_sherman": [
+"us_m4_sherman_default"
+],
+"us_m4_sherman_calliope": [
+"tank_weapon_preset_default"
+],
+"us_m4_sherman_promo": [
+"us_m4_sherman_default"
+],
+"us_m4_t26": [
+"tank_weapon_preset_default"
+],
+"us_m4a1_1942_sherman": [
+"us_m4a1_1942_sherman_default"
+],
+"us_m4a1_76w_sherman": [
+"us_m4a1_76w_sherman_default"
+],
+"us_m4a2_1944_germ": [
+"us_m4a2_1944_default"
+],
+"us_m4a2_76w_sherman": [
+"us_m4a2_76w_sherman_default"
+],
+"us_m4a2_76w_sherman_tutorial": [
+"tank_weapon_preset_default"
+],
+"us_m4a2_sherman": [
+"us_m4a2_1944_default"
+],
+"us_m4a3_105_sherman": [
+"tank_weapon_preset_default"
+],
+"us_m4a3e2_76w_sherman_jumbo": [
+"us_m4a1_76w_sherman_default"
+],
+"us_m4a3e2_sherman_jumbo": [
+"us_m4a3e2_sherman_jumbo_default"
+],
+"us_m4a3e2_sherman_jumbo_cobra_king": [
+"tank_weapon_preset_default"
+],
+"us_m4a3e8_76w_sherman": [
+"us_m4a3e8_76w_sherman_default"
+],
+"us_m4a3e8_76w_sherman_kit_3rank": [
+"us_m4a3e8_76w_sherman_default"
+],
+"us_m4a5_ram_2": [
+"us_m4a5_ram_2_default"
+],
+"us_m50_ontos": [
+"tank_weapon_preset_default"
+],
+"us_m55": [
+"tank_weapon_preset_default"
+],
+"us_m551": [
+"tank_weapon_preset_default"
+],
+"us_m551_76": [
+"tank_weapon_preset_default"
+],
+"us_m551_football": [
+"tank_weapon_preset_default"
+],
+"us_m56_scorpion": [
+"tank_weapon_preset_default"
+],
+"us_m5a1_stuart": [
+"us_m5a1_stuart_default"
+],
+"us_m5a1_stuart_canadian_5st_arm": [
+"us_m5a1_stuart_default"
+],
+"us_m5a1_stuart_td": [
+"us_m5a1_stuart_default"
+],
+"us_m60": [
+"tank_weapon_preset_default"
+],
+"us_m60_120s": [
+"tank_weapon_preset_default"
+],
+"us_m60a1": [
+"us_m60a1_default"
+],
+"us_m60a1_rise_mod": [
+"tank_weapon_preset_default"
+],
+"us_m60a1_rise_passive_era": [
+"us_m60a1_default"
+],
+"us_m60a2": [
+"tank_weapon_preset_default"
+],
+"us_m60a3_slep": [
+"tank_weapon_preset_default"
+],
+"us_m60a3_tts": [
+"us_m60a3_tts_default"
+],
+"us_m6a1": [
+"us_m6a1_default"
+],
+"us_m6a2e1": [
+"tank_weapon_preset_default"
+],
+"us_m7": [
+"tank_weapon_preset_default"
+],
+"us_m728": [
+"tank_weapon_preset_default"
+],
+"us_m8_greyhound": [
+"tank_weapon_preset_default"
+],
+"us_m8_scott": [
+"us_m8_scott_default"
+],
+"us_m8_scott_snowball": [
+"us_m8_scott_default"
+],
+"us_m8a1": [
+"tank_weapon_preset_default"
+],
+"us_m901_itv": [
+"tank_weapon_preset_default"
+],
+"us_magach_3": [
+"tank_weapon_preset_default"
+],
+"us_mbt_70": [
+"tank_weapon_preset_default"
+],
+"us_merkava_mk_1": [
+"tank_weapon_preset_default"
+],
+"us_merkava_mk_2b_late": [
+"tank_weapon_preset_default"
+],
+"us_merkava_mk_3d": [
+"tank_weapon_preset_default"
+],
+"us_mim_72_chaparral": [
+"tank_weapon_preset_default"
+],
+"us_mk1_grant": [
+"tank_weapon_preset_default"
+],
+"us_nasams_fcs": [
+"tank_weapon_preset_default"
+],
+"us_rdf_lt": [
+"us_rdf_lt_default"
+],
+"us_skink_aa": [
+"uk_skink_aa_default"
+],
+"us_skink_aa_kit_3rank": [
+"uk_skink_aa_default"
+],
+"us_sl_amraam_fcs": [
+"tank_weapon_preset_default"
+],
+"us_stingray": [
+"tank_weapon_preset_default"
+],
+"us_t114": [
+"tank_weapon_preset_default"
+],
+"us_t14": [
+"us_t14_default"
+],
+"us_t18_e2": [
+"tank_weapon_preset_default"
+],
+"us_t1e1": [
+"tank_weapon_preset_default"
+],
+"us_t1e1_90": [
+"tank_weapon_preset_default"
+],
+"us_t20": [
+"tank_weapon_preset_default"
+],
+"us_t25": [
+"tank_weapon_preset_default"
+],
+"us_t26e4_superpershing": [
+"us_t26e4_superpershing_default"
+],
+"us_t26e5": [
+"tank_weapon_preset_default"
+],
+"us_t28": [
+"tank_weapon_preset_default"
+],
+"us_t29": [
+"tank_weapon_preset_default"
+],
+"us_t30": [
+"tank_weapon_preset_default"
+],
+"us_t32": [
+"us_t32_default"
+],
+"us_t32e1": [
+"us_t32_default"
+],
+"us_t34": [
+"tank_weapon_preset_default"
+],
+"us_t54e1": [
+"tank_weapon_preset_default"
+],
+"us_t54e2": [
+"tank_weapon_preset_default"
+],
+"us_t55e1": [
+"tank_weapon_preset_default"
+],
+"us_t58": [
+"tank_weapon_preset_default"
+],
+"us_t77e1": [
+"tank_weapon_preset_default"
+],
+"us_t86": [
+"tank_weapon_preset_default"
+],
+"us_t92": [
+"us_t92_default"
+],
+"us_t95": [
+"tank_weapon_preset_default"
+],
+"us_t95e1": [
+"us_t95e1_default"
+],
+"us_xm1_chrysler": [
+"tank_weapon_preset_default"
+],
+"us_xm1_gm": [
+"tank_weapon_preset_default"
+],
+"us_xm246": [
+"tank_weapon_preset_default"
+],
+"us_xm_8": [
+"tank_weapon_preset_default"
+],
+"us_xm_800t": [
+"tank_weapon_preset_default"
+],
+"us_xm_803": [
+"tank_weapon_preset_default"
+],
+"us_xm_975_roland": [
+"tank_weapon_preset_default"
+],
+"ussr_2s1": [
+"tank_weapon_preset_default"
+],
+"ussr_2s19_m1": [
+"tank_weapon_preset_default"
+],
+"ussr_2s19_m2": [
+"tank_weapon_preset_default"
+],
+"ussr_2s25": [
+"tank_weapon_preset_default"
+],
+"ussr_2s25m": [
+"tank_weapon_preset_default"
+],
+"ussr_2s38": [
+"ussr_2s38_default"
+],
+"ussr_2s3m": [
+"tank_weapon_preset_default"
+],
+"ussr_9a33bm3": [
+"tank_weapon_preset_default"
+],
+"ussr_9a35_m2": [
+"ussr_9a35_m2_default"
+],
+"ussr_9p149": [
+"tank_weapon_preset_default"
+],
+"ussr_9p157": [
+"tank_weapon_preset_default"
+],
+"ussr_a_12_mk_2_matilda_2A_F96": [
+"tank_weapon_preset_default"
+],
+"ussr_asu_57": [
+"tank_weapon_preset_default"
+],
+"ussr_asu_85": [
+"tank_weapon_preset_default"
+],
+"ussr_ba_11": [
+"tank_weapon_preset_default"
+],
+"ussr_bm_13n": [
+"tank_weapon_preset_default"
+],
+"ussr_bm_31_12": [
+"tank_weapon_preset_default"
+],
+"ussr_bm_8_24": [
+"tank_weapon_preset_default"
+],
+"ussr_bmd_4": [
+"tank_weapon_preset_default"
+],
+"ussr_bmd_4m": [
+"ussr_bmd_4m_default"
+],
+"ussr_bmd_4m2": [
+"tank_weapon_preset_default"
+],
+"ussr_bmp_1": [
+"ussr_bmp_1_default"
+],
+"ussr_bmp_2": [
+"ussr_bmp_2_default"
+],
+"ussr_bmp_2m": [
+"tank_weapon_preset_default"
+],
+"ussr_bmp_3": [
+"tank_weapon_preset_default"
+],
+"ussr_bmpt": [
+"tank_weapon_preset_default"
+],
+"ussr_bmpt_72": [
+"ussr_bmpt_default"
+],
+"ussr_bt_5": [
+"tank_weapon_preset_default"
+],
+"ussr_bt_7_1937": [
+"ussr_bt_7_1937_default"
+],
+"ussr_bt_7_1937_td": [
+"ussr_bt_7_1937_default"
+],
+"ussr_bt_7_m": [
+"ussr_bt_7_m_default"
+],
+"ussr_bt_7_m_816": [
+"ussr_bt_7_m_default"
+],
+"ussr_bt_7a_f32": [
+"tank_weapon_preset_default"
+],
+"ussr_btr_152a": [
+"ussr_btr_152a_default"
+],
+"ussr_btr_152d": [
+"tank_weapon_preset_default"
+],
+"ussr_btr_80a": [
+"tank_weapon_preset_default"
+],
+"ussr_btr_82at": [
+"tank_weapon_preset_default"
+],
+"ussr_btr_zd": [
+"ussr_btr_zd_default"
+],
+"ussr_buk_m3_fcs": [
+"tank_weapon_preset_default"
+],
+"ussr_garford_putilov": [
+"tank_weapon_preset_default"
+],
+"ussr_gaz_4m": [
+"ussr_gaz_4m_default"
+],
+"ussr_gaz_dshk": [
+"tank_weapon_preset_default"
+],
+"ussr_gaz_mm_72k": [
+"tank_weapon_preset_default"
+],
+"ussr_is_1": [
+"ussr_is_1_default"
+],
+"ussr_is_1_kit_3rank": [
+"ussr_is_1_default"
+],
+"ussr_is_2_1943": [
+"tank_weapon_preset_default"
+],
+"ussr_is_2_1944": [
+"ussr_is_2_1944_default"
+],
+"ussr_is_2_1944_321": [
+"ussr_is_2_1944_default"
+],
+"ussr_is_2_1944_revenge": [
+"tank_weapon_preset_default"
+],
+"ussr_is_2m_kit_4rank": [
+"tank_weapon_preset_default"
+],
+"ussr_is_3": [
+"ussr_is_3_default"
+],
+"ussr_is_4m": [
+"ussr_is_4m_default"
+],
+"ussr_is_6": [
+"ussr_is_6_default"
+],
+"ussr_is_7": [
+"tank_weapon_preset_default"
+],
+"ussr_isu_122": [
+"tank_weapon_preset_default"
+],
+"ussr_isu_122s": [
+"tank_weapon_preset_default"
+],
+"ussr_isu_152": [
+"ussr_isu_152_default"
+],
+"ussr_it_1": [
+"tank_weapon_preset_default"
+],
+"ussr_kv_122": [
+"tank_weapon_preset_default"
+],
+"ussr_kv_1_L_11": [
+"ussr_kv_1_L_11_default"
+],
+"ussr_kv_1_zis_5": [
+"tank_weapon_preset_default"
+],
+"ussr_kv_1e": [
+"tank_weapon_preset_default"
+],
+"ussr_kv_1s": [
+"ussr_kv_1s_default"
+],
+"ussr_kv_220": [
+"tank_weapon_preset_default"
+],
+"ussr_kv_2_1939": [
+"tank_weapon_preset_default"
+],
+"ussr_kv_2_1940": [
+"tank_weapon_preset_default"
+],
+"ussr_kv_2_zis_6": [
+"tank_weapon_preset_default"
+],
+"ussr_kv_7_u13": [
+"tank_weapon_preset_default"
+],
+"ussr_kv_8": [
+"tank_weapon_preset_default"
+],
+"ussr_kv_85": [
+"ussr_kv_85_default"
+],
+"ussr_m3c": [
+"us_m3_lee_default"
+],
+"ussr_m4a2_76w_sherman": [
+"us_m4a2_76w_sherman_default"
+],
+"ussr_m53_59": [
+"tank_weapon_preset_default"
+],
+"ussr_m53_59_kit_4rank": [
+"tank_weapon_preset_default"
+],
+"ussr_m551_football": [
+"tank_weapon_preset_default"
+],
+"ussr_object_120": [
+"ussr_object_120_default"
+],
+"ussr_object_140": [
+"tank_weapon_preset_default"
+],
+"ussr_object_248": [
+"tank_weapon_preset_default"
+],
+"ussr_object_268": [
+"tank_weapon_preset_default"
+],
+"ussr_object_279": [
+"tank_weapon_preset_default"
+],
+"ussr_object_292": [
+"tank_weapon_preset_default"
+],
+"ussr_object_416": [
+"tank_weapon_preset_default"
+],
+"ussr_object_435": [
+"tank_weapon_preset_default"
+],
+"ussr_object_685": [
+"ussr_object_685_default"
+],
+"ussr_object_775": [
+"tank_weapon_preset_default"
+],
+"ussr_object_906": [
+"ussr_object_906_default"
+],
+"ussr_pantsyr_s1": [
+"tank_weapon_preset_default"
+],
+"ussr_pantsyr_sm_sv": [
+"tank_weapon_preset_default"
+],
+"ussr_pt_76_57": [
+"tank_weapon_preset_default"
+],
+"ussr_pt_76b": [
+"ussr_pt_76b_default"
+],
+"ussr_pzkpfw_III_ausf_J_L42": [
+"germ_pzkpfw_III_ausf_F_default"
+],
+"ussr_pzkpfw_V": [
+"tank_weapon_preset_default"
+],
+"ussr_rbt_5": [
+"tank_weapon_preset_default"
+],
+"ussr_sdkfz_251_21_kit_3rank": [
+"germ_sdkfz_251_21_default"
+],
+"ussr_smk": [
+"ussr_smk_default"
+],
+"ussr_su_100Y": [
+"tank_weapon_preset_default"
+],
+"ussr_su_100_1945": [
+"tank_weapon_preset_default"
+],
+"ussr_su_100p": [
+"tank_weapon_preset_default"
+],
+"ussr_su_122": [
+"tank_weapon_preset_default"
+],
+"ussr_su_122P": [
+"tank_weapon_preset_default"
+],
+"ussr_su_122_54": [
+"tank_weapon_preset_default"
+],
+"ussr_su_152": [
+"ussr_su_152_default"
+],
+"ussr_su_57": [
+"tank_weapon_preset_default"
+],
+"ussr_su_57b": [
+"tank_weapon_preset_default"
+],
+"ussr_su_5_1": [
+"tank_weapon_preset_default"
+],
+"ussr_su_76d": [
+"tank_weapon_preset_default"
+],
+"ussr_su_76m_1943": [
+"tank_weapon_preset_default"
+],
+"ussr_su_76m_5st_kav_corps": [
+"tank_weapon_preset_default"
+],
+"ussr_su_85_1943": [
+"tank_weapon_preset_default"
+],
+"ussr_su_85a": [
+"tank_weapon_preset_default"
+],
+"ussr_su_85m": [
+"tank_weapon_preset_default"
+],
+"ussr_t_10a": [
+"tank_weapon_preset_default"
+],
+"ussr_t_10m": [
+"tank_weapon_preset_default"
+],
+"ussr_t_126sp": [
+"tank_weapon_preset_default"
+],
+"ussr_t_26E": [
+"ussr_t_26_1940_default"
+],
+"ussr_t_26_1940": [
+"ussr_t_26_1940_default"
+],
+"ussr_t_26_1940_1st_GvTBr": [
+"ussr_t_26_1940_default"
+],
+"ussr_t_26_4": [
+"tank_weapon_preset_default"
+],
+"ussr_t_28": [
+"ussr_t_28_default"
+],
+"ussr_t_28E": [
+"ussr_t_28e_default"
+],
+"ussr_t_28_1938": [
+"ussr_t_28_1938_default"
+],
+"ussr_t_34E": [
+"tank_weapon_preset_default"
+],
+"ussr_t_34E_STZ": [
+"ussr_t_34_1941_default"
+],
+"ussr_t_34_100": [
+"tank_weapon_preset_default"
+],
+"ussr_t_34_1940_l_11": [
+"ussr_t_34_1941_l_11_default"
+],
+"ussr_t_34_1941": [
+"ussr_t_34_1941_default"
+],
+"ussr_t_34_1941_57": [
+"tank_weapon_preset_default"
+],
+"ussr_t_34_1941_cast_turret": [
+"tank_weapon_preset_default"
+],
+"ussr_t_34_1941_l_11": [
+"ussr_t_34_1941_l_11_default"
+],
+"ussr_t_34_1942": [
+"ussr_t_34_1942_default"
+],
+"ussr_t_34_57_1943": [
+"ussr_t_34_57_1943_default"
+],
+"ussr_t_34_85E": [
+"tank_weapon_preset_default"
+],
+"ussr_t_34_85_d_5t": [
+"ussr_t_34_85_d_5t_default"
+],
+"ussr_t_34_85_stp_s53": [
+"tank_weapon_preset_default"
+],
+"ussr_t_34_85_zis_53": [
+"ussr_t_34_85_zis_53_default"
+],
+"ussr_t_34_85_zis_53_kit_3rank": [
+"ussr_t_34_85_zis_53_default"
+],
+"ussr_t_34_85_zis_53_v80": [
+"ussr_t_34_85_zis_53_default"
+],
+"ussr_t_35": [
+"tank_weapon_preset_default"
+],
+"ussr_t_44": [
+"tank_weapon_preset_default"
+],
+"ussr_t_44_100": [
+"ussr_t_44_100_default"
+],
+"ussr_t_44_122": [
+"tank_weapon_preset_default"
+],
+"ussr_t_44_kit_4rank": [
+"tank_weapon_preset_default"
+],
+"ussr_t_44_po": [
+"tank_weapon_preset_default"
+],
+"ussr_t_50": [
+"ussr_t_50_default"
+],
+"ussr_t_50_for_tutorial": [
+"tank_weapon_preset_default"
+],
+"ussr_t_54_1947": [
+"ussr_t_54_1947_default"
+],
+"ussr_t_54_1949": [
+"ussr_t_54_1951_default"
+],
+"ussr_t_54_1951": [
+"ussr_t_54_1951_default"
+],
+"ussr_t_55_am": [
+"ussr_t_55_am_default"
+],
+"ussr_t_55_amd_1": [
+"tank_weapon_preset_default"
+],
+"ussr_t_55a": [
+"ussr_t_55a_default"
+],
+"ussr_t_60_1941": [
+"tank_weapon_preset_default"
+],
+"ussr_t_62": [
+"t_62_default"
+],
+"ussr_t_62m1": [
+"tank_weapon_preset_default"
+],
+"ussr_t_64_b_1984": [
+"ussr_t_64_b_1984_default"
+],
+"ussr_t_64a_1971": [
+"tank_weapon_preset_default"
+],
+"ussr_t_70_1942": [
+"ussr_t_70_1942_default"
+],
+"ussr_t_72a": [
+"ussr_t_72a_default"
+],
+"ussr_t_72av_turms": [
+"ussr_t_72av_turms_default"
+],
+"ussr_t_72b": [
+"tank_weapon_preset_default"
+],
+"ussr_t_72b3_2011": [
+"tank_weapon_preset_default"
+],
+"ussr_t_72b3_2017_race": [
+"tank_weapon_preset_default"
+],
+"ussr_t_72b3_arena": [
+"tank_weapon_preset_default"
+],
+"ussr_t_72b3_arena_m": [
+"tank_weapon_preset_default"
+],
+"ussr_t_72b_1989": [
+"tank_weapon_preset_default"
+],
+"ussr_t_72m2_moderna": [
+"ussr_t_72m2_moderna_default"
+],
+"ussr_t_80": [
+"tank_weapon_preset_default"
+],
+"ussr_t_80b": [
+"ussr_t_80b_default"
+],
+"ussr_t_80bvm": [
+"ussr_t_80bvm_default"
+],
+"ussr_t_80u": [
+"tank_weapon_preset_default"
+],
+"ussr_t_80u_race": [
+"tank_weapon_preset_default"
+],
+"ussr_t_80u_yt_cup_2019": [
+"tank_weapon_preset_default"
+],
+"ussr_t_80ud": [
+"ussr_t_80ud_default"
+],
+"ussr_t_80ue1": [
+"ussr_t_80ue1_default"
+],
+"ussr_t_80ue1_sm": [
+"ussr_t_80ue1_default"
+],
+"ussr_t_80uk": [
+"tank_weapon_preset_default"
+],
+"ussr_t_80um2": [
+"tank_weapon_preset_default"
+],
+"ussr_t_90a": [
+"ussr_t_90a_default"
+],
+"ussr_t_90m_2020": [
+"tank_weapon_preset_default"
+],
+"ussr_t_90m_arena_m": [
+"tank_weapon_preset_default"
+],
+"ussr_to_55": [
+"ussr_to_55_default"
+],
+"ussr_tor_m1": [
+"tank_weapon_preset_default"
+],
+"ussr_type_62": [
+"tank_weapon_preset_default"
+],
+"ussr_type_65_aa": [
+"tank_weapon_preset_default"
+],
+"ussr_valentine_mk_9": [
+"tank_weapon_preset_default"
+],
+"ussr_zis_12_94KM_1945": [
+"tank_weapon_preset_default"
+],
+"ussr_zis_30": [
+"tank_weapon_preset_default"
+],
+"ussr_zis_43": [
+"ussr_zis_43_default"
+],
+"ussr_zprk_2s6": [
+"tank_weapon_preset_default"
+],
+"ussr_zsu_23_4": [
+"ussr_zsu_23_4_default"
+],
+"ussr_zsu_23_4m2": [
+"tank_weapon_preset_default"
+],
+"ussr_zsu_23_4m4": [
+"tank_weapon_preset_default"
+],
+"ussr_zsu_29k": [
+"tank_weapon_preset_default"
+],
+"ussr_zsu_37": [
+"ussr_zsu_37_default"
+],
+"ussr_zsu_37_2": [
+"ussr_zsu_37_2_default"
+],
+"ussr_zsu_57_2": [
+"tank_weapon_preset_default"
+],
+"ussr_zut_37": [
+"tank_weapon_preset_default"
+],
+"wasp_has_mk1": [
+"wasp_has_mk1_default",
+"wasp_has_mk1_ss12"
+],
+"wessex_mk5": [
+"wessex_mk5_default",
+"wessex_mk5_ss11",
+"wessex_mk5_as12",
+"wessex_mk5_matra_6_mk_1"
+],
+"yah_64": [
+"yah_64_default",
+"yah_64_hydra_70_m247",
+"yah_64d_4_hellfire",
+"yah_64d_8_hellfire",
+"yah_64_16_hellfire"
+],
+"z_10": [
+"z_10_default",
+"z_10_akd_9_default",
+"z_10_akd_9",
+"z_10_akd_10",
+"z_10_hf_7d",
+"z_10_hf_25",
+"z_10_ty_90",
+"z_10_gun_pod"
+],
+"z_10a": [
+"z_10_default",
+"z_10_akd_9_default",
+"z_10_akd_9",
+"z_10_akd_10",
+"z_10_hf_7d",
+"z_10_hf_25",
+"z_10_ty_90",
+"z_10_gun_pod"
+],
+"z_10me": [
+"z_10_default",
+"z_10_akd_9_default",
+"z_10_akd_9",
+"z_10_akd_10",
+"z_10_cm_502kg",
+"z_10_cm_502kg_wo_mitl",
+"z_10_cm_ba_11",
+"z_10_hf_7d",
+"z_10_hf_25",
+"z_10_ty_90",
+"z_10_gun_pod"
+],
+"z_11wa": [
+"z_11wa_default",
+"z_11wa_hf_27",
+"z_11wa_hj_8",
+"z_11wa_hj_8_c",
+"z_11wa_gun_pod"
+],
+"z_19": [
+"z_19_default",
+"z_19_akd_9_default",
+"z_19_hf7d",
+"z_19_akd_9",
+"z_19_ty_90",
+"z_19_gunpods"
+],
+"z_19e": [
+"z_19e_default",
+"z_19e_hf7d",
+"z_19e_ba_9",
+"z_19e_ty_90",
+"z_19e_gunpods",
+"z_19e_ba_9_ty_90",
+"z_19e_ba_9_gunnpod",
+"z_19e_ba_9_hf7d"
+],
+"z_9w": [
+"z_9w_default",
+"z_9w_gun_pod",
+"z_9w_hf_6",
+"z_9w_hj_8",
+"z_9w_hj_8c",
+"z_9w_hj_8e",
+"z_9w_ty_90",
+"z_9w_cannon_pod"
+],
+"z_9wa": [
+"z_9wa_default",
+"z_9wa_gun_pod",
+"z_9wa_hj_8e_default",
+"z_9wa_hf_6",
+"z_9wa_hj_8e",
+"z_9wa_hj_8h",
+"z_9wa_akd_9",
+"z_9wa_ty_90",
+"z_9wa_cannon_pod"
+]
+}
+}
