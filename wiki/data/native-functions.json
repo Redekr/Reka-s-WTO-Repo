@@ -1,0 +1,23 @@
+[
+  {
+    "name": "is_in_area",
+    "kind": "native",
+    "signature": "is_in_area(areaId: int, point: float2) -> bool",
+    "source": "engine builtin (Mission::is_in_area; used by game/es/unit_spawn_and_route.das)",
+    "line": null,
+    "visibility": "public",
+    "summary": "Tests whether an XZ position lies inside a named mission area id.",
+    "pitfalls": [
+      "The 0.9.6 / 2.63.0.9 build exposes the int area id + float2 overload. Calling it with a float3 or with a (float3, string) pair fails to compile.",
+      "Use is_in_area(evt.areaId, player.pos.xz), not is_in_area(evt.areaId, player.pos).",
+      "is_in_area is an area membership test, not a 3D altitude test."
+    ],
+    "tags": [
+      "native",
+      "area",
+      "overload",
+      "pitfall",
+      "spawn"
+    ]
+  }
+]

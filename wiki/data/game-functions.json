@@ -1,0 +1,2408 @@
+{
+  "schema": "wop-wiki-game-functions/1",
+  "sourceVersion": "WOP 0.9.6 / client 2.63.0.9",
+  "archive": "client/game.vromfs.bin",
+  "count": 141,
+  "functions": [
+    {
+      "name": "wtoffline_main_mod_recipe_es",
+      "kind": "game",
+      "signature": "def wtoffline_main_mod_recipe_es(evt : CmdInitComponent; unit__ref : UnitRef; unit__className : string; unit__missionName : string = \"\"; unit__canChangeUnitInHangar : bool = false)",
+      "source": "client/game.vromfs.bin::game/client/shell_demonstration.das",
+      "line": 521,
+      "visibility": "internal",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "game",
+        "main",
+        "mod",
+        "shell_demonstration",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_ai_transition_es",
+      "kind": "game",
+      "signature": "def wtoffline_ai_transition_es(evt : Event; wtoffline_transition__actor : string; wtoffline_transition__unit : string; wtoffline_transition__eid : EntityId; wtoffline_transition__token : string; var wtoffline_transition__done : bool&)",
+      "source": "client/game.vromfs.bin::game/es/offline_ai_transition.das",
+      "line": 16,
+      "visibility": "internal",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "ai",
+        "game",
+        "offline_ai_transition",
+        "transition",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_ai_air_response_es",
+      "kind": "game",
+      "signature": "def wtoffline_ai_air_response_es(act : UpdateStageInfoAct; wtoffline_air_response__actor : string; wtoffline_air_response__unit : string; wtoffline_air_response__eid : EntityId; wtoffline_air_response__payload : string; wtoffline_air_response__configureGround : bool; wtoffline_air_response__helicopter : bool; wtoffline_air_response__strike : bool; wtoffline_air_response__era : int; var wtoffline_air_response__wait : float&; var wtoffline_air_response__poll : float&; var wtoffline_air_response__done : bool&)",
+      "source": "client/game.vromfs.bin::game/es/offline_ai_transition.das",
+      "line": 55,
+      "visibility": "internal",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "ai",
+        "air",
+        "game",
+        "offline_ai_transition",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_air_cm_layout",
+      "kind": "game",
+      "signature": "def public wtoffline_air_cm_layout(unit : Unit const?) : bool",
+      "source": "client/game.vromfs.bin::game/es/offline_air_countermeasure_native_common.das",
+      "line": 15,
+      "visibility": "public",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "air",
+        "cm",
+        "game",
+        "offline_air_countermeasure_native_common",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_air_set_cm",
+      "kind": "game",
+      "signature": "def public wtoffline_air_set_cm(unit : Unit const?; flares : bool; chaff : bool) : bool",
+      "source": "client/game.vromfs.bin::game/es/offline_air_countermeasure_native_common.das",
+      "line": 28,
+      "visibility": "public",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "air",
+        "game",
+        "offline_air_countermeasure_native_common",
+        "set",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_air_trigger_matches",
+      "kind": "game",
+      "signature": "def wtoffline_air_trigger_matches(group : WeaponTriggerGroups; trigger : int) : bool",
+      "source": "client/game.vromfs.bin::game/es/offline_air_inventory_common.das",
+      "line": 15,
+      "visibility": "internal",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "air",
+        "game",
+        "offline_air_inventory_common",
+        "trigger",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_air_utility_trigger",
+      "kind": "game",
+      "signature": "def wtoffline_air_utility_trigger(trigger : int) : bool",
+      "source": "client/game.vromfs.bin::game/es/offline_air_inventory_common.das",
+      "line": 32,
+      "visibility": "internal",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "air",
+        "game",
+        "offline_air_inventory_common",
+        "utility",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_air_group_ammo",
+      "kind": "game",
+      "signature": "def wtoffline_air_group_ammo(unit : Unit const?; group : WeaponTriggerGroups) : int",
+      "source": "client/game.vromfs.bin::game/es/offline_air_inventory_common.das",
+      "line": 34,
+      "visibility": "internal",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "air",
+        "game",
+        "group",
+        "offline_air_inventory_common",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_air_combat_ammo",
+      "kind": "game",
+      "signature": "def wtoffline_air_combat_ammo(unit : Unit const?) : int",
+      "source": "client/game.vromfs.bin::game/es/offline_air_inventory_common.das",
+      "line": 43,
+      "visibility": "internal",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "air",
+        "combat",
+        "game",
+        "offline_air_inventory_common",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_air_incoming",
+      "kind": "game",
+      "signature": "def public wtoffline_air_incoming(unit : Unit const?; irRange : float) : AirIncomingThreats",
+      "source": "client/game.vromfs.bin::game/es/offline_air_missile_warning_common.das",
+      "line": 25,
+      "visibility": "public",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "air",
+        "game",
+        "incoming",
+        "offline_air_missile_warning_common",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_ammo_image_base",
+      "kind": "game",
+      "signature": "def public wtoffline_ammo_image_base(unit : Unit const?) : uint64",
+      "source": "client/game.vromfs.bin::game/es/offline_air_native_ammo_common.das",
+      "line": 16,
+      "visibility": "public",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "ammo",
+        "game",
+        "image",
+        "offline_air_native_ammo_common",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_native_ammo_name",
+      "kind": "game",
+      "signature": "def public wtoffline_native_ammo_name(offender : OffenderData const?; contextUnit : Unit const?) : string",
+      "source": "client/game.vromfs.bin::game/es/offline_air_native_ammo_common.das",
+      "line": 19,
+      "visibility": "public",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "ammo",
+        "game",
+        "native",
+        "offline_air_native_ammo_common",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_air_native_layout",
+      "kind": "game",
+      "signature": "def wtoffline_air_native_layout(unit : Unit const?) : bool",
+      "source": "client/game.vromfs.bin::game/es/offline_air_participants.das",
+      "line": 35,
+      "visibility": "internal",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "air",
+        "game",
+        "native",
+        "offline_air_participants",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_air_pilot_contact",
+      "kind": "game",
+      "signature": "def wtoffline_air_pilot_contact(unit : Unit const?) : EntityId",
+      "source": "client/game.vromfs.bin::game/es/offline_air_participants.das",
+      "line": 40,
+      "visibility": "internal",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "air",
+        "game",
+        "offline_air_participants",
+        "pilot",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_air_control",
+      "kind": "game",
+      "signature": "def wtoffline_air_control(actor : string; control : string; value : float; force : bool)",
+      "source": "client/game.vromfs.bin::game/es/offline_air_participants.das",
+      "line": 67,
+      "visibility": "internal",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "air",
+        "control",
+        "game",
+        "offline_air_participants",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_air_ground_y",
+      "kind": "game",
+      "signature": "def wtoffline_air_ground_y(point : float3; checkObjects : bool) : float",
+      "source": "client/game.vromfs.bin::game/es/offline_air_participants.das",
+      "line": 75,
+      "visibility": "internal",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "air",
+        "game",
+        "ground",
+        "offline_air_participants",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_air_boundary_route",
+      "kind": "game",
+      "signature": "def wtoffline_air_boundary_route(var unit : Unit?; unit__missionName : string; position : float3; ground : float; wtoffline_air_ai__boundaryPoint : float3; wtoffline_air_ai__boundarySpeed : float; wtoffline_air_ai__clearance : float; wtoffline_air_ai__lookAhead : float)",
+      "source": "client/game.vromfs.bin::game/es/offline_air_participants.das",
+      "line": 89,
+      "visibility": "internal",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "air",
+        "boundary",
+        "game",
+        "offline_air_participants",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_air_path_clearance",
+      "kind": "game",
+      "signature": "def wtoffline_air_path_clearance(position : float3; velocity : float3; heading : float3; alternate : float3; speed : float; clearance : float; radarHeight : float; lookAhead : float; ground : float) : float",
+      "source": "client/game.vromfs.bin::game/es/offline_air_participants.das",
+      "line": 143,
+      "visibility": "internal",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "air",
+        "game",
+        "offline_air_participants",
+        "path",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_b52_route",
+      "kind": "game",
+      "signature": "def wtoffline_b52_route(phase : int; isB52, hasObjective, hasReturnPoint, blocked, committed : bool; speed : float) : int",
+      "source": "client/game.vromfs.bin::game/es/offline_air_participants.das",
+      "line": 170,
+      "visibility": "internal",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "b52",
+        "game",
+        "offline_air_participants",
+        "route",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_b52_waypoint_y",
+      "kind": "game",
+      "signature": "def wtoffline_b52_waypoint_y(phase : int; positionY, altitude, distance : float; blocked : bool) : float",
+      "source": "client/game.vromfs.bin::game/es/offline_air_participants.das",
+      "line": 179,
+      "visibility": "internal",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "b52",
+        "game",
+        "offline_air_participants",
+        "waypoint",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_b52_select_tree",
+      "kind": "game",
+      "signature": "def wtoffline_b52_select_tree(actor : string; tree : string)",
+      "source": "client/game.vromfs.bin::game/es/offline_air_participants.das",
+      "line": 186,
+      "visibility": "internal",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "b52",
+        "game",
+        "offline_air_participants",
+        "select",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_air_participant_es",
+      "kind": "game",
+      "signature": "def wtoffline_air_participant_es(act : UpdateStageInfoAct; var unit__ref : UnitRef&; unit__missionName : string; unit__className : string; wtoffline_air_ai__observe : bool; wtoffline_air_ai__phase : int; wtoffline_air_ai__target : string; wtoffline_air_ai__clearance : float; wtoffline_air_ai__patrolMin : float; wtoffline_air_ai__patrolMax : float; wtoffline_air_ai__lookAhead : float; wtoffline_air_ai__accuracy : float; wtoffline_air_ai__longRange : float; wtoffline_air_ai__keepCruise : bool; wtoffline_air_ai__bombSpeed : float; wtoffline_air_ai__hasAfterburner : bool; wtoffline_air_ai__hasAirbrake : bool; wtoffline_air_ai__dogfight : bool; wtoffline_air_ai__speedLimit : float; wtoffline_air_ai__flapSpeedLimit : float; wtoffline_air_ai__oilLimit : float; wtoffline_air_ai__combatFlaps : float; wtoffline_air_ai__takeoffFlaps : float; wtoffline_air_ai__landingFlaps : float; wtoffline_air_resource__oilTemperature : float; wtoffline_air_ai__hasEnemyField : bool; wtoffline_air_ai__enemyField : float3; var wtoffline_air_ai__airportAvoid : bool&; var wtoffline_air_ai__lockAge : float&; var wtoffline_air_ai__lockSource : int&; wtoffline_air_ai__hasReturnPoint : bool; wtoffline_air_ai__returnPoint : float3; wtoffline_air_ai__boundaryReturn : bool; wtoffline_air_ai__boundaryPoint : float3; var wtoffline_air_ai__boundaryOwned : bool&; var wtoffline_air_ai__altitudeRecovery : bool&; var wtoffline_air_ai__boundaryTree : int&; var wtoffline_air_ai__boundarySpeed : float&; var wtoffline_air_ai__notchActive : bool&; var wtoffline_air_ai__notchQuiet : float&; var wtoffline_air_ai__notchAge : float&; var wtoffline_air_ai__notchSource : int&; var wtoffline_air_ai__notchSide : float&; var wtoffline_air_ai__notchDirection : float3&; var wtoffline_air_ai__notchAnchor : float&; var wtoffline_air_ai__fast : bool&; var wtoffline_air_ai__braking : bool&; var wtoffline_air_ai__lastFlaps : float&; var wtoffline_air_ai__bombCommitted : bool&; var wtoffline_air_ai__bombStable : float&; var wtoffline_air_ai__bombAltitude : float&; var wtoffline_air_ai__hot : bool&; var wtoffline_air_ai__lastAfterburner : bool&; var wtoffline_air_ai__forcedPower : bool&; var wtoffline_air_ai__serviceGroundReady : bool&; var wtoffline_air_ai__approachBraking : bool&; var wtoffline_air_ai__groundReady : bool&; var wtoffline_air_ai__speed : float&; var wtoffline_air_ai__resetStand : bool&; var wtoffline_air_ai__serviceReady : bool&; var wtoffline_air_ai__contact : EntityId&; var wtoffline_air_ai__gunRounds : int&; var wtoffline_air_ai__radarHeight : float&; var wtoffline_air_ai__sample : float&; var wtoffline_air_ai__lastPhase : int&; var wtoffline_air_ai__lastTarget : das_string&; var wtoffline_air_ai__lastAltitude : float&; var wtoffline_air_ai__lastAccuracy : float&; var wtoffline_air_ai__safeFor : float&; var wtoffline_air_ai__avoiding : bool&; var wtoffline_air_ai__orderAge : float&; var wtoffline_air_ai__diagnosticAge : float&)",
+      "source": "client/game.vromfs.bin::game/es/offline_air_participants.das",
+      "line": 193,
+      "visibility": "internal",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "air",
+        "game",
+        "offline_air_participants",
+        "participant",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_air_countermeasures_es",
+      "kind": "game",
+      "signature": "def wtoffline_air_countermeasures_es(act : UpdateStageInfoAct; unit__ref : UnitRef; unit__missionName : string; wtoffline_air_ai__observe : bool; wtoffline_air_ai__phase : int; wtoffline_air_ai__cmChance : float; wtoffline_air_ai__cmRange : float; wtoffline_air_ai__radarHeight : float; wtoffline_air_ai__clearance : float; wtoffline_air_ai__avoiding : bool; wtoffline_air_ai__airportAvoid : bool; wtoffline_air_ai__notchActive : bool; var wtoffline_air_ai__cmClock : float&; var wtoffline_air_ai__cmHeld : bool&; var wtoffline_air_ai__cmPulseUntil : float&; var wtoffline_air_ai__cmRollForced : bool&; var wtoffline_air_ai__cmRolled : bool&; var wtoffline_air_ai__cmIRActive : bool&; var wtoffline_air_ai__cmIRAccepted : bool&; var wtoffline_air_ai__cmIRQuiet : float&; var wtoffline_air_ai__cmIRAge : float&; var wtoffline_air_ai__cmIRCooldown : float&; var wtoffline_air_ai__cmIREpoch : int&; var wtoffline_air_ai__cmRadarActive : bool&; var wtoffline_air_ai__cmRadarAccepted : bool&; var wtoffline_air_ai__cmRadarQuiet : float&; var wtoffline_air_ai__cmRadarAge : float&; var wtoffline_air_ai__cmRadarCooldown : float&; var wtoffline_air_ai__cmRadarEpoch : int&)",
+      "source": "client/game.vromfs.bin::game/es/offline_air_participants.das",
+      "line": 761,
+      "visibility": "internal",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "air",
+        "countermeasures",
+        "game",
+        "offline_air_participants",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_boundary_tree_kind",
+      "kind": "game",
+      "signature": "def wtoffline_boundary_tree_kind(unit : Unit const?) : int",
+      "source": "client/game.vromfs.bin::game/es/offline_air_participants.das",
+      "line": 844,
+      "visibility": "internal",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "boundary",
+        "game",
+        "offline_air_participants",
+        "tree",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_air_maximize_radar",
+      "kind": "game",
+      "signature": "def wtoffline_air_maximize_radar(unit : Unit const?; actor : string)",
+      "source": "client/game.vromfs.bin::game/es/offline_air_radar_common.das",
+      "line": 11,
+      "visibility": "internal",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "air",
+        "game",
+        "maximize",
+        "offline_air_radar_common",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_air_fuel_ratio",
+      "kind": "game",
+      "signature": "def wtoffline_air_fuel_ratio(unit : Unit const?; asMass : bool = false) : float",
+      "source": "client/game.vromfs.bin::game/es/offline_air_resources.das",
+      "line": 18,
+      "visibility": "internal",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "air",
+        "fuel",
+        "game",
+        "offline_air_resources",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_air_oil_temperature",
+      "kind": "game",
+      "signature": "def wtoffline_air_oil_temperature(unit : Unit const?) : float",
+      "source": "client/game.vromfs.bin::game/es/offline_air_resources.das",
+      "line": 31,
+      "visibility": "internal",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "air",
+        "game",
+        "offline_air_resources",
+        "oil",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_air_resources_es",
+      "kind": "game",
+      "signature": "def wtoffline_air_resources_es(act : UpdateStageInfoAct; var unit__ref : UnitRef&; unit__missionName : string; wtoffline_air_resource__enabled : bool; var wtoffline_air_resource__poll : float&; var wtoffline_air_resource__fuelRatio : float&; var wtoffline_air_resource__fuelMass : float&; var wtoffline_air_resource__oilTemperature : float&; var wtoffline_air_resource__combatAmmo : int&; var wtoffline_air_resource__ammoObserved : bool&)",
+      "source": "client/game.vromfs.bin::game/es/offline_air_resources.das",
+      "line": 46,
+      "visibility": "internal",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "air",
+        "game",
+        "offline_air_resources",
+        "resources",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_air_seeker_kind",
+      "kind": "game",
+      "signature": "def public wtoffline_air_seeker_kind(name : string) : int",
+      "source": "client/game.vromfs.bin::game/es/offline_air_seeker_names_common.das",
+      "line": 4,
+      "visibility": "public",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "air",
+        "game",
+        "offline_air_seeker_names_common",
+        "seeker",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_native_severe_es",
+      "kind": "game",
+      "signature": "def wtoffline_native_severe_es(act : UpdateStageInfoAct; eid : EntityId; unit__ref : UnitRef; wtoffline_severe__enabled : bool; var wtoffline_severe__seen : bool&; var wtoffline_severe__poll : float&)",
+      "source": "client/game.vromfs.bin::game/es/offline_air_severe.das",
+      "line": 9,
+      "visibility": "internal",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "game",
+        "native",
+        "offline_air_severe",
+        "severe",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_native_severe_owner",
+      "kind": "game",
+      "signature": "def public wtoffline_native_severe_owner(unit : Unit const?; naval : bool = false) : EntityId",
+      "source": "client/game.vromfs.bin::game/es/offline_air_severe_common.das",
+      "line": 13,
+      "visibility": "public",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "game",
+        "native",
+        "offline_air_severe_common",
+        "severe",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_native_severe_data",
+      "kind": "game",
+      "signature": "def public wtoffline_native_severe_data(unit : Unit const?; expectedOwner : EntityId; naval : bool = false) : OffenderData const?",
+      "source": "client/game.vromfs.bin::game/es/offline_air_severe_common.das",
+      "line": 26,
+      "visibility": "public",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "game",
+        "native",
+        "offline_air_severe_common",
+        "severe",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_native_death_data",
+      "kind": "game",
+      "signature": "def public wtoffline_native_death_data(unit : Unit const?; expectedOwner : EntityId) : OffenderData const?",
+      "source": "client/game.vromfs.bin::game/es/offline_air_severe_common.das",
+      "line": 36,
+      "visibility": "public",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "death",
+        "game",
+        "native",
+        "offline_air_severe_common",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_air_spot_collect_es",
+      "kind": "game",
+      "signature": "def wtoffline_air_spot_collect_es(act : UpdateStageInfoAct; var unit__ref : UnitRef&; team : int; wtoffline_ai__airSpotting : bool; var wtoffline_ai__airSpotPoll : float&)",
+      "source": "client/game.vromfs.bin::game/es/offline_air_spotting.das",
+      "line": 9,
+      "visibility": "internal",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "air",
+        "game",
+        "offline_air_spotting",
+        "spot",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_air_radar_warning",
+      "kind": "game",
+      "signature": "def wtoffline_air_radar_warning(unit : Unit const?; now : float) : AirRadarWarning",
+      "source": "client/game.vromfs.bin::game/es/offline_air_warning_common.das",
+      "line": 11,
+      "visibility": "internal",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "air",
+        "game",
+        "offline_air_warning_common",
+        "radar",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_place_requested_carrier",
+      "kind": "game",
+      "signature": "def wtoffline_place_requested_carrier(actor : string; payloadPath : string; var required : bool&; var selected : das_string&) : bool",
+      "source": "client/game.vromfs.bin::game/es/offline_carrier_spawn_common.das",
+      "line": 15,
+      "visibility": "internal",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "game",
+        "offline_carrier_spawn_common",
+        "place",
+        "requested",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_at_requested_carrier",
+      "kind": "game",
+      "signature": "def wtoffline_at_requested_carrier(unit : Unit?; selected : string) : bool",
+      "source": "client/game.vromfs.bin::game/es/offline_carrier_spawn_common.das",
+      "line": 54,
+      "visibility": "internal",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "at",
+        "game",
+        "offline_carrier_spawn_common",
+        "requested",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_great_war_infantry_died",
+      "kind": "game",
+      "signature": "def wtoffline_great_war_infantry_died(evt : EventEntityDied; eid : EntityId)",
+      "source": "client/game.vromfs.bin::game/es/offline_great_war_infantry.das",
+      "line": 7,
+      "visibility": "internal",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "game",
+        "great",
+        "offline_great_war_infantry",
+        "war",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_cas_departure_clear",
+      "kind": "game",
+      "signature": "def wtoffline_cas_departure_clear(position : float3; clearance : float) : bool",
+      "source": "client/game.vromfs.bin::game/es/offline_ground_cas.das",
+      "line": 21,
+      "visibility": "internal",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "cas",
+        "departure",
+        "game",
+        "offline_ground_cas",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_cas_visible",
+      "kind": "game",
+      "signature": "def wtoffline_cas_visible(observerPosition, targetPosition : float3; maximum : float) : bool",
+      "source": "client/game.vromfs.bin::game/es/offline_ground_cas.das",
+      "line": 30,
+      "visibility": "internal",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "cas",
+        "game",
+        "offline_ground_cas",
+        "visible",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_cas_gun_solution",
+      "kind": "game",
+      "signature": "def private wtoffline_cas_gun_solution(unit, target : Unit const?; barrel : Weapon const?) : bool",
+      "source": "client/game.vromfs.bin::game/es/offline_ground_cas.das",
+      "line": 42,
+      "visibility": "private",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "cas",
+        "game",
+        "gun",
+        "offline_ground_cas",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_cas_gun_trigger_es",
+      "kind": "game",
+      "signature": "def wtoffline_cas_gun_trigger_es(act : UpdateStageInfoAct; var unit__ref : UnitRef&; wtoffline_ai__groundAir : bool; wtoffline_ai__airAvoiding : bool; wtoffline_ai__casTarget : EntityId; wtoffline_ai__casWeapon : string)",
+      "source": "client/game.vromfs.bin::game/es/offline_ground_cas.das",
+      "line": 70,
+      "visibility": "internal",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "cas",
+        "game",
+        "gun",
+        "offline_ground_cas",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_cas_patrol",
+      "kind": "game",
+      "signature": "def wtoffline_cas_patrol(var unit : Unit?; actor, objective : string; helicopter : bool; era : int)",
+      "source": "client/game.vromfs.bin::game/es/offline_ground_cas.das",
+      "line": 100,
+      "visibility": "internal",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "cas",
+        "game",
+        "offline_ground_cas",
+        "patrol",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_cas_return",
+      "kind": "game",
+      "signature": "def wtoffline_cas_return(actor, runway : string)",
+      "source": "client/game.vromfs.bin::game/es/offline_ground_cas.das",
+      "line": 140,
+      "visibility": "internal",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "cas",
+        "game",
+        "offline_ground_cas",
+        "return",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_ground_cas_es",
+      "kind": "game",
+      "signature": "def wtoffline_ground_cas_es(act : UpdateStageInfoAct; var unit__ref : UnitRef&; unit__missionName : string; wtoffline_ai__groundAir : bool; wtoffline_ai__airZoneBomber : bool; wtoffline_ai__airHelicopter : bool; wtoffline_ai__airAvoiding : bool; wtoffline_ai__era : int; wtoffline_ai__airFlightTarget : string; wtoffline_ai__airAttackTarget : string; var wtoffline_ai__airBombRunReady : bool&; var wtoffline_ai__casPoll : float&; var wtoffline_ai__casTarget : EntityId&; var wtoffline_ai__casWeapon : das_string&; var wtoffline_ai__casResume : bool&; var wtoffline_ai__casTaskAge : float&; var wtoffline_ai__casTargetIsAir : bool&)",
+      "source": "client/game.vromfs.bin::game/es/offline_ground_cas.das",
+      "line": 160,
+      "visibility": "internal",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "cas",
+        "game",
+        "ground",
+        "offline_ground_cas",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_bot_ground_attack_es",
+      "kind": "game",
+      "signature": "def wtoffline_bot_ground_attack_es(act : UpdateStageInfoAct; eid : EntityId; var squad_member__canAttackGroundVehicle : bool&)",
+      "source": "client/game.vromfs.bin::game/es/offline_infantry_squads.das",
+      "line": 32,
+      "visibility": "internal",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "bot",
+        "game",
+        "ground",
+        "offline_infantry_squads",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_support_control_ending",
+      "kind": "game",
+      "signature": "def wtoffline_support_control_ending() : bool",
+      "source": "client/game.vromfs.bin::game/es/offline_nuclear_control.das",
+      "line": 14,
+      "visibility": "internal",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "control",
+        "game",
+        "offline_nuclear_control",
+        "support",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_support_ground_alive",
+      "kind": "game",
+      "signature": "def wtoffline_support_ground_alive(target : EntityId) : bool",
+      "source": "client/game.vromfs.bin::game/es/offline_nuclear_control.das",
+      "line": 20,
+      "visibility": "internal",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "game",
+        "ground",
+        "offline_nuclear_control",
+        "support",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_support_control_start_es",
+      "kind": "game",
+      "signature": "def wtoffline_support_control_start_es(evt : Event; wtoffline_control__id : string; wtoffline_control__unit : string; wtoffline_control__actor : string; wtoffline_control__groundRaw : int; var wtoffline_control__groundEid : EntityId&; var wtoffline_control__phase : int&)",
+      "source": "client/game.vromfs.bin::game/es/offline_nuclear_control.das",
+      "line": 30,
+      "visibility": "internal",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "control",
+        "game",
+        "offline_nuclear_control",
+        "support",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_support_control_wait_es",
+      "kind": "game",
+      "signature": "def wtoffline_support_control_wait_es(act : UpdateStageInfoAct; wtoffline_control__spawn : string; wtoffline_control__unit : string; wtoffline_control__actor : string; wtoffline_control__groundEid : EntityId; var wtoffline_control__planeEid : EntityId&; var wtoffline_control__phase : int&; var wtoffline_control__wait : float&)",
+      "source": "client/game.vromfs.bin::game/es/offline_nuclear_control.das",
+      "line": 76,
+      "visibility": "internal",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "control",
+        "game",
+        "offline_nuclear_control",
+        "support",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_support_control_return_es",
+      "kind": "game",
+      "signature": "def wtoffline_support_control_return_es(evt : EventOnUnitDead; eid : EntityId)",
+      "source": "client/game.vromfs.bin::game/es/offline_nuclear_control.das",
+      "line": 120,
+      "visibility": "internal",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "control",
+        "game",
+        "offline_nuclear_control",
+        "support",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_stop_nuclear_ai",
+      "kind": "game",
+      "signature": "def wtoffline_stop_nuclear_ai(playerActor : string)",
+      "source": "client/game.vromfs.bin::game/es/offline_nuclear_stop.das",
+      "line": 13,
+      "visibility": "internal",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "game",
+        "nuclear",
+        "offline_nuclear_stop",
+        "stop",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_nuclear_stop_start_es",
+      "kind": "game",
+      "signature": "def wtoffline_nuclear_stop_start_es(evt : Event; wtoffline_nuclear_stop__active : bool; wtoffline_nuclear_stop__playerActor : string)",
+      "source": "client/game.vromfs.bin::game/es/offline_nuclear_stop.das",
+      "line": 47,
+      "visibility": "internal",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "game",
+        "nuclear",
+        "offline_nuclear_stop",
+        "stop",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_nuclear_stop_hold_es",
+      "kind": "game",
+      "signature": "def wtoffline_nuclear_stop_hold_es(act : UpdateStageInfoAct; wtoffline_nuclear_stop__active : bool; wtoffline_nuclear_stop__playerActor : string; var wtoffline_nuclear_stop__think : float&)",
+      "source": "client/game.vromfs.bin::game/es/offline_nuclear_stop.das",
+      "line": 58,
+      "visibility": "internal",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "game",
+        "nuclear",
+        "offline_nuclear_stop",
+        "stop",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_associate_actual_air_player_es",
+      "kind": "game",
+      "signature": "def wtoffline_associate_actual_air_player_es(act : UpdateStageInfoAct; unit__ref : UnitRef; unit__missionName : string; unit__playerId : int; var ownedByPlr : EntityId&)",
+      "source": "client/game.vromfs.bin::game/es/offline_player_ownership.das",
+      "line": 14,
+      "visibility": "internal",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "actual",
+        "associate",
+        "game",
+        "offline_player_ownership",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_actual_projectile_name",
+      "kind": "game",
+      "signature": "def public wtoffline_actual_projectile_name(offender : OffenderData const?; contextUnit : Unit const? = null) : string",
+      "source": "client/game.vromfs.bin::game/es/offline_projectile_lookup.das",
+      "line": 12,
+      "visibility": "public",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "actual",
+        "game",
+        "offline_projectile_lookup",
+        "projectile",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_offender_weapon_index",
+      "kind": "game",
+      "signature": "def public wtoffline_offender_weapon_index(offender : OffenderData const?) : int",
+      "source": "client/game.vromfs.bin::game/es/offline_projectile_names.das",
+      "line": 15,
+      "visibility": "public",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "game",
+        "offender",
+        "offline_projectile_names",
+        "weapon",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_add_projectile_name",
+      "kind": "game",
+      "signature": "def wtoffline_add_projectile_name(var names : StringList&; var indexes : IntList&; name : string)",
+      "source": "client/game.vromfs.bin::game/es/offline_projectile_names.das",
+      "line": 25,
+      "visibility": "internal",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "add",
+        "game",
+        "offline_projectile_names",
+        "projectile",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_seed_projectile_names",
+      "kind": "game",
+      "signature": "def public wtoffline_seed_projectile_names(var names : StringList&; var indexes : IntList&)",
+      "source": "client/game.vromfs.bin::game/es/offline_projectile_names.das",
+      "line": 33,
+      "visibility": "public",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "game",
+        "offline_projectile_names",
+        "projectile",
+        "seed",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_try_confirm_live_image",
+      "kind": "game",
+      "signature": "def private wtoffline_try_confirm_live_image() : bool",
+      "source": "client/game.vromfs.bin::game/es/offline_projectile_observer.das",
+      "line": 19,
+      "visibility": "private",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "confirm",
+        "game",
+        "offline_projectile_observer",
+        "try",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_shell_offender",
+      "kind": "game",
+      "signature": "def wtoffline_shell_offender(shell : Shell const?) : OffenderData const?",
+      "source": "client/game.vromfs.bin::game/es/offline_projectile_observer.das",
+      "line": 25,
+      "visibility": "internal",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "game",
+        "offender",
+        "offline_projectile_observer",
+        "shell",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_projectile_names_init_es",
+      "kind": "game",
+      "signature": "def wtoffline_projectile_names_init_es(evt : Event; var wtoffline_projectile_index__names : StringList&; var wtoffline_projectile_index__indexes : IntList&; var wtoffline_projectile_index__ready : bool&)",
+      "source": "client/game.vromfs.bin::game/es/offline_projectile_observer.das",
+      "line": 36,
+      "visibility": "internal",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "game",
+        "names",
+        "offline_projectile_observer",
+        "projectile",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_projectile_observe_es",
+      "kind": "game",
+      "signature": "def wtoffline_projectile_observe_es(act : UpdateStageInfoAct; eid : EntityId)",
+      "source": "client/game.vromfs.bin::game/es/offline_projectile_observer.das",
+      "line": 50,
+      "visibility": "internal",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "game",
+        "observe",
+        "offline_projectile_observer",
+        "projectile",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_projectile_record_lifecycle_es",
+      "kind": "game",
+      "signature": "def wtoffline_projectile_record_lifecycle_es(act : UpdateStageInfoAct; eid : EntityId; wtoffline_projectile__shell : EntityId; var wtoffline_projectile__active : bool&; wtoffline_projectile__time : float)",
+      "source": "client/game.vromfs.bin::game/es/offline_projectile_observer.das",
+      "line": 111,
+      "visibility": "internal",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "game",
+        "offline_projectile_observer",
+        "projectile",
+        "record",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_place_replacement",
+      "kind": "game",
+      "signature": "def wtoffline_place_replacement(actor : string; target : string; radarHeight : bool = false)",
+      "source": "client/game.vromfs.bin::game/es/offline_spawn_placement_common.das",
+      "line": 17,
+      "visibility": "internal",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "game",
+        "offline_spawn_placement_common",
+        "place",
+        "replacement",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_replay_observe_es",
+      "kind": "game",
+      "signature": "def wtoffline_replay_observe_es(act : UpdateStageInfoAct; eid : EntityId; unit__ref : UnitRef; wtoffline_replay__observe : bool; var wtoffline_replay__poll : float&; var wtoffline_replay__ready : bool&; var wtoffline_replay__alive : bool&)",
+      "source": "client/game.vromfs.bin::game/es/offline_spectator.das",
+      "line": 12,
+      "visibility": "internal",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "game",
+        "observe",
+        "offline_spectator",
+        "replay",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_spectator_request_es",
+      "kind": "game",
+      "signature": "def wtoffline_spectator_request_es(act : UpdateStageInfoAct; wtoffline_spectator__targetRaw : int; wtoffline_spectator__actor : string; wtoffline_spectator__unit : string; var wtoffline_spectator__pending : float&; var wtoffline_spectator__done : bool&)",
+      "source": "client/game.vromfs.bin::game/es/offline_spectator.das",
+      "line": 36,
+      "visibility": "internal",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "game",
+        "offline_spectator",
+        "request",
+        "spectator",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_is_tactical_contact",
+      "kind": "game",
+      "signature": "def public wtoffline_is_tactical_contact(kind : string) : bool",
+      "source": "client/game.vromfs.bin::game/es/offline_tactical_contact_common.das",
+      "line": 8,
+      "visibility": "public",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "game",
+        "is",
+        "offline_tactical_contact_common",
+        "tactical",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_can_report_contact",
+      "kind": "game",
+      "signature": "def public wtoffline_can_report_contact(observer, target : EntityId; army : int) : bool",
+      "source": "client/game.vromfs.bin::game/es/offline_tactical_contact_common.das",
+      "line": 11,
+      "visibility": "public",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "can",
+        "game",
+        "offline_tactical_contact_common",
+        "report",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_report_visible_contact",
+      "kind": "game",
+      "signature": "def public wtoffline_report_visible_contact(observer, target : EntityId; army : int; observed : float3)",
+      "source": "client/game.vromfs.bin::game/es/offline_tactical_contact_common.das",
+      "line": 24,
+      "visibility": "public",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "game",
+        "offline_tactical_contact_common",
+        "report",
+        "visible",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_tactical_look_start_es",
+      "kind": "game",
+      "signature": "def wtoffline_tactical_look_start_es(evt : Event; eid : EntityId; wtoffline_event__kind : string; wtoffline_event__part : string; var wtoffline_event__participants : int&; var wtoffline_event__offender : EntityId&; var wtoffline_event__victim : EntityId&; var wtoffline_event__ttl : float&)",
+      "source": "client/game.vromfs.bin::game/es/offline_tactical_ping_look.das",
+      "line": 112,
+      "visibility": "internal",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "game",
+        "look",
+        "offline_tactical_ping_look",
+        "tactical",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_tactical_look_update_es",
+      "kind": "game",
+      "signature": "def wtoffline_tactical_look_update_es(act : UpdateStageInfoAct; eid aka requestEid : EntityId; wtoffline_event__kind : string; wtoffline_event__part : string; var wtoffline_event__participants : int&; wtoffline_event__offender : EntityId; wtoffline_event__victim : EntityId; var wtoffline_event__ttl : float&)",
+      "source": "client/game.vromfs.bin::game/es/offline_tactical_ping_look.das",
+      "line": 164,
+      "visibility": "internal",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "game",
+        "look",
+        "offline_tactical_ping_look",
+        "tactical",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_tactical_route_look_es",
+      "kind": "game",
+      "signature": "def wtoffline_tactical_route_look_es(act : UpdateStageInfoAct; var unit__ref : UnitRef&; unit__missionName, unit__className : string; wtoffline_ai__enabled, wtoffline_ai__antiAir, wtoffline_ai__servicing : bool; wtoffline_ai__routeGoal : int; wtoffline_ai__routeDistance : float; wtoffline_ai__routeWaypoint : float3; ground_ai__driveState : int; ground_ai__repairUntil : float; wtoffline_ai__leftTrackBroken, wtoffline_ai__rightTrackBroken : bool; wtoffline_ai__target : EntityId; wtoffline_ai__alertTime : float; wtoffline_ai__airTarget, ground_ai__candidate : EntityId; ground_ai__lastSeen : float; ground_ai__aimCommand : int; ground_clear__until : float = 0.0)",
+      "source": "client/game.vromfs.bin::game/es/offline_tactical_ping_look.das",
+      "line": 269,
+      "visibility": "internal",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "game",
+        "offline_tactical_ping_look",
+        "route",
+        "tactical",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_tactical_squad_input_es",
+      "kind": "game",
+      "signature": "def wtoffline_tactical_squad_input_es(evt : EventOnKeyDown)",
+      "source": "client/game.vromfs.bin::game/es/offline_tactical_squad_input.das",
+      "line": 13,
+      "visibility": "internal",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "game",
+        "offline_tactical_squad_input",
+        "squad",
+        "tactical",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_keep_native_wreck_es",
+      "kind": "game",
+      "signature": "def wtoffline_keep_native_wreck_es(evt : Event; unit__missionName : string; var unit__shouldKeepDeadUnit : bool&; var unit__reCreateOnRespawn : bool&)",
+      "source": "client/game.vromfs.bin::game/es/offline_wreck_retention.das",
+      "line": 17,
+      "visibility": "internal",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "game",
+        "keep",
+        "native",
+        "offline_wreck_retention",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_zbd100_wreck_es",
+      "kind": "game",
+      "signature": "def wtoffline_zbd100_wreck_es(evt : EventUnitBecameDead; var unit__ref : UnitRef&; unit__className : string)",
+      "source": "client/game.vromfs.bin::game/es/offline_zbd100_wreck.das",
+      "line": 10,
+      "visibility": "internal",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "game",
+        "offline_zbd100_wreck",
+        "wop",
+        "wreck",
+        "zbd100"
+      ]
+    },
+    {
+      "name": "wtoffline_pass_motion_es",
+      "kind": "game",
+      "signature": "def wtoffline_pass_motion_es(act : UpdateStageInfoAct; var pass__localSpeed : float&; var pass__localUnit : EntityId&; var pass__repairTarget : EntityId&; var pass__repairHold : float&)",
+      "source": "client/game.vromfs.bin::game/es/unit_spawn_and_route.das",
+      "line": 84,
+      "visibility": "internal",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "game",
+        "motion",
+        "pass",
+        "unit_spawn_and_route",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_pass_repair_complete_es",
+      "kind": "game",
+      "signature": "def wtoffline_pass_repair_complete_es(evt : EventRepairSystemOnStopRepair; eid : EntityId; unit__ref : UnitRef)",
+      "source": "client/game.vromfs.bin::game/es/unit_spawn_and_route.das",
+      "line": 97,
+      "visibility": "internal",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "game",
+        "pass",
+        "repair",
+        "unit_spawn_and_route",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_pass_extinguish_es",
+      "kind": "game",
+      "signature": "def wtoffline_pass_extinguish_es(evt : EventExtinguishSystemStopBurnWithExtinguisher; eid : EntityId)",
+      "source": "client/game.vromfs.bin::game/es/unit_spawn_and_route.das",
+      "line": 114,
+      "visibility": "internal",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "extinguish",
+        "game",
+        "pass",
+        "unit_spawn_and_route",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_pass_fire_complete_es",
+      "kind": "game",
+      "signature": "def wtoffline_pass_fire_complete_es(evt : EventExtinguishSystemNotifyExtinghuished; eid : EntityId)",
+      "source": "client/game.vromfs.bin::game/es/unit_spawn_and_route.das",
+      "line": 121,
+      "visibility": "internal",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "fire",
+        "game",
+        "pass",
+        "unit_spawn_and_route",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_ground_clear_es",
+      "kind": "game",
+      "signature": "def wtoffline_ground_clear_es(act : UpdateStageInfoAct; var unit__ref : UnitRef&; unit__missionName : string; wtoffline_ai__target : EntityId; ground_ai__candidate : EntityId = INVALID_ENTITY_ID; wtoffline_ai__airTarget : EntityId = INVALID_ENTITY_ID; wtoffline_ai__alertTime : float = 0.0; wtoffline_ai__servicing : bool = false; ground_clear__point, ground_clear__direction : float3; var ground_clear__until, ground_clear__nextShot : float&; var ground_clear__rounds : int&)",
+      "source": "client/game.vromfs.bin::game/es/unit_spawn_and_route.das",
+      "line": 140,
+      "visibility": "internal",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "clear",
+        "game",
+        "ground",
+        "unit_spawn_and_route",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_player_scout",
+      "kind": "game",
+      "signature": "def wtoffline_player_scout(duration : float)",
+      "source": "client/game.vromfs.bin::game/es/unit_spawn_and_route.das",
+      "line": 573,
+      "visibility": "internal",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "game",
+        "player",
+        "scout",
+        "unit_spawn_and_route",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_scout_marker_es",
+      "kind": "game",
+      "signature": "def wtoffline_scout_marker_es(evt : Event; eid : EntityId; wtoffline_scout_marker__targetRaw : int; wtoffline_scout_marker__duration : float)",
+      "source": "client/game.vromfs.bin::game/es/unit_spawn_and_route.das",
+      "line": 618,
+      "visibility": "internal",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "game",
+        "marker",
+        "scout",
+        "unit_spawn_and_route",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_player_actor",
+      "kind": "game",
+      "signature": "def wtoffline_player_actor(name : string) : bool",
+      "source": "client/game.vromfs.bin::game/es/unit_spawn_and_route.das",
+      "line": 655,
+      "visibility": "internal",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "actor",
+        "game",
+        "player",
+        "unit_spawn_and_route",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_bomb_count",
+      "kind": "game",
+      "signature": "def wtoffline_bomb_count(unit : Unit const?) : int",
+      "source": "client/game.vromfs.bin::game/es/unit_spawn_and_route.das",
+      "line": 659,
+      "visibility": "internal",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "bomb",
+        "count",
+        "game",
+        "unit_spawn_and_route",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_combat_unit",
+      "kind": "game",
+      "signature": "def wtoffline_combat_unit(className : string; name : string; unit : Unit const?; team : int) : bool",
+      "source": "client/game.vromfs.bin::game/es/unit_spawn_and_route.das",
+      "line": 667,
+      "visibility": "internal",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "combat",
+        "game",
+        "unit",
+        "unit_spawn_and_route",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_start_teams_es",
+      "kind": "game",
+      "signature": "def wtoffline_start_teams_es(evt : Event; ground_spawn__managed : bool = false; wtoffline_start_teams__grouped : bool; wtoffline_start_teams__airRadarHeight : bool; wtoffline_start_teams__individualCount : int; var wtoffline_start_teams__done : bool&)",
+      "source": "client/game.vromfs.bin::game/es/unit_spawn_and_route.das",
+      "line": 778,
+      "visibility": "internal",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "game",
+        "start",
+        "teams",
+        "unit_spawn_and_route",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_respawn_request_es",
+      "kind": "game",
+      "signature": "def wtoffline_respawn_request_es(evt : Event; eid aka requestEid : EntityId; wtoffline_request__unit : string; wtoffline_request__spawnToken : string; wtoffline_request__weapon : string; wtoffline_request__kind : string; wtoffline_request__target : string; wtoffline_request__mods : string; wtoffline_request__payload : string; wtoffline_request__bullets0 : string; wtoffline_request__bullets1 : string; wtoffline_request__bullets2 : string; wtoffline_request__bullets3 : string; wtoffline_request__count0 : int; wtoffline_request__count1 : int; wtoffline_request__count2 : int; wtoffline_request__count3 : int; wtoffline_request__initial : bool; var wtoffline_request__previousEid : EntityId&; var wtoffline_request__readyEid : EntityId&; var wtoffline_request__pending : float&; var wtoffline_request__done : bool&)",
+      "source": "client/game.vromfs.bin::game/es/unit_spawn_and_route.das",
+      "line": 838,
+      "visibility": "internal",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "game",
+        "request",
+        "respawn",
+        "spawn",
+        "unit_spawn_and_route",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_place_initialized_replacement_es",
+      "kind": "game",
+      "signature": "def wtoffline_place_initialized_replacement_es(evt : Event; eid : EntityId; unit__missionName : string; unit__className : string; unit__ref : UnitRef; active : bool const?)",
+      "source": "client/game.vromfs.bin::game/es/unit_spawn_and_route.das",
+      "line": 1107,
+      "visibility": "internal",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "game",
+        "initialized",
+        "place",
+        "unit_spawn_and_route",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_apply_bomb_fuse_type",
+      "kind": "game",
+      "signature": "def wtoffline_apply_bomb_fuse_type(unit : Unit const?; assault : bool)",
+      "source": "client/game.vromfs.bin::game/es/unit_spawn_and_route.das",
+      "line": 1159,
+      "visibility": "internal",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "apply",
+        "bomb",
+        "game",
+        "unit_spawn_and_route",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_finish_respawn_es",
+      "kind": "game",
+      "signature": "def wtoffline_finish_respawn_es(act : UpdateStageInfoAct; var ground_spawn__holding : bool&; wtoffline_request__unit : string; wtoffline_request__spawnToken : string; wtoffline_request__target : string; wtoffline_request__payload : string; wtoffline_request__readyEid : EntityId; wtoffline_request__airControl : bool; wtoffline_request__carrierRequired : bool; wtoffline_request__carrierActor : string; wtoffline_request__initial : bool; var wtoffline_request__pending : float&; var wtoffline_request__controlWindow : float&)",
+      "source": "client/game.vromfs.bin::game/es/unit_spawn_and_route.das",
+      "line": 1185,
+      "visibility": "internal",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "finish",
+        "game",
+        "respawn",
+        "spawn",
+        "unit_spawn_and_route",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_begin_heli_departure",
+      "kind": "game",
+      "signature": "def wtoffline_begin_heli_departure(actor : string; target : string) : bool",
+      "source": "client/game.vromfs.bin::game/es/unit_spawn_and_route.das",
+      "line": 1342,
+      "visibility": "internal",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "begin",
+        "game",
+        "heli",
+        "unit_spawn_and_route",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_heli_departure_clear",
+      "kind": "game",
+      "signature": "def wtoffline_heli_departure_clear(position : float3; clearance : float = 30.0) : bool",
+      "source": "client/game.vromfs.bin::game/es/unit_spawn_and_route.das",
+      "line": 1373,
+      "visibility": "internal",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "departure",
+        "game",
+        "heli",
+        "unit_spawn_and_route",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_finish_bot_respawn_es",
+      "kind": "game",
+      "signature": "def wtoffline_finish_bot_respawn_es(act : UpdateStageInfoAct; var ground_spawn__holding : bool&; wtoffline_bot__actor : string; wtoffline_bot__unit : string; wtoffline_bot__target : string; wtoffline_bot__flightPayload : string; wtoffline_bot__combatSafety : bool; wtoffline_bot__groundAttack : bool; var wtoffline_bot__readyEid : EntityId&; var wtoffline_bot__pending : float&)",
+      "source": "client/game.vromfs.bin::game/es/unit_spawn_and_route.das",
+      "line": 1383,
+      "visibility": "internal",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "bot",
+        "finish",
+        "game",
+        "spawn",
+        "unit_spawn_and_route",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_nuclear_objective_es",
+      "kind": "game",
+      "signature": "def wtoffline_nuclear_objective_es(act : UpdateStageInfoAct; eid : EntityId; nuclear_sortie__plane : EntityId; var nuclear_sortie__poll, nuclear_sortie__report : float&; var nuclear_sortie__initialAmmo, nuclear_sortie__orders : int&; var nuclear_sortie__routeStarted : bool&)",
+      "source": "client/game.vromfs.bin::game/es/unit_spawn_and_route.das",
+      "line": 1512,
+      "visibility": "internal",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "game",
+        "nuclear",
+        "objective",
+        "unit_spawn_and_route",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_bot_change_unit_es",
+      "kind": "game",
+      "signature": "def wtoffline_bot_change_unit_es(evt : Event; wtoffline_bot__actor : string; wtoffline_bot__target : string; wtoffline_bot__payload : string; wtoffline_bot__unit : string; var wtoffline_bot__pending : float&; var wtoffline_bot__done : bool&)",
+      "source": "client/game.vromfs.bin::game/es/unit_spawn_and_route.das",
+      "line": 1583,
+      "visibility": "internal",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "bot",
+        "change",
+        "game",
+        "unit_spawn_and_route",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_bleed_team_tickets_es",
+      "kind": "game",
+      "signature": "def wtoffline_bleed_team_tickets_es(evt : Event; eid : EntityId; wtoffline_tickets__team : int; wtoffline_tickets__amount : int; wtoffline_tickets__percent : bool; wtoffline_tickets__valueVar : string; wtoffline_tickets__allowBuilder : bool)",
+      "source": "client/game.vromfs.bin::game/es/unit_spawn_and_route.das",
+      "line": 1653,
+      "visibility": "internal",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "bleed",
+        "game",
+        "team",
+        "unit_spawn_and_route",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_end_matched_battle_es",
+      "kind": "game",
+      "signature": "def wtoffline_end_matched_battle_es(evt : Event; wtoffline_end__won : bool; wtoffline_end__debriefingDelay : int)",
+      "source": "client/game.vromfs.bin::game/es/unit_spawn_and_route.das",
+      "line": 1674,
+      "visibility": "internal",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "end",
+        "game",
+        "matched",
+        "unit_spawn_and_route",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_ai_retaliation_es",
+      "kind": "game",
+      "signature": "def wtoffline_ai_retaliation_es(evt : EventUnitDamage; eid : EntityId; wtoffline_ai__enabled : bool; var wtoffline_ai__attacker : EntityId&; var wtoffline_ai__alertTime : float&; var wtoffline_ai__think : float&)",
+      "source": "client/game.vromfs.bin::game/es/unit_spawn_and_route.das",
+      "line": 1682,
+      "visibility": "internal",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "ai",
+        "game",
+        "retaliation",
+        "unit_spawn_and_route",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_ai_service_es",
+      "kind": "game",
+      "signature": "def wtoffline_ai_service_es(act : UpdateStageInfoAct; eid : EntityId; unit__missionName : string; task_speed__ordinary : bool; task_speed__gearing : float2; var unit__ref : UnitRef&; wtoffline_ai__enabled : bool; var wtoffline_ai__serviceThink : float&; var wtoffline_ai__servicing : bool&; var wtoffline_ai__repairAssisted : bool&; var wtoffline_ai__routeGoal : int&; var ground_ai__repairUntil : float&; var ground_ai__repairMoved : bool&; ground_ai__lastSeen : float; ground_ai__seenPosition : float3; wtoffline_ai__persona : int; wtoffline_ai__antiAir : bool; wtoffline_ai__leftTrackBroken : bool; wtoffline_ai__rightTrackBroken : bool; fire_damage__isBurn : bool; repair_system_remaining_repair_time : float; repair_system_delay_time_to_repair : float; repair_system_state : uint; repair_system_speed_multiplier : float; repair_system_repair_hp_multiplier : float; repair_system_parts_id : PartIdList; repair_system_parts_state : UInt32List; repair_system_parts_hp : Point4List)",
+      "source": "client/game.vromfs.bin::game/es/unit_spawn_and_route.das",
+      "line": 1702,
+      "visibility": "internal",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "ai",
+        "game",
+        "service",
+        "unit_spawn_and_route",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_ai_repair_complete_es",
+      "kind": "game",
+      "signature": "def wtoffline_ai_repair_complete_es(evt : EventRepairSystemOnStopRepair; eid : EntityId; wtoffline_ai__enabled : bool; var wtoffline_ai__leftTrackBroken : bool&; var wtoffline_ai__rightTrackBroken : bool&; var wtoffline_ai__repairAssisted : bool&)",
+      "source": "client/game.vromfs.bin::game/es/unit_spawn_and_route.das",
+      "line": 1778,
+      "visibility": "internal",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "ai",
+        "game",
+        "repair",
+        "unit_spawn_and_route",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_configure_ai_es",
+      "kind": "game",
+      "signature": "def wtoffline_configure_ai_es(act : UpdateStageInfoAct; wtoffline_config__actor : string; wtoffline_config__persona : int; wtoffline_config__era : int; wtoffline_config__antiAir : bool; wtoffline_config__formationSlot : int; wtoffline_config__hideIndication : bool; var wtoffline_config__done : bool&)",
+      "source": "client/game.vromfs.bin::game/es/unit_spawn_and_route.das",
+      "line": 1797,
+      "visibility": "internal",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "ai",
+        "configure",
+        "game",
+        "unit_spawn_and_route",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_ground_physics_applied_es",
+      "kind": "game",
+      "signature": "def wtoffline_ground_physics_applied_es(evt : Event; unit__missionName : string; setting__forcePlayerPhysics : bool)",
+      "source": "client/game.vromfs.bin::game/es/unit_spawn_and_route.das",
+      "line": 1863,
+      "visibility": "internal",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "game",
+        "ground",
+        "physics",
+        "unit_spawn_and_route",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_capture_owner_es",
+      "kind": "game",
+      "signature": "def wtoffline_capture_owner_es(evt : EventZoneCaptured; wtoffline_map__capture0 : string; wtoffline_map__capture1 : string; wtoffline_map__capture2 : string; var wtoffline_map__owner0 : int&; var wtoffline_map__owner1 : int&; var wtoffline_map__owner2 : int&)",
+      "source": "client/game.vromfs.bin::game/es/unit_spawn_and_route.das",
+      "line": 1945,
+      "visibility": "internal",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "capture",
+        "game",
+        "owner",
+        "unit_spawn_and_route",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_ground_wall",
+      "kind": "game",
+      "signature": "def wtoffline_ground_wall(low, high, direction : float3; distance, crushMass : float; clearing : Unit const? = null; now : float = 0.0) : bool",
+      "source": "client/game.vromfs.bin::game/es/unit_spawn_and_route.das",
+      "line": 1997,
+      "visibility": "internal",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "game",
+        "ground",
+        "unit_spawn_and_route",
+        "wall",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_ground_corridor",
+      "kind": "game",
+      "signature": "def wtoffline_ground_corridor(start : float3; heading : float3; distance, halfWidth, crushMass : float; var finish : float3&; clearing : Unit const? = null; now : float = 0.0) : bool",
+      "source": "client/game.vromfs.bin::game/es/unit_spawn_and_route.das",
+      "line": 2017,
+      "visibility": "internal",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "corridor",
+        "game",
+        "ground",
+        "unit_spawn_and_route",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_ai_objective_es",
+      "kind": "game",
+      "signature": "def wtoffline_ai_objective_es(act : UpdateStageInfoAct; var unit__ref : UnitRef&; team : int; unit__missionName : string; task_speed__ordinary : bool; task_speed__gearing : float2; transform : float3x4; wtoffline_ai__enabled : bool; wtoffline_ai__antiAir : bool; wtoffline_ai__servicing : bool; wtoffline_ai__formationSlot : int; wtoffline_ai__tactic : string; ground_ai__driverReady : bool = false; ground_ai__lastSeen : float = -100.0; var wtoffline_ai__routeThink : float&; var wtoffline_ai__routeDistance : float&; var wtoffline_ai__stalled : float&; var wtoffline_ai__progressOrigin : float3&; var wtoffline_ai__progressTime : float&; var wtoffline_ai__routeGoal : int&; var wtoffline_ai__routeWaypoint : float3&)",
+      "source": "client/game.vromfs.bin::game/es/unit_spawn_and_route.das",
+      "line": 3791,
+      "visibility": "internal",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "ai",
+        "game",
+        "objective",
+        "unit_spawn_and_route",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_ai_wall_guard_es",
+      "kind": "game",
+      "signature": "def wtoffline_ai_wall_guard_es(act : UpdateStageInfoAct; var unit__ref : UnitRef&; ground_ai__driverReady : bool = false; wtoffline_ai__enabled : bool; task_speed__ordinary : bool = false; wtoffline_ai__antiAir : bool = false; wtoffline_ai__servicing : bool; wtoffline_ai__formationSlot : int; wtoffline_ai__tactic : string; var wtoffline_ai__obstacleThink : float&; var wtoffline_ai__routeThink : float&; var wtoffline_ai__routeGoal : int&; var wtoffline_ai__fleeing : bool&)",
+      "source": "client/game.vromfs.bin::game/es/unit_spawn_and_route.das",
+      "line": 4048,
+      "visibility": "internal",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "ai",
+        "game",
+        "unit_spawn_and_route",
+        "wall",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_ground_primary_barrel_aligned",
+      "kind": "game",
+      "signature": "def wtoffline_ground_primary_barrel_aligned(unit : Unit?; target : Unit?) : bool",
+      "source": "client/game.vromfs.bin::game/es/unit_spawn_and_route.das",
+      "line": 4110,
+      "visibility": "internal",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "game",
+        "ground",
+        "primary",
+        "unit_spawn_and_route",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_ground_trace_rounds",
+      "kind": "game",
+      "signature": "def wtoffline_ground_trace_rounds(unit : Unit?; actor : string; target : EntityId; now, delta : float; fire : bool)",
+      "source": "client/game.vromfs.bin::game/es/unit_spawn_and_route.das",
+      "line": 4163,
+      "visibility": "internal",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "game",
+        "ground",
+        "trace",
+        "unit_spawn_and_route",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_ground_weapon_can_fire",
+      "kind": "game",
+      "signature": "def wtoffline_ground_weapon_can_fire(unit, foe : Unit?) : bool",
+      "source": "client/game.vromfs.bin::game/es/unit_spawn_and_route.das",
+      "line": 4184,
+      "visibility": "internal",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "game",
+        "ground",
+        "unit_spawn_and_route",
+        "weapon",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_ground_observed_fire",
+      "kind": "game",
+      "signature": "def wtoffline_ground_observed_fire(unit : Unit?; actor : string; target : EntityId; detectionTime, candidateTime, now, delay, delta : float; closeCombat : bool; var command : int&)",
+      "source": "client/game.vromfs.bin::game/es/unit_spawn_and_route.das",
+      "line": 4191,
+      "visibility": "internal",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "game",
+        "ground",
+        "observed",
+        "unit_spawn_and_route",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_ground_legacy_fire",
+      "kind": "game",
+      "signature": "def wtoffline_ground_legacy_fire(unit : Unit?; actor : string; target : EntityId; now, delta : float; var command : int&)",
+      "source": "client/game.vromfs.bin::game/es/unit_spawn_and_route.das",
+      "line": 4212,
+      "visibility": "internal",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "game",
+        "ground",
+        "legacy",
+        "unit_spawn_and_route",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_report_ground_contact",
+      "kind": "game",
+      "signature": "def wtoffline_report_ground_contact(observer, target : EntityId; army : int; point : float3; eye : float3 = float3(0.0); verifyVisibility : bool = false)",
+      "source": "client/game.vromfs.bin::game/es/unit_spawn_and_route.das",
+      "line": 4227,
+      "visibility": "internal",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "game",
+        "ground",
+        "report",
+        "unit_spawn_and_route",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_ai_perception_es",
+      "kind": "game",
+      "signature": "def wtoffline_ai_perception_es(act : UpdateStageInfoAct; var unit__ref : UnitRef&; unit__missionName : string; task_speed__ordinary : bool; task_speed__gearing : float2; transform : float3x4; team : int; wtoffline_ai__enabled : bool; wtoffline_ai__antiAir : bool; ground_ai__observerReady : bool = false; wtoffline_ai__persona : int; wtoffline_ai__era : int; wtoffline_ai__attacker : EntityId; wtoffline_ai__servicing : bool; var wtoffline_ai__fleeing : bool&; var wtoffline_ai__alertTime : float&; var wtoffline_ai__think : float&; var wtoffline_ai__diagnosed : bool&; var wtoffline_ai__airTarget : EntityId&; var wtoffline_ai__target : EntityId&; var ground_ai__aimCommand : int&)",
+      "source": "client/game.vromfs.bin::game/es/unit_spawn_and_route.das",
+      "line": 4468,
+      "visibility": "internal",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "ai",
+        "game",
+        "perception",
+        "unit_spawn_and_route",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_observe_damage_source_es",
+      "kind": "game",
+      "signature": "def wtoffline_observe_damage_source_es(evt : EventOnMetaPartDamage; eid : EntityId; unit__missionName : string; unit__ref : UnitRef; var wtoffline_life__airImpactOffender : EntityId&; var wtoffline_life__airImpactTime : float&; var wtoffline_life__airFatalOffender : EntityId&; var wtoffline_life__airReadyTime : float&; wtoffline_life__airReadyWindow : float)",
+      "source": "client/game.vromfs.bin::game/es/unit_spawn_and_route.das",
+      "line": 4666,
+      "visibility": "internal",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "damage",
+        "game",
+        "observe",
+        "unit_spawn_and_route",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_store_projectile_metadata",
+      "kind": "game",
+      "signature": "def wtoffline_store_projectile_metadata(offender : OffenderData const?; contextUnit : Unit const?; var owner : EntityId&; var action : das_string&; var name : das_string&)",
+      "source": "client/game.vromfs.bin::game/es/unit_spawn_and_route.das",
+      "line": 4718,
+      "visibility": "internal",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "game",
+        "projectile",
+        "store",
+        "unit_spawn_and_route",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_capture_native_death_projectile",
+      "kind": "game",
+      "signature": "def wtoffline_capture_native_death_projectile(unit : Unit const?; expectedOwner : EntityId; var owner : EntityId&; var action : das_string&; var name : das_string&; var fatal : bool&)",
+      "source": "client/game.vromfs.bin::game/es/unit_spawn_and_route.das",
+      "line": 4735,
+      "visibility": "internal",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "capture",
+        "game",
+        "native",
+        "unit_spawn_and_route",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_observe_unit_damage_es",
+      "kind": "game",
+      "signature": "def wtoffline_observe_unit_damage_es(evt : EventUnitDamage; eid : EntityId; unit__ref : UnitRef; unit__missionName : string; unit__className : string; team : int; wtoffline_life__burnOffender : EntityId; wtoffline_life__burning : bool; wtoffline_life__fatalOffender : EntityId; var wtoffline_life__pilotFatalOffender : EntityId&; var wtoffline_life__projectileOwner : EntityId&; var wtoffline_life__projectileAction : das_string&; var wtoffline_life__projectileName : das_string&; var wtoffline_life__projectileFatal : bool&; var wtoffline_life__alive : bool&; var wtoffline_life__bombs : int&; var wtoffline_life__pos : float3&; wtoffline_life__observed : bool)",
+      "source": "client/game.vromfs.bin::game/es/unit_spawn_and_route.das",
+      "line": 4757,
+      "visibility": "internal",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "game",
+        "observe",
+        "unit",
+        "unit_spawn_and_route",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_observe_part_effect_es",
+      "kind": "game",
+      "signature": "def wtoffline_observe_part_effect_es(evt : CmdApplyPartDamageEffect; eid : EntityId; unit__ref : UnitRef; unit__missionName : string; wtoffline_life__alive : bool)",
+      "source": "client/game.vromfs.bin::game/es/unit_spawn_and_route.das",
+      "line": 4843,
+      "visibility": "internal",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "game",
+        "observe",
+        "part",
+        "unit_spawn_and_route",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_begin_burn_credit_es",
+      "kind": "game",
+      "signature": "def wtoffline_begin_burn_credit_es(evt : EventFireSystemStartBurning; unit__missionName : string; var wtoffline_life__burnOffender : EntityId&; var wtoffline_life__burning : bool&)",
+      "source": "client/game.vromfs.bin::game/es/unit_spawn_and_route.das",
+      "line": 4858,
+      "visibility": "internal",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "begin",
+        "burn",
+        "game",
+        "unit_spawn_and_route",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_end_burn_credit_es",
+      "kind": "game",
+      "signature": "def wtoffline_end_burn_credit_es(evt : EventOnStopBurn; unit__ref : UnitRef; var wtoffline_life__burnOffender : EntityId&; var wtoffline_life__burning : bool&)",
+      "source": "client/game.vromfs.bin::game/es/unit_spawn_and_route.das",
+      "line": 4868,
+      "visibility": "internal",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "burn",
+        "end",
+        "game",
+        "unit_spawn_and_route",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_ai_track_damage_es",
+      "kind": "game",
+      "signature": "def wtoffline_ai_track_damage_es(evt : EventUnitDamage; eid : EntityId; var unit__ref : UnitRef&; wtoffline_ai__enabled : bool; var wtoffline_ai__leftTrackBroken : bool&; var wtoffline_ai__rightTrackBroken : bool&)",
+      "source": "client/game.vromfs.bin::game/es/unit_spawn_and_route.das",
+      "line": 4877,
+      "visibility": "internal",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "ai",
+        "game",
+        "track",
+        "unit_spawn_and_route",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_fatal_ammo_fire_es",
+      "kind": "game",
+      "signature": "def wtoffline_fatal_ammo_fire_es(evt : EventAmmoStowageDoFatalFire; eid : EntityId; unit__missionName : string; var wtoffline_life__fatalOffender : EntityId&; unit__ref : UnitRef; wtoffline_life__alive : bool; var wtoffline_life__projectileOwner : EntityId&; var wtoffline_life__projectileAction : das_string&; var wtoffline_life__projectileName : das_string&; var wtoffline_life__projectileFatal : bool&)",
+      "source": "client/game.vromfs.bin::game/es/unit_spawn_and_route.das",
+      "line": 4896,
+      "visibility": "internal",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "ammo",
+        "fatal",
+        "game",
+        "unit_spawn_and_route",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_fatal_ammo_explosion_es",
+      "kind": "game",
+      "signature": "def wtoffline_fatal_ammo_explosion_es(evt : EventAmmoStowageDoFatalExplosion; eid : EntityId; unit__missionName : string; var wtoffline_life__fatalOffender : EntityId&; unit__ref : UnitRef; wtoffline_life__alive : bool; var wtoffline_life__projectileOwner : EntityId&; var wtoffline_life__projectileAction : das_string&; var wtoffline_life__projectileName : das_string&; var wtoffline_life__projectileFatal : bool&)",
+      "source": "client/game.vromfs.bin::game/es/unit_spawn_and_route.das",
+      "line": 4917,
+      "visibility": "internal",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "ammo",
+        "fatal",
+        "game",
+        "unit_spawn_and_route",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_observe_native_death_owner_es",
+      "kind": "game",
+      "signature": "def wtoffline_observe_native_death_owner_es(evt : EventOnUnitDead; eid : EntityId; unit__ref : UnitRef; unit__className : string; unit__missionName : string; team : int; wtoffline_life__alive : bool; wtoffline_life__observed : bool; var wtoffline_life__fatalOffender : EntityId&; var wtoffline_life__projectileOwner : EntityId&; var wtoffline_life__projectileAction : das_string&; var wtoffline_life__projectileName : das_string&; var wtoffline_life__projectileFatal : bool&)",
+      "source": "client/game.vromfs.bin::game/es/unit_spawn_and_route.das",
+      "line": 4941,
+      "visibility": "internal",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "game",
+        "native",
+        "observe",
+        "unit_spawn_and_route",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_air_bomb_objective_es",
+      "kind": "game",
+      "signature": "def wtoffline_air_bomb_objective_es(act : UpdateStageInfoAct; unit__ref : UnitRef; unit__missionName : string; var wtoffline_objective__active : bool&; var wtoffline_objective__pos : float3&; var wtoffline_objective__poll : float&)",
+      "source": "client/game.vromfs.bin::game/es/unit_spawn_and_route.das",
+      "line": 4978,
+      "visibility": "internal",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "air",
+        "bomb",
+        "game",
+        "unit_spawn_and_route",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_air_terrain_safety_es",
+      "kind": "game",
+      "signature": "def wtoffline_air_terrain_safety_es(act : UpdateStageInfoAct; unit__ref : UnitRef; unit__missionName : string; team : int; wtoffline_ai__airSafetyEnabled : bool; wtoffline_ai__groundAir : bool; var wtoffline_ai__casResume : bool&; wtoffline_ai__casWeapon : string; wtoffline_ai__airHelicopter : bool; wtoffline_ai__airAttackTarget : string; wtoffline_ai__airZoneBomber : bool; wtoffline_ai__airBombRunReady : bool; wtoffline_ai__airBombAltitude : float; wtoffline_ai__airBvr : bool; wtoffline_ai__airBvrAltitude : float; var wtoffline_ai__airBvrGround : float&; wtoffline_ai__airFlightTarget : string; var wtoffline_ai__airSafetyPoll : float&; var wtoffline_ai__airSafetyHeight : float&; var wtoffline_ai__airSafetyClearTime : float&; var wtoffline_ai__airAvoiding : bool&)",
+      "source": "client/game.vromfs.bin::game/es/unit_spawn_and_route.das",
+      "line": 4996,
+      "visibility": "internal",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "air",
+        "game",
+        "terrain",
+        "unit_spawn_and_route",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_player_air_health_es",
+      "kind": "game",
+      "signature": "def wtoffline_player_air_health_es(act : UpdateStageInfoAct; unit__ref : UnitRef; unit__missionName : string; var wtoffline_life__airHealth : int&; var wtoffline_life__airHealthPoll : float&)",
+      "source": "client/game.vromfs.bin::game/es/unit_spawn_and_route.das",
+      "line": 5131,
+      "visibility": "internal",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "air",
+        "game",
+        "player",
+        "unit_spawn_and_route",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_air_ammunition_es",
+      "kind": "game",
+      "signature": "def wtoffline_air_ammunition_es(act : UpdateStageInfoAct; unit__ref : UnitRef; unit__missionName : string; var wtoffline_life__nativeId : int&; var wtoffline_life__ammoPoll : float&; var wtoffline_life__ammoDiagnosed : bool&; var wtoffline_life__combatAmmo : int&; var wtoffline_life__airRocketAmmo : int&)",
+      "source": "client/game.vromfs.bin::game/es/unit_spawn_and_route.das",
+      "line": 5158,
+      "visibility": "internal",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "air",
+        "ammunition",
+        "game",
+        "unit_spawn_and_route",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_vehicle_life_es",
+      "kind": "game",
+      "signature": "def wtoffline_vehicle_life_es(act : UpdateStageInfoAct; eid : EntityId; unit__ref : UnitRef; unit__missionName : string; unit__className : string; var killerEid : EntityId&; var wtoffline_life__airImpactOffender : EntityId&; var wtoffline_life__airImpactTime : float&; var wtoffline_life__airDeathTime : float&; var wtoffline_life__airFatalOffender : EntityId&; var wtoffline_life__pilotFatalOffender : EntityId&; var wtoffline_life__airReadyTime : float&; var wtoffline_life__airReadyWindow : float&; var wtoffline_life__fatalOffender : EntityId&; var wtoffline_life__burnOffender : EntityId&; var wtoffline_life__burning : bool&; var wtoffline_life__projectileOwner : EntityId&; var wtoffline_life__projectileAction : das_string&; var wtoffline_life__projectileName : das_string&; var wtoffline_life__projectileFatal : bool&; var wtoffline_life__bombs : int&; var wtoffline_life__pos : float3&; team : int; var wtoffline_life__delayed : bool&; var wtoffline_life__readyToDie : bool&; var wtoffline_life__alive : bool&; var wtoffline_life__observed : bool&)",
+      "source": "client/game.vromfs.bin::game/es/unit_spawn_and_route.das",
+      "line": 5186,
+      "visibility": "internal",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "game",
+        "life",
+        "unit_spawn_and_route",
+        "vehicle",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_capture_credit_es",
+      "kind": "game",
+      "signature": "def wtoffline_capture_credit_es(evt : EventZoneCaptured)",
+      "source": "client/game.vromfs.bin::game/es/unit_spawn_and_route.das",
+      "line": 5293,
+      "visibility": "internal",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "capture",
+        "credit",
+        "game",
+        "unit_spawn_and_route",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_expire_combat_record_es",
+      "kind": "game",
+      "signature": "def wtoffline_expire_combat_record_es(act : UpdateStageInfoAct; eid : EntityId; wtoffline_event__kind : string; wtoffline_event__offender, wtoffline_event__victim : EntityId; var wtoffline_event__ttl : float&)",
+      "source": "client/game.vromfs.bin::game/es/unit_spawn_and_route.das",
+      "line": 5320,
+      "visibility": "internal",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "combat",
+        "expire",
+        "game",
+        "unit_spawn_and_route",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_capture_occupants_audit_es",
+      "kind": "game",
+      "signature": "def wtoffline_capture_occupants_audit_es(act : UpdateStageInfoAct; wtoffline_map__capture0 : string; wtoffline_map__capture1 : string; wtoffline_map__capture2 : string; var wtoffline_map__auditPoll : float&)",
+      "source": "client/game.vromfs.bin::game/es/unit_spawn_and_route.das",
+      "line": 5341,
+      "visibility": "internal",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "capture",
+        "game",
+        "occupants",
+        "unit_spawn_and_route",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_original_map_capture_es",
+      "kind": "game",
+      "signature": "def wtoffline_original_map_capture_es(evt : EventZoneCaptured; wtoffline_map__capture0 : string; wtoffline_map__capture1 : string; wtoffline_map__capture2 : string)",
+      "source": "client/game.vromfs.bin::game/es/unit_spawn_and_route.das",
+      "line": 5375,
+      "visibility": "internal",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "game",
+        "map",
+        "original",
+        "unit_spawn_and_route",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_ec_capture_control_es",
+      "kind": "game",
+      "signature": "def wtoffline_ec_capture_control_es(evt : EventZoneCaptured)",
+      "source": "client/game.vromfs.bin::game/es/unit_spawn_and_route.das",
+      "line": 5568,
+      "visibility": "internal",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "capture",
+        "ec",
+        "game",
+        "unit_spawn_and_route",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_soft_vehicle_class",
+      "kind": "game",
+      "signature": "def wtoffline_soft_vehicle_class(className : string) : bool",
+      "source": "client/game.vromfs.bin::game/infantry/ai/ai_combat_nodes.das",
+      "line": 2787,
+      "visibility": "internal",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "ai_combat_nodes",
+        "game",
+        "soft",
+        "vehicle",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_first_ammo_holder_name",
+      "kind": "game",
+      "signature": "def private wtoffline_first_ammo_holder_name(gun__ammoHolders : Array) : string",
+      "source": "client/game.vromfs.bin::game/infantry/es/ammo_box_es.das",
+      "line": 16,
+      "visibility": "private",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "ammo",
+        "ammo_box_es",
+        "first",
+        "game",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_ammo_box_resupply_medkit",
+      "kind": "game",
+      "signature": "def wtoffline_ammo_box_resupply_medkit(evt : CmdUseUsefulBox; eid : EntityId; var useful_box__successUse : bool&; var useful_box__requiredUseCount : int&)",
+      "source": "client/game.vromfs.bin::game/infantry/es/ammo_box_es.das",
+      "line": 24,
+      "visibility": "internal",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "ammo",
+        "ammo_box_es",
+        "box",
+        "game",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_apply_reserve_cap",
+      "kind": "game",
+      "signature": "def private wtoffline_apply_reserve_cap(gunEid : EntityId)",
+      "source": "client/game.vromfs.bin::game/infantry/es/ammo_box_es.das",
+      "line": 466,
+      "visibility": "private",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "ammo_box_es",
+        "apply",
+        "game",
+        "reserve",
+        "wop"
+      ]
+    },
+    {
+      "name": "wtoffline_log_box_give_item",
+      "kind": "game",
+      "signature": "def wtoffline_log_box_give_item(evt : CmdUseUsefulBox; useful_box__giveItem : string)",
+      "source": "client/game.vromfs.bin::game/infantry/es/item_box_es.das",
+      "line": 9,
+      "visibility": "internal",
+      "summary": "",
+      "pitfalls": [],
+      "tags": [
+        "box",
+        "game",
+        "item_box_es",
+        "log",
+        "wop"
+      ]
+    }
+  ]
+}

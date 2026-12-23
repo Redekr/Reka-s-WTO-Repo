@@ -1,5 +1,7 @@
 # Reka's WTO Repo
 
+> 本分支是独立的 WOP 函数 Wiki 分支（`wiki/wop-functions`）。函数查询入口见 [WOP-WIKI.md](WOP-WIKI.md) 和 [wiki/README.md](wiki/README.md)；控制器发布说明仍以下方主分支内容为准。
+
 War Thunder Offline 0.9.6 的核战模式、工具和补丁协作仓库。
 
 > 本仓库不包含游戏本体、游戏资源或 WOP 基线归档。最新工具面向 **WOP 0.9.6 / 客户端 2.63.0.9**；`release/` 下的旧版核战安装包属于 2.61.0.11 时代，保留用于历史版本。
