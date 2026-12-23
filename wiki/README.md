@@ -27,6 +27,7 @@ py -3 wiki/tools/query.py --json wtoffline_ec_capture_control
 | [`patchloader/wop_profile.md`](patchloader/wop_profile.md) | `wop_profile.py` 函数 API |
 | [`PITFALLS.md`](PITFALLS.md) | 已确认的调用、重载、版本和补丁坑点 |
 | [`SOURCES.md`](SOURCES.md) | 数据来源、版本和重新生成命令 |
+| [`CLOG.md`](CLOG.md) | `.clog` 解密与错误定位工具 |
 
 ## 给 agent 的规则
 

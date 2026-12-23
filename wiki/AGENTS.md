@@ -16,6 +16,12 @@ py -3 wiki/tools/query.py --json <keyword>
 
 Read `wiki/PITFALLS.md` for known traps. For native APIs, verify overloads against the actual WOP build; do not infer from the function name.
 
+To inspect a recent game failure, decode the newest log:
+
+```powershell
+py -3 wiki/tools/decode_clog.py --latest "client/.game_logs" --grep "failed to compile" --grep "error["
+```
+
 ## Current known trap
 
 `is_in_area` in WOP 0.9.6 / 2.63.0.9 accepts `(int areaId, float2 xz)` only:

@@ -56,6 +56,12 @@ error[...]
 
 `.clog` 是 XOR 加密文件；本机 WOP 工作区可使用 `clog-decrypter-reference.py` 的密钥解密。不要只看游戏是否崩溃。最近的 `is_in_area` 错误就是脚本编译失败，不是匹配或战斗逻辑错误。
 
+可直接使用 [`wiki/tools/decode_clog.py`](tools/decode_clog.py)：
+
+```powershell
+py -3 wiki/tools/decode_clog.py --latest "client/.game_logs" --grep "failed to compile" --grep "error["
+```
+
 ## 5. PatchLoader：一个进程绑定一个 root
 
 `wop_patch.configure_root(root)` 会检查 WOP 版本并把整个进程绑定到一个 WOP root。调用顺序：

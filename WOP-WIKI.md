@@ -7,6 +7,7 @@
 - [Wiki 首页](wiki/README.md)
 - [函数索引](wiki/index.json)
 - [已知坑点](wiki/PITFALLS.md)
+- [.clog 解码工具](wiki/CLOG.md)
 - [WOP 游戏函数](wiki/game-api/wtoffline-functions.md)
 - [PatchLoader API](wiki/patchloader/README.md)
 - [数据来源与重建](wiki/SOURCES.md)
