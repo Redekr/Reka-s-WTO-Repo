@@ -1,0 +1,32 @@
+{
+  "game": {
+    "sha256": "742b3e8392feb6c02a8d203eb9a1a5ce248766b74d1d0ca519da8a827243415f",
+    "file": "baselines/game/742b3e8392feb6c02a8d203eb9a1a5ce248766b74d1d0ca519da8a827243415f.vromfs.bin",
+    "clientVersion": "2.63.0.9",
+    "members": 1315,
+    "compressed": true,
+    "profileKind": "wop-095p",
+    "targetKind": "client",
+    "source": "../../client/game.vromfs.bin"
+  },
+  "gui": {
+    "sha256": "2e69bae1ec32d79d33e9cf236e07e0527533b53bb096561ef09426eae89645de",
+    "file": "baselines/gui/2e69bae1ec32d79d33e9cf236e07e0527533b53bb096561ef09426eae89645de.vromfs.bin",
+    "clientVersion": "2.63.0.9",
+    "members": 3597,
+    "compressed": true,
+    "profileKind": "wop-095p",
+    "targetKind": "client",
+    "source": "../../client/gui.vromfs.bin"
+  },
+  "mis": {
+    "sha256": "db3f3ab7c432f7ed7371cd90b06bdbcabebc6c75e9c1f7449b4f0169366cc050",
+    "file": "baselines/mis/db3f3ab7c432f7ed7371cd90b06bdbcabebc6c75e9c1f7449b4f0169366cc050.vromfs.bin",
+    "clientVersion": "2.63.0.9",
+    "members": 5173,
+    "compressed": true,
+    "profileKind": "wop-095p",
+    "targetKind": "client",
+    "source": "../../client/mis.vromfs.bin"
+  }
+}

@@ -1,0 +1,48 @@
+{
+  "kind": "vehPreset",
+  "schemaVersion": 2,
+  "mode": "realistic",
+  "group": "aviation",
+  "sides": {
+    "ally": {
+      "enabled": true,
+      "units": {
+        "f-4f_late": 150.0,
+        "f-4f": 80.0,
+        "f-104g": 100.0,
+        "tornado_ids_de_assta1": 120.0,
+        "tornado_ids_de_mfg": 50.0,
+        "alpha_jet_a": 60.0,
+        "f_16a_block_10": 120.0,
+        "f_15a": 100.0,
+        "a_10a_early": 60.0,
+        "f_111a": 50.0,
+        "f_4e_event": 60.0,
+        "tornado_f3": 50.0
+      },
+      "allowExperimental": false
+    },
+    "enemy": {
+      "enabled": true,
+      "units": {
+        "mig_23mf_germany": 120.0,
+        "mig-21_bis_sau": 90.0,
+        "su_22m4": 90.0,
+        "mig_23mla": 80.0,
+        "mig_29_9_12_germany": 40.0,
+        "mig_23bn": 40.0,
+        "mig_23ml": 80.0,
+        "mig_23mld": 60.0,
+        "mig_29_9_12": 50.0,
+        "mig_25pd": 40.0,
+        "su_17m4": 40.0,
+        "su_25": 60.0,
+        "su_24m": 40.0,
+        "mig-21_bis": 40.0,
+        "mig_27m": 30.0,
+        "mig_27k": 60.0
+      },
+      "allowExperimental": false
+    }
+  }
+}

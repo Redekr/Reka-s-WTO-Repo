@@ -2,13 +2,13 @@
 
 本目录记录基于离线战局控制器的海战无间断（Enduring Confrontation，EC）项目，用于后续开发和并入主线。
 
-> 状态：**个人实验分支，不是控制器主线功能。** 目前最新测试版本为 `5.2.5-ec0.5-26309`；编译/补丁链/控制器回归测试通过，最终实机海战行为仍待验证。
+> 状态：**个人实验分支，不是控制器主线功能。** 目前最新测试版本为 `5.2.5-ec0.6-26309`；编译/补丁链/控制器回归测试通过，最终实机海战行为仍待验证。
 
 ## 代码位置
 
-- `source/ai-loadout-control/5.2.5-ec0.5-26309/`
+- `source/ai-loadout-control/5.2.5-ec0.6-26309/`（历史快照：`5.2.5-ec0.5-26309/`）
   - EC 集成后的控制器完整源码快照（基于控制器 `5.2.4-ec0.3-26309` / `5.2.5` 线）。
-  - `ec-source-525/`：EC 修改的 GUI 脚本和 game daScript 明文源码。
+  - `ec-source-525/`：EC 修改的 10 个 GUI 脚本和 game daScript 明文源码。
   - `payload/backend/`、`payload/data/`、`release-assets/`：EC 后端逻辑、任务数据与补丁链。
   - `build_naval_ec_fixes_525_gui.py` / `build_naval_ec_fixes_525_game.py`：EC 0.5 GUI/game 补丁构建脚本。
   - `tests/test_naval_ec_ai_route.py`：EC 补丁链静态检查。
@@ -38,21 +38,18 @@
   - `wop-naval-ec-ship-route-fix-gui-1.0.0-26309.woppatch`
   - `wop-naval-ec-ship-route-fix-game-0.3.3-26309.woppatch`
 
-## 最近修复（5.2.5-ec0.5）
+## 最近修复（5.2.5-ec0.6）
 
-1. `ecnaval.nut` 补齐 `log` 导入，修复整模块 Squirrel 编译失败。
-2. EC 首发和第二生命 AI 舰船改用原版 `port_way_XX_YY` 水域航线 + `unitSetRoute`；不再以 7×7 `flt_area` 网格中心为目标（很多格心在陆地）。
-3. 修复东侧出生时计分板/击杀提示队友与敌人颜色反转：名单保留物理队伍编号，后端 participants 仍转换为逻辑队伍。
-4. 修复 EC 摧毁敌方机场后不扣票：在 `airtickets.nut` 增加 EC base rule，按原版中等奖励换算为每次 450 票，并以 BaseHit destroyed 事件直接扣对方票；同时关闭原生重复扣票触发。
-5. 修复 0.3/0.4 测试包黑屏：
-   - 0.3：`airtickets.nut` 使用未定义全局 `max`。
-   - 0.4：`let amount` 被重复赋值（Squirrel `let` 不可重绑定），改为 `local amount`。
-6. 新增 game 补丁 `wop-naval-ec-ship-route-fix-game 0.3.3-26309`，让重生白名单支持 `unitSetRoute`。
+1. **EC 首发 AI 舰船也使用原版航线**：0.5 实测日志中首发全为 `route=none`，因为任务构建阶段 `full.wayPoints` 尚不可见，`missionbuilder.nut` 回退 `unitMoveTo`。0.6 在航线名非空时直接下发 `unitSetRoute`，与重生一致。
+2. **世界 AI 单位（航母/舰船/地面单位等）击杀显示**：`combat.nut` / `killfeedpolicy.nut` 增加 `offlineVictimWorldAI`，离线击杀消息不再被过滤。
+3. **世界 AI 大小写规范键**：`worldtargets.nut` / `profile.nut` 大小写不敏感查找并返回目录规范名；`combat.nut` 用于死亡、协助、严重损伤、暴击结算。修复 `jp_destroyer_yugumo_EC`、`uk_destroyer_tribal_EC`、`germ_sdKfz_222` 等目标导致 `record_action` 后端 400、顶部奖励/摧毁单位图标缺失。
+4. **EC 对局人数设置**：EC 设置新增“每边人数（含玩家）”（1–32，默认 16），配置字段 `ecSpawnPoints.teamSize`；后端 `bot_count = 2×人数−1`，32 即 32v32（共 64 名，AI 63 名）。
+5. 保留 5.2.5-ec0.5 及之前修复：`ecnaval.nut` `log` 导入、原版 `port_way_XX_YY` + `unitSetRoute`、东侧出生颜色、EC 机场 450 票扣票、game 0.3.3 白名单、`airtickets.nut` 的 `max`/`let amount` 编译修复。
 
 ## 验证状态与注意事项
 
-- 已通过：补丁链从官方基线重合成、0.3→0.4→0.5 安装/回滚测试、控制器回归测试、`ecnaval` 航线逻辑测试、`airtickets.nut` 独立 Quirrel 预编译。
-- **待实机验证**：`5.2.5-ec0.5-26309` 启动后 EC 舰船是否沿原生航线航行、东侧出生颜色、机场扣票数值以及占区/AI 行为。
+- 已通过：补丁链从官方基线重合成、0.4→0.5→0.6 安装/升级/回滚测试、控制器回归测试、`ecnaval` 航线逻辑测试、`airtickets.nut` 独立 Quirrel 预编译、世界目标后端结算冒烟。
+- **待实机验证**：`5.2.5-ec0.6-26309` 启动后首发 EC 舰船是否沿原生航线航行、世界 AI 击杀提示/顶部图标、EC 对局人数（尤其32v32）以及占区/AI 行为。
 - 实机日志重点检索：
   - `WTOFFLINE air objective ticket rules ... baseA=450 baseB=450`
   - `WTOFFLINE NavalEC AI initial route ... route=port_way_XX_YY`
