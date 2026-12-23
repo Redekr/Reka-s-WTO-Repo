@@ -1,0 +1,798 @@
+selected_tag:t=""
+bin_dump_file:t=""
+mission_settings{
+
+ player{
+ army:i=1
+ wing:t="player" 
+}
+
+ player_teamB{
+ army:i=2 
+}
+
+ 
+ mission{
+    name:t="WTOFFLINE_NavalSkirmish"
+    chapter:t="offline"
+    difficulty:t="arcade"
+    level:t="levels/port_moresby.bin"
+    type:t="domination"
+    environment:t="Day"
+    weather:t="hazy"
+    locName:t="missions/_N2M;location/port_moresby"
+    locDesc:t="missions/_N2M/desc"
+    scoreLimit:i=15000
+    timeLimit:i=180
+    deathPenaltyMul:r=0.0
+    allowEmptyTeams:b=no
+    country_axis:t="germany"
+    country_allies:t="britain"
+    restoreType:t="attempts"
+    optionalTakeOff:b=no
+    windSpeed:p2=2.0, 8.0
+    windDirectionDeg:p2=220.0, 250.0
+    spawnAtPeriscopeDepth:b=yes
+
+    allowedUnitTypes{
+      isAirplanesAllowed:b=yes
+      isTanksAllowed:b=no
+      isShipsAllowed:b=yes
+      isHelicoptersAllowed:b=no
+    }
+  }
+
+  atmosphere{
+    pressure:r=760.0
+    temperature:r=20.0
+  }
+
+  spectator_points{
+  }
+
+  briefing{
+    place_loc:t=""
+    date_loc:t=""
+    objective_loc:t=""
+    music:t="action_01"
+
+    part{
+      event:t=""
+      minTime:i=0
+
+      slide{
+        map:b=yes
+        minTime:i=4
+        picture:t=""
+        showAirMap:b=no
+      }
+    }
+  }
+}
+imports{
+}
+triggers{
+ isCategory:b=yes
+ is_enabled:b=yes
+}
+mission_objectives{
+  isCategory:b=yes
+  is_enabled:b=yes
+
+  I2M_main_objective{
+    is_enabled:b=no
+    comments:t=""
+    type:t="abstractMissionObjective"
+
+    props{
+      isPrimary:b=yes
+      timeLimit:i=21600
+    }
+
+    onSuccess{
+    }
+
+    onFailed{
+    }
+  }
+}
+variables{
+}
+armies{
+}
+airfields{
+}
+units{
+
+  squad{
+    name:t="all_players_squad"
+    tm:m=[[1.0, 0.0, 0.0] [0.0, 1.0, 0.0] [0.0, 0.0, 1.0] [-40512.4, 176.25, 12974.0]]
+
+    props{
+      squad_members:t="t1_players_squad"
+      squad_members:t="t2_players_squad"
+    }
+  }
+
+  squad{
+    name:t="t1_players_squad"
+    tm:m=[[1.0, 0.0, 0.0] [0.0, 1.0, 0.0] [0.0, 0.0, 1.0] [-40437.2, 176.25, 12981.9]]
+
+    props{
+      squad_members:t="player"
+      squad_members:t="ally"
+    }
+  }
+
+  squad{
+    name:t="t2_players_squad"
+    tm:m=[[1.0, 0.0, 0.0] [0.0, 1.0, 0.0] [0.0, 0.0, 1.0] [-40453.1, 176.25, 12927.9]]
+
+    props{
+      squad_members:t="enemy"
+    }
+  }
+
+  squad{
+    name:t="t1_enemy_planes_squad"
+    tm:m=[[1.0, 0.0, 0.0] [0.0, 1.0, 0.0] [0.0, 0.0, 1.0] [1350.65, 57.1638, -2672.73]]
+
+    props{
+      object_marking:i=0
+      squad_members:t="t2_players_squad"
+      squad_members:t="bt_t2_bomber"
+      squad_members:t="at_t2_assault"
+    }
+  }
+
+  squad{
+    name:t="t2_enemy_planes_squad"
+    tm:m=[[1.0, 0.0, 0.0] [0.0, 1.0, 0.0] [0.0, 0.0, 1.0] [1489.66, 57.1639, -2572.87]]
+
+    props{
+      object_marking:i=0
+      squad_members:t="t1_players_squad"
+      squad_members:t="bt_t1_bomber"
+      squad_members:t="at_t1_assault"
+    }
+  }
+
+  squad{
+    name:t="all_ships_squad"
+    tm:m=[[1.0, 0.0, 0.0] [0.0, 1.0, 0.0] [0.0, 0.0, 1.0] [-4668.65, 0.0, 82981.7]]
+
+    props{
+      squad_members:t="pt_all_ships_squad"
+      squad_members:t="scnv_all_convoys_squad"
+      object_marking:i=0
+    }
+  }
+
+  structures{
+    name:t="bdt_indicator"
+    tm:m=[[1.0, 0.0, 0.0] [0.0, 1.0, 0.0] [0.0, 0.0, 1.0] [447.6, 4.45, -32703.0]]
+    unit_class:t="dummy"
+    objLayer:i=1
+    closed_waypoints:b=no
+    isShipSpline:b=no
+    shipTurnRadius:r=100.0
+    weapons:t=""
+    bullets0:t=""
+    bullets1:t=""
+    bullets2:t=""
+    bullets3:t=""
+    bulletsCount0:i=0
+    bulletsCount1:i=0
+    bulletsCount2:i=0
+    bulletsCount3:i=0
+    crewSkillK:r=0.0
+    applyAllMods:b=no
+
+    props{
+      army:i=0
+      count:i=1
+      formation_type:t="rows"
+      formation_div:i=3
+      formation_step:p2=2.5, 2.0
+      formation_noise:p2=0.1, 0.1
+      uniqueName:t=""
+      attack_type:t="fire_at_will"
+      isDelayed:b=yes
+      stealthRadius:r=0.0
+      setStealth:b=yes
+    }
+
+    way{
+    }
+  }
+}
+areas{
+  wop_ec_port_01_players_spawn_zone_01{
+    type:t="Sphere"
+    tm:m=[[62.3935, 0.0, -78.1477] [0.0, 100.0, 0.0] [78.1477, 0.0, 62.3935] [1100.88, -0.00488281, -7605.88]]
+    props{
+    }
+  }
+  wop_ec_port_01_players_spawn_zone_02{
+    type:t="Sphere"
+    tm:m=[[62.3935, 0.0, -78.1477] [0.0, 100.0, 0.0] [78.1477, 0.0, 62.3935] [1177.03, -0.00488281, -7521.88]]
+    props{
+    }
+  }
+  wop_ec_port_01_players_spawn_zone_03{
+    type:t="Sphere"
+    tm:m=[[62.3935, 0.0, -78.1477] [0.0, 100.0, 0.0] [78.1477, 0.0, 62.3935] [874.821, -0.00488281, -7570.69]]
+    props{
+    }
+  }
+  wop_ec_port_01_players_spawn_zone_04{
+    type:t="Sphere"
+    tm:m=[[62.3935, 0.0, -78.1477] [0.0, 100.0, 0.0] [78.1477, 0.0, 62.3935] [961.746, -0.00488281, -7466.9]]
+    props{
+    }
+  }
+  wop_ec_port_01_players_spawn_zone_05{
+    type:t="Sphere"
+    tm:m=[[62.3935, 0.0, -78.1477] [0.0, 100.0, 0.0] [78.1477, 0.0, 62.3935] [1205.54, -0.00488281, -7324.62]]
+    props{
+    }
+  }
+  wop_ec_port_01_players_spawn_zone_06{
+    type:t="Sphere"
+    tm:m=[[62.3935, 0.0, -78.1477] [0.0, 100.0, 0.0] [78.1477, 0.0, 62.3935] [1253.52, -0.00488281, -7441.18]]
+    props{
+    }
+  }
+  wop_ec_port_01_players_spawn_zone_07{
+    type:t="Sphere"
+    tm:m=[[62.3935, 0.0, -78.1477] [0.0, 100.0, 0.0] [78.1477, 0.0, 62.3935] [1136.67, -0.00488281, -7404.1]]
+    props{
+    }
+  }
+  wop_ec_port_01_players_spawn_zone_08{
+    type:t="Sphere"
+    tm:m=[[62.3935, 0.0, -78.1477] [0.0, 100.0, 0.0] [78.1477, 0.0, 62.3935] [1067.01, -0.00488281, -7499.95]]
+    props{
+    }
+  }
+  wop_ec_port_01_players_spawn_zone_09{
+    type:t="Sphere"
+    tm:m=[[62.3935, 0.0, -78.1477] [0.0, 100.0, 0.0] [78.1477, 0.0, 62.3935] [991.604, -0.00488281, -7597.12]]
+    props{
+    }
+  }
+  wop_ec_port_01_players_spawn_zone_10{
+    type:t="Sphere"
+    tm:m=[[62.3935, 0.0, -78.1477] [0.0, 100.0, 0.0] [78.1477, 0.0, 62.3935] [1005.8, -0.00488281, -7701.78]]
+    props{
+    }
+  }
+  wop_ec_port_01_players_spawn_zone_11{
+    type:t="Sphere"
+    tm:m=[[62.3935, 0.0, -78.1477] [0.0, 100.0, 0.0] [78.1477, 0.0, 62.3935] [888.638, -0.00488281, -7680.46]]
+    props{
+    }
+  }
+  wop_ec_port_01_players_spawn_zone_12{
+    type:t="Sphere"
+    tm:m=[[62.3935, 0.0, -78.1477] [0.0, 100.0, 0.0] [78.1477, 0.0, 62.3935] [921.969, -0.00488281, -7784.05]]
+    props{
+    }
+  }
+  wop_ec_port_01_players_spawn_zone_13{
+    type:t="Sphere"
+    tm:m=[[62.3935, 0.0, -78.1477] [0.0, 100.0, 0.0] [78.1477, 0.0, 62.3935] [809.5, -0.00488281, -7748.64]]
+    props{
+    }
+  }
+  wop_ec_port_01_players_spawn_zone_14{
+    type:t="Sphere"
+    tm:m=[[62.3935, 0.0, -78.1477] [0.0, 100.0, 0.0] [78.1477, 0.0, 62.3935] [820.932, -0.00488281, -7856.49]]
+    props{
+    }
+  }
+  wop_ec_port_01_players_spawn_zone_15{
+    type:t="Sphere"
+    tm:m=[[62.3935, 0.0, -78.1477] [0.0, 100.0, 0.0] [78.1477, 0.0, 62.3935] [781.484, -0.00488281, -7634.61]]
+    props{
+    }
+  }
+  wop_ec_port_01_players_spawn_zone_16{
+    type:t="Sphere"
+    tm:m=[[62.3935, 0.0, -78.1477] [0.0, 100.0, 0.0] [78.1477, 0.0, 62.3935] [1032.82, -0.00488281, -7383.13]]
+    props{
+    }
+  }
+  wop_ec_port_02_players_spawn_zone_01{
+    type:t="Sphere"
+    tm:m=[[59.9916, 0.0, -80.0064] [0.0, 100.0, 0.0] [80.0064, 0.0, 59.9916] [-21330.7, 0.000488758, -2293.83]]
+    props{
+    }
+  }
+  wop_ec_port_02_players_spawn_zone_02{
+    type:t="Sphere"
+    tm:m=[[59.9916, 0.0, -80.0064] [0.0, 100.0, 0.0] [80.0064, 0.0, 59.9916] [-21276.8, 0.000488758, -2164.01]]
+    props{
+    }
+  }
+  wop_ec_port_02_players_spawn_zone_03{
+    type:t="Sphere"
+    tm:m=[[59.9916, 0.0, -80.0064] [0.0, 100.0, 0.0] [80.0064, 0.0, 59.9916] [-21352.8, 0.000488758, -2039.52]]
+    props{
+    }
+  }
+  wop_ec_port_02_players_spawn_zone_04{
+    type:t="Sphere"
+    tm:m=[[59.9916, 0.0, -80.0064] [0.0, 100.0, 0.0] [80.0064, 0.0, 59.9916] [-21405.5, 0.000488758, -2167.33]]
+    props{
+    }
+  }
+  wop_ec_port_02_players_spawn_zone_05{
+    type:t="Sphere"
+    tm:m=[[59.9916, 0.0, -80.0064] [0.0, 100.0, 0.0] [80.0064, 0.0, 59.9916] [-21446.9, 0.000488758, -2293.58]]
+    props{
+    }
+  }
+  wop_ec_port_02_players_spawn_zone_06{
+    type:t="Sphere"
+    tm:m=[[59.9916, 0.0, -80.0064] [0.0, 100.0, 0.0] [80.0064, 0.0, 59.9916] [-21522.3, 0.000488758, -2400.01]]
+    props{
+    }
+  }
+  wop_ec_port_02_players_spawn_zone_07{
+    type:t="Sphere"
+    tm:m=[[59.9916, 0.0, -80.0064] [0.0, 100.0, 0.0] [80.0064, 0.0, 59.9916] [-21406.8, 0.000488758, -2407.42]]
+    props{
+    }
+  }
+  wop_ec_port_02_players_spawn_zone_08{
+    type:t="Sphere"
+    tm:m=[[59.9916, 0.0, -80.0064] [0.0, 100.0, 0.0] [80.0064, 0.0, 59.9916] [-21620.7, 0.000488758, -2469.27]]
+    props{
+    }
+  }
+  wop_ec_port_02_players_spawn_zone_09{
+    type:t="Sphere"
+    tm:m=[[59.9916, 0.0, -80.0064] [0.0, 100.0, 0.0] [80.0064, 0.0, 59.9916] [-21519.4, 0.000488758, -2515.44]]
+    props{
+    }
+  }
+  wop_ec_port_02_players_spawn_zone_10{
+    type:t="Sphere"
+    tm:m=[[59.9916, 0.0, -80.0064] [0.0, 100.0, 0.0] [80.0064, 0.0, 59.9916] [-21741.1, 0.000488758, -2518.56]]
+    props{
+    }
+  }
+  wop_ec_port_02_players_spawn_zone_11{
+    type:t="Sphere"
+    tm:m=[[59.9916, 0.0, -80.0064] [0.0, 100.0, 0.0] [80.0064, 0.0, 59.9916] [-21636.3, 0.000488758, -2598.54]]
+    props{
+    }
+  }
+  wop_ec_port_02_players_spawn_zone_12{
+    type:t="Sphere"
+    tm:m=[[59.9916, 0.0, -80.0064] [0.0, 100.0, 0.0] [80.0064, 0.0, 59.9916] [-21845.1, 0.000488758, -2573.0]]
+    props{
+    }
+  }
+  wop_ec_port_02_players_spawn_zone_13{
+    type:t="Sphere"
+    tm:m=[[59.9916, 0.0, -80.0064] [0.0, 100.0, 0.0] [80.0064, 0.0, 59.9916] [-21739.9, 0.000488758, -2647.45]]
+    props{
+    }
+  }
+  wop_ec_port_02_players_spawn_zone_14{
+    type:t="Sphere"
+    tm:m=[[59.9916, 0.0, -80.0064] [0.0, 100.0, 0.0] [80.0064, 0.0, 59.9916] [-21294.8, 0.000488758, -2407.1]]
+    props{
+    }
+  }
+  wop_ec_port_02_players_spawn_zone_15{
+    type:t="Sphere"
+    tm:m=[[59.9916, 0.0, -80.0064] [0.0, 100.0, 0.0] [80.0064, 0.0, 59.9916] [-21843.8, 0.000488758, -2694.95]]
+    props{
+    }
+  }
+  wop_ec_port_02_players_spawn_zone_16{
+    type:t="Sphere"
+    tm:m=[[59.9916, 0.0, -80.0064] [0.0, 100.0, 0.0] [80.0064, 0.0, 59.9916] [-21530.6, 0.000488758, -2626.18]]
+    props{
+    }
+  }
+  wop_ec_port_03_players_spawn_zone_01{
+    type:t="Sphere"
+    tm:m=[[-90.0503, 0.0, -43.485] [0.0, 100.0, 0.0] [43.485, 0.0, -90.0503] [7976.96, -0.00390625, -14223.9]]
+    props{
+    }
+  }
+  wop_ec_port_03_players_spawn_zone_02{
+    type:t="Sphere"
+    tm:m=[[-90.0503, 0.0, -43.485] [0.0, 100.0, 0.0] [43.485, 0.0, -90.0503] [7928.86, -0.00390625, -14129.2]]
+    props{
+    }
+  }
+  wop_ec_port_03_players_spawn_zone_03{
+    type:t="Sphere"
+    tm:m=[[-90.0503, 0.0, -43.485] [0.0, 100.0, 0.0] [43.485, 0.0, -90.0503] [7885.06, -0.00390625, -14035.0]]
+    props{
+    }
+  }
+  wop_ec_port_03_players_spawn_zone_04{
+    type:t="Sphere"
+    tm:m=[[-90.0503, 0.0, -43.485] [0.0, 100.0, 0.0] [43.485, 0.0, -90.0503] [7837.16, -0.00390625, -13940.4]]
+    props{
+    }
+  }
+  wop_ec_port_03_players_spawn_zone_05{
+    type:t="Sphere"
+    tm:m=[[-90.0503, 0.0, -43.485] [0.0, 100.0, 0.0] [43.485, 0.0, -90.0503] [7791.86, -0.00390625, -13847.7]]
+    props{
+    }
+  }
+  wop_ec_port_03_players_spawn_zone_06{
+    type:t="Sphere"
+    tm:m=[[-90.0503, 0.0, -43.485] [0.0, 100.0, 0.0] [43.485, 0.0, -90.0503] [7746.36, -0.00390625, -13755.0]]
+    props{
+    }
+  }
+  wop_ec_port_03_players_spawn_zone_07{
+    type:t="Sphere"
+    tm:m=[[-90.0503, 0.0, -43.485] [0.0, 100.0, 0.0] [43.485, 0.0, -90.0503] [7699.76, -0.00390625, -13662.4]]
+    props{
+    }
+  }
+  wop_ec_port_03_players_spawn_zone_08{
+    type:t="Sphere"
+    tm:m=[[-90.0503, 0.0, -43.485] [0.0, 100.0, 0.0] [43.485, 0.0, -90.0503] [8001.06, -0.00390625, -13854.2]]
+    props{
+    }
+  }
+  wop_ec_port_03_players_spawn_zone_09{
+    type:t="Sphere"
+    tm:m=[[-90.0503, 0.0, -43.485] [0.0, 100.0, 0.0] [43.485, 0.0, -90.0503] [8033.66, -0.00390625, -14140.8]]
+    props{
+    }
+  }
+  wop_ec_port_03_players_spawn_zone_10{
+    type:t="Sphere"
+    tm:m=[[-90.0503, 0.0, -43.485] [0.0, 100.0, 0.0] [43.485, 0.0, -90.0503] [7990.26, -0.00390625, -14041.4]]
+    props{
+    }
+  }
+  wop_ec_port_03_players_spawn_zone_11{
+    type:t="Sphere"
+    tm:m=[[-90.0503, 0.0, -43.485] [0.0, 100.0, 0.0] [43.485, 0.0, -90.0503] [7942.36, -0.00390625, -13945.6]]
+    props{
+    }
+  }
+  wop_ec_port_03_players_spawn_zone_12{
+    type:t="Sphere"
+    tm:m=[[-90.0503, 0.0, -43.485] [0.0, 100.0, 0.0] [43.485, 0.0, -90.0503] [7893.86, -0.00390625, -13851.6]]
+    props{
+    }
+  }
+  wop_ec_port_03_players_spawn_zone_13{
+    type:t="Sphere"
+    tm:m=[[-90.0503, 0.0, -43.485] [0.0, 100.0, 0.0] [43.485, 0.0, -90.0503] [7851.96, -0.00390625, -13757.5]]
+    props{
+    }
+  }
+  wop_ec_port_03_players_spawn_zone_14{
+    type:t="Sphere"
+    tm:m=[[-90.0503, 0.0, -43.485] [0.0, 100.0, 0.0] [43.485, 0.0, -90.0503] [7806.86, -0.00390625, -13666.1]]
+    props{
+    }
+  }
+  wop_ec_port_03_players_spawn_zone_15{
+    type:t="Sphere"
+    tm:m=[[-90.0503, 0.0, -43.485] [0.0, 100.0, 0.0] [43.485, 0.0, -90.0503] [7953.96, -0.00390625, -13758.6]]
+    props{
+    }
+  }
+  wop_ec_port_03_players_spawn_zone_16{
+    type:t="Sphere"
+    tm:m=[[-90.0503, 0.0, -43.485] [0.0, 100.0, 0.0] [43.485, 0.0, -90.0503] [8048.76, -0.00390625, -13952.9]]
+    props{
+    }
+  }
+  wop_ec_port_04_players_spawn_zone_01{
+    type:t="Sphere"
+    tm:m=[[-98.8146, 0.0, -15.3518] [0.0, 100.0, 0.0] [15.3518, 0.0, -98.8146] [12482.4, 0.0146484, -20858.5]]
+    props{
+    }
+  }
+  wop_ec_port_04_players_spawn_zone_02{
+    type:t="Sphere"
+    tm:m=[[-98.8146, 0.0, -15.3518] [0.0, 100.0, 0.0] [15.3518, 0.0, -98.8146] [12468.8, 0.0146484, -20757.1]]
+    props{
+    }
+  }
+  wop_ec_port_04_players_spawn_zone_03{
+    type:t="Sphere"
+    tm:m=[[-98.8146, 0.0, -15.3518] [0.0, 100.0, 0.0] [15.3518, 0.0, -98.8146] [12455.2, 0.0146484, -20653.4]]
+    props{
+    }
+  }
+  wop_ec_port_04_players_spawn_zone_04{
+    type:t="Sphere"
+    tm:m=[[-98.8146, 0.0, -15.3518] [0.0, 100.0, 0.0] [15.3518, 0.0, -98.8146] [12438.4, 0.0146484, -20550.4]]
+    props{
+    }
+  }
+  wop_ec_port_04_players_spawn_zone_05{
+    type:t="Sphere"
+    tm:m=[[-98.8146, 0.0, -15.3518] [0.0, 100.0, 0.0] [15.3518, 0.0, -98.8146] [12421.3, 0.0146484, -20446.4]]
+    props{
+    }
+  }
+  wop_ec_port_04_players_spawn_zone_06{
+    type:t="Sphere"
+    tm:m=[[-98.8146, 0.0, -15.3518] [0.0, 100.0, 0.0] [15.3518, 0.0, -98.8146] [12405.6, 0.0146484, -20344.6]]
+    props{
+    }
+  }
+  wop_ec_port_04_players_spawn_zone_07{
+    type:t="Sphere"
+    tm:m=[[-98.8146, 0.0, -15.3518] [0.0, 100.0, 0.0] [15.3518, 0.0, -98.8146] [12391.4, 0.0146484, -20242.0]]
+    props{
+    }
+  }
+  wop_ec_port_04_players_spawn_zone_08{
+    type:t="Sphere"
+    tm:m=[[-98.8146, 0.0, -15.3518] [0.0, 100.0, 0.0] [15.3518, 0.0, -98.8146] [12489.3, 0.0146484, -20274.9]]
+    props{
+    }
+  }
+  wop_ec_port_04_players_spawn_zone_09{
+    type:t="Sphere"
+    tm:m=[[-98.8146, 0.0, -15.3518] [0.0, 100.0, 0.0] [15.3518, 0.0, -98.8146] [12508.8, 0.0146484, -20378.3]]
+    props{
+    }
+  }
+  wop_ec_port_04_players_spawn_zone_10{
+    type:t="Sphere"
+    tm:m=[[-98.8146, 0.0, -15.3518] [0.0, 100.0, 0.0] [15.3518, 0.0, -98.8146] [12523.5, 0.0146484, -20481.8]]
+    props{
+    }
+  }
+  wop_ec_port_04_players_spawn_zone_11{
+    type:t="Sphere"
+    tm:m=[[-98.8146, 0.0, -15.3518] [0.0, 100.0, 0.0] [15.3518, 0.0, -98.8146] [12542.6, 0.0146484, -20587.5]]
+    props{
+    }
+  }
+  wop_ec_port_04_players_spawn_zone_12{
+    type:t="Sphere"
+    tm:m=[[-98.8146, 0.0, -15.3518] [0.0, 100.0, 0.0] [15.3518, 0.0, -98.8146] [12560.1, 0.0146484, -20693.7]]
+    props{
+    }
+  }
+  wop_ec_port_04_players_spawn_zone_13{
+    type:t="Sphere"
+    tm:m=[[-98.8146, 0.0, -15.3518] [0.0, 100.0, 0.0] [15.3518, 0.0, -98.8146] [12580.1, 0.0146484, -20803.0]]
+    props{
+    }
+  }
+  wop_ec_port_04_players_spawn_zone_14{
+    type:t="Sphere"
+    tm:m=[[-98.8146, 0.0, -15.3518] [0.0, 100.0, 0.0] [15.3518, 0.0, -98.8146] [12386.5, 0.0146484, -20821.2]]
+    props{
+    }
+  }
+  wop_ec_port_04_players_spawn_zone_15{
+    type:t="Sphere"
+    tm:m=[[-98.8146, 0.0, -15.3518] [0.0, 100.0, 0.0] [15.3518, 0.0, -98.8146] [12368.9, 0.0146484, -20715.8]]
+    props{
+    }
+  }
+  wop_ec_port_04_players_spawn_zone_16{
+    type:t="Sphere"
+    tm:m=[[-98.8146, 0.0, -15.3518] [0.0, 100.0, 0.0] [15.3518, 0.0, -98.8146] [12352.9, 0.0146484, -20612.5]]
+    props{
+    }
+  }
+  wop_ec_port_05_players_spawn_zone_01{
+    type:t="Sphere"
+    tm:m=[[20.6405, 0.0, -97.8467] [0.0, 100.0, 0.0] [97.8467, 0.0, 20.6405] [-13895.2, -0.0107422, -243.316]]
+    props{
+    }
+  }
+  wop_ec_port_05_players_spawn_zone_02{
+    type:t="Sphere"
+    tm:m=[[20.6405, 0.0, -97.8467] [0.0, 100.0, 0.0] [97.8467, 0.0, 20.6405] [-14000.4, -0.0107422, -267.274]]
+    props{
+    }
+  }
+  wop_ec_port_05_players_spawn_zone_03{
+    type:t="Sphere"
+    tm:m=[[20.6405, 0.0, -97.8467] [0.0, 100.0, 0.0] [97.8467, 0.0, 20.6405] [-14105.9, -0.0107422, -289.055]]
+    props{
+    }
+  }
+  wop_ec_port_05_players_spawn_zone_04{
+    type:t="Sphere"
+    tm:m=[[20.6405, 0.0, -97.8467] [0.0, 100.0, 0.0] [97.8467, 0.0, 20.6405] [-14210.1, -0.0107422, -317.338]]
+    props{
+    }
+  }
+  wop_ec_port_05_players_spawn_zone_05{
+    type:t="Sphere"
+    tm:m=[[20.6405, 0.0, -97.8467] [0.0, 100.0, 0.0] [97.8467, 0.0, 20.6405] [-14311.4, -0.0107422, -337.946]]
+    props{
+    }
+  }
+  wop_ec_port_05_players_spawn_zone_06{
+    type:t="Sphere"
+    tm:m=[[20.6405, 0.0, -97.8467] [0.0, 100.0, 0.0] [97.8467, 0.0, 20.6405] [-14408.8, -0.0107422, -366.742]]
+    props{
+    }
+  }
+  wop_ec_port_05_players_spawn_zone_07{
+    type:t="Sphere"
+    tm:m=[[20.6405, 0.0, -97.8467] [0.0, 100.0, 0.0] [97.8467, 0.0, 20.6405] [-14332.3, -0.0107422, -445.475]]
+    props{
+    }
+  }
+  wop_ec_port_05_players_spawn_zone_08{
+    type:t="Sphere"
+    tm:m=[[20.6405, 0.0, -97.8467] [0.0, 100.0, 0.0] [97.8467, 0.0, 20.6405] [-14231.2, -0.0107422, -420.371]]
+    props{
+    }
+  }
+  wop_ec_port_05_players_spawn_zone_09{
+    type:t="Sphere"
+    tm:m=[[20.6405, 0.0, -97.8467] [0.0, 100.0, 0.0] [97.8467, 0.0, 20.6405] [-14128.1, -0.0107422, -394.684]]
+    props{
+    }
+  }
+  wop_ec_port_05_players_spawn_zone_10{
+    type:t="Sphere"
+    tm:m=[[20.6405, 0.0, -97.8467] [0.0, 100.0, 0.0] [97.8467, 0.0, 20.6405] [-14020.8, -0.0107422, -367.935]]
+    props{
+    }
+  }
+  wop_ec_port_05_players_spawn_zone_11{
+    type:t="Sphere"
+    tm:m=[[20.6405, 0.0, -97.8467] [0.0, 100.0, 0.0] [97.8467, 0.0, 20.6405] [-13920.3, -0.0107422, -340.572]]
+    props{
+    }
+  }
+  wop_ec_port_05_players_spawn_zone_12{
+    type:t="Sphere"
+    tm:m=[[20.6405, 0.0, -97.8467] [0.0, 100.0, 0.0] [97.8467, 0.0, 20.6405] [-13945.1, -0.0107422, -441.118]]
+    props{
+    }
+  }
+  wop_ec_port_05_players_spawn_zone_13{
+    type:t="Sphere"
+    tm:m=[[20.6405, 0.0, -97.8467] [0.0, 100.0, 0.0] [97.8467, 0.0, 20.6405] [-14052.5, -0.0107422, -470.188]]
+    props{
+    }
+  }
+  wop_ec_port_05_players_spawn_zone_14{
+    type:t="Sphere"
+    tm:m=[[20.6405, 0.0, -97.8467] [0.0, 100.0, 0.0] [97.8467, 0.0, 20.6405] [-14160.5, -0.0107422, -497.098]]
+    props{
+    }
+  }
+  wop_ec_port_05_players_spawn_zone_15{
+    type:t="Sphere"
+    tm:m=[[20.6405, 0.0, -97.8467] [0.0, 100.0, 0.0] [97.8467, 0.0, 20.6405] [-14264.2, -0.0107422, -522.937]]
+    props{
+    }
+  }
+  wop_ec_port_05_players_spawn_zone_16{
+    type:t="Sphere"
+    tm:m=[[20.6405, 0.0, -97.8467] [0.0, 100.0, 0.0] [97.8467, 0.0, 20.6405] [-14381.8, -0.0107422, -556.818]]
+    props{
+    }
+  }
+  wop_ec_port_06_players_spawn_zone_01{
+    type:t="Sphere"
+    tm:m=[[-73.7775, 0.0, -67.5048] [0.0, 100.0, 0.0] [67.5048, 0.0, -73.7775] [-7857.5, -0.00976563, -6721.79]]
+    props{
+    }
+  }
+  wop_ec_port_06_players_spawn_zone_02{
+    type:t="Sphere"
+    tm:m=[[-73.7775, 0.0, -67.5048] [0.0, 100.0, 0.0] [67.5048, 0.0, -73.7775] [-7930.37, -0.00976563, -6648.69]]
+    props{
+    }
+  }
+  wop_ec_port_06_players_spawn_zone_03{
+    type:t="Sphere"
+    tm:m=[[-73.7775, 0.0, -67.5048] [0.0, 100.0, 0.0] [67.5048, 0.0, -73.7775] [-7999.57, -0.00976563, -6581.44]]
+    props{
+    }
+  }
+  wop_ec_port_06_players_spawn_zone_04{
+    type:t="Sphere"
+    tm:m=[[-73.7775, 0.0, -67.5048] [0.0, 100.0, 0.0] [67.5048, 0.0, -73.7775] [-8076.01, -0.00976563, -6510.98]]
+    props{
+    }
+  }
+  wop_ec_port_06_players_spawn_zone_05{
+    type:t="Sphere"
+    tm:m=[[-73.7775, 0.0, -67.5048] [0.0, 100.0, 0.0] [67.5048, 0.0, -73.7775] [-8152.35, -0.00976563, -6437.37]]
+    props{
+    }
+  }
+  wop_ec_port_06_players_spawn_zone_06{
+    type:t="Sphere"
+    tm:m=[[-73.7775, 0.0, -67.5048] [0.0, 100.0, 0.0] [67.5048, 0.0, -73.7775] [-8223.5, -0.00976563, -6364.24]]
+    props{
+    }
+  }
+  wop_ec_port_06_players_spawn_zone_07{
+    type:t="Sphere"
+    tm:m=[[-73.7775, 0.0, -67.5048] [0.0, 100.0, 0.0] [67.5048, 0.0, -73.7775] [-7871.61, -0.00976563, -6825.4]]
+    props{
+    }
+  }
+  wop_ec_port_06_players_spawn_zone_08{
+    type:t="Sphere"
+    tm:m=[[-73.7775, 0.0, -67.5048] [0.0, 100.0, 0.0] [67.5048, 0.0, -73.7775] [-7957.37, -0.00976563, -6752.45]]
+    props{
+    }
+  }
+  wop_ec_port_06_players_spawn_zone_09{
+    type:t="Sphere"
+    tm:m=[[-73.7775, 0.0, -67.5048] [0.0, 100.0, 0.0] [67.5048, 0.0, -73.7775] [-8034.39, -0.00976563, -6682.12]]
+    props{
+    }
+  }
+  wop_ec_port_06_players_spawn_zone_10{
+    type:t="Sphere"
+    tm:m=[[-73.7775, 0.0, -67.5048] [0.0, 100.0, 0.0] [67.5048, 0.0, -73.7775] [-8115.12, -0.00976563, -6610.47]]
+    props{
+    }
+  }
+  wop_ec_port_06_players_spawn_zone_11{
+    type:t="Sphere"
+    tm:m=[[-73.7775, 0.0, -67.5048] [0.0, 100.0, 0.0] [67.5048, 0.0, -73.7775] [-8194.71, -0.00976563, -6537.04]]
+    props{
+    }
+  }
+  wop_ec_port_06_players_spawn_zone_12{
+    type:t="Sphere"
+    tm:m=[[-73.7775, 0.0, -67.5048] [0.0, 100.0, 0.0] [67.5048, 0.0, -73.7775] [-8272.02, -0.00976563, -6463.57]]
+    props{
+    }
+  }
+  wop_ec_port_06_players_spawn_zone_13{
+    type:t="Sphere"
+    tm:m=[[-73.7775, 0.0, -67.5048] [0.0, 100.0, 0.0] [67.5048, 0.0, -73.7775] [-8352.54, -0.00976563, -6381.83]]
+    props{
+    }
+  }
+  wop_ec_port_06_players_spawn_zone_14{
+    type:t="Sphere"
+    tm:m=[[-73.7775, 0.0, -67.5048] [0.0, 100.0, 0.0] [67.5048, 0.0, -73.7775] [-7973.7, -0.00976563, -6861.27]]
+    props{
+    }
+  }
+  wop_ec_port_06_players_spawn_zone_15{
+    type:t="Sphere"
+    tm:m=[[-73.7775, 0.0, -67.5048] [0.0, 100.0, 0.0] [67.5048, 0.0, -73.7775] [-8061.27, -0.00976563, -6791.84]]
+    props{
+    }
+  }
+  wop_ec_port_06_players_spawn_zone_16{
+    type:t="Sphere"
+    tm:m=[[-73.7775, 0.0, -67.5048] [0.0, 100.0, 0.0] [67.5048, 0.0, -73.7775] [-8143.2, -0.00976563, -6707.92]]
+    props{
+    }
+  }
+}
+objLayers{
+
+  layer{
+    enabled:b=yes
+  }
+
+  layer{
+    enabled:b=yes
+  }
+}
+wayPoints{
+}

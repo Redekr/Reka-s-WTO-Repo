@@ -1,0 +1,804 @@
+selected_tag:t=""
+bin_dump_file:t=""
+mission_settings{
+
+ player{
+ army:i=1
+ wing:t="player" 
+}
+
+ player_teamB{
+ army:i=2 
+}
+
+ 
+ mission{
+    name:t="WTOFFLINE_NavalSkirmish"
+    chapter:t="offline"
+    difficulty:t="arcade"
+    level:t="levels/port_moresby.bin"
+    type:t="domination"
+    environment:t="Day"
+    weather:t="hazy"
+    locName:t="missions/_N2M;location/port_moresby"
+    locDesc:t="missions/_N2M/desc"
+    scoreLimit:i=15000
+    timeLimit:i=180
+    deathPenaltyMul:r=0.0
+    allowEmptyTeams:b=no
+    country_axis:t="germany"
+    country_allies:t="britain"
+    restoreType:t="attempts"
+    optionalTakeOff:b=no
+    windSpeed:p2=2.0, 8.0
+    windDirectionDeg:p2=220.0, 250.0
+    spawnAtPeriscopeDepth:b=yes
+
+    allowedUnitTypes{
+      isAirplanesAllowed:b=yes
+      isTanksAllowed:b=no
+      isShipsAllowed:b=yes
+      isHelicoptersAllowed:b=no
+    }
+  }
+
+  atmosphere{
+    pressure:r=760.0
+    temperature:r=20.0
+  }
+
+  spectator_points{
+  }
+
+  briefing{
+    place_loc:t=""
+    date_loc:t=""
+    objective_loc:t=""
+    music:t="action_01"
+
+    part{
+      event:t=""
+      minTime:i=0
+
+      slide{
+        map:b=yes
+        minTime:i=4
+        picture:t=""
+        showAirMap:b=no
+      }
+    }
+  }
+}
+imports{
+
+  import_record{
+    file:t="gamedata/missions/cta/ships/enduring_confrontation/port_moresby/at_assaults_template_part.blk"
+    importAreas:b=yes
+    importUnits:b=yes
+    importTriggers:b=yes
+    importMissionObjectives:b=yes
+    importWayPoints:b=yes
+    showAreas:b=yes
+    showUnits:b=yes
+    showTriggers:b=yes
+    showMissionObjectives:b=yes
+    showWayPoints:b=yes
+
+    excludes{
+    }
+  }
+
+  import_record{
+    file:t="gamedata/missions/templates/enduring_confrontation/templates_organizer_with_sea.blk"
+    importAreas:b=yes
+    importUnits:b=yes
+    importTriggers:b=yes
+    importMissionObjectives:b=yes
+    importWayPoints:b=yes
+    showAreas:b=yes
+    showUnits:b=yes
+    showTriggers:b=yes
+    showMissionObjectives:b=yes
+    showWayPoints:b=yes
+
+    excludes{
+    }
+  }
+
+  import_record{
+    file:t="gamedata/missions/cta/ships/enduring_confrontation/port_moresby/bdt_bases_destroy_part.blk"
+    importAreas:b=yes
+    importUnits:b=yes
+    importTriggers:b=yes
+    importMissionObjectives:b=yes
+    importWayPoints:b=yes
+    showAreas:b=yes
+    showUnits:b=yes
+    showTriggers:b=yes
+    showMissionObjectives:b=yes
+    showWayPoints:b=yes
+
+    excludes{
+    }
+  }
+
+  import_record{
+    file:t="gamedata/missions/cta/ships/enduring_confrontation/port_moresby/lpt_lookup_plane_template_part.blk"
+    importAreas:b=yes
+    importUnits:b=yes
+    importTriggers:b=yes
+    importMissionObjectives:b=yes
+    importWayPoints:b=yes
+    showAreas:b=yes
+    showUnits:b=yes
+    showTriggers:b=yes
+    showMissionObjectives:b=yes
+    showWayPoints:b=yes
+
+    excludes{
+    }
+  }
+
+  import_record{
+    file:t="gamedata/missions/cta/ships/enduring_confrontation/port_moresby/bt_bombers_template_part.blk"
+    importAreas:b=yes
+    importUnits:b=yes
+    importTriggers:b=yes
+    importMissionObjectives:b=yes
+    importWayPoints:b=yes
+    showAreas:b=yes
+    showUnits:b=yes
+    showTriggers:b=yes
+    showMissionObjectives:b=yes
+    showWayPoints:b=yes
+
+    excludes{
+    }
+  }
+
+  import_record{
+    file:t="gamedata/missions/cta/ships/enduring_confrontation/port_moresby/ht_hunters_template_part.blk"
+    importAreas:b=yes
+    importUnits:b=yes
+    importTriggers:b=yes
+    importMissionObjectives:b=yes
+    importWayPoints:b=yes
+    showAreas:b=yes
+    showUnits:b=yes
+    showTriggers:b=yes
+    showMissionObjectives:b=yes
+    showWayPoints:b=yes
+
+    excludes{
+    }
+  }
+
+  import_record{
+    file:t="gamedata/missions/templates/enduring_confrontation/bel_base_ec_logic_template.blk"
+    importAreas:b=yes
+    importUnits:b=yes
+    importTriggers:b=yes
+    importMissionObjectives:b=yes
+    importWayPoints:b=yes
+    showAreas:b=yes
+    showUnits:b=yes
+    showTriggers:b=yes
+    showMissionObjectives:b=yes
+    showWayPoints:b=yes
+
+    excludes{
+    }
+  }
+
+  import_record{
+    file:t="gamedata/missions/cta/ships/enduring_confrontation/port_moresby/ft_fields_template_part.blk"
+    importAreas:b=yes
+    importUnits:b=yes
+    importTriggers:b=yes
+    importMissionObjectives:b=yes
+    importWayPoints:b=yes
+    showAreas:b=yes
+    showUnits:b=yes
+    showTriggers:b=yes
+    showMissionObjectives:b=yes
+    showWayPoints:b=yes
+
+    excludes{
+    }
+  }
+
+  import_record{
+    file:t="gamedata/missions/cta/ships/enduring_confrontation/port_moresby/pt_ports_template_part.blk"
+    importAreas:b=yes
+    importUnits:b=yes
+    importTriggers:b=yes
+    importMissionObjectives:b=yes
+    importWayPoints:b=yes
+    showAreas:b=yes
+    showUnits:b=yes
+    showTriggers:b=yes
+    showMissionObjectives:b=yes
+    showWayPoints:b=yes
+
+    excludes{
+    }
+  }
+
+  import_record{
+    file:t="gamedata/missions/cta/ships/enduring_confrontation/port_moresby/scnv_sea_convoys_template_part.blk"
+    importAreas:b=yes
+    importUnits:b=yes
+    importTriggers:b=yes
+    importMissionObjectives:b=yes
+    importWayPoints:b=yes
+    showAreas:b=yes
+    showUnits:b=yes
+    showTriggers:b=yes
+    showMissionObjectives:b=yes
+    showWayPoints:b=yes
+
+    excludes{
+    }
+  }
+
+  import_record{
+    file:t="gamedata/missions/cta/ships/enduring_confrontation/port_moresby/sbt_bombers_template_part.blk"
+    importAreas:b=yes
+    importUnits:b=yes
+    importTriggers:b=yes
+    importMissionObjectives:b=yes
+    importWayPoints:b=yes
+    showAreas:b=yes
+    showUnits:b=yes
+    showTriggers:b=yes
+    showMissionObjectives:b=yes
+    showWayPoints:b=yes
+
+    excludes{
+    }
+  }
+
+  import_record{
+    file:t="gamedata/missions/cta/ships/enduring_confrontation/port_moresby/flt_frontline_template_part.blk"
+    importAreas:b=yes
+    importUnits:b=yes
+    importTriggers:b=yes
+    importMissionObjectives:b=yes
+    importWayPoints:b=yes
+    showAreas:b=yes
+    showUnits:b=yes
+    showTriggers:b=yes
+    showMissionObjectives:b=yes
+    showWayPoints:b=yes
+
+    excludes{
+    }
+  }
+
+  import_record{
+    file:t="gamedata/missions/cta/ships/enduring_confrontation/port_moresby/lbt_landbattles_template_part.blk"
+    importAreas:b=yes
+    importUnits:b=yes
+    importTriggers:b=yes
+    importMissionObjectives:b=yes
+    importWayPoints:b=yes
+    showAreas:b=yes
+    showUnits:b=yes
+    showTriggers:b=yes
+    showMissionObjectives:b=yes
+    showWayPoints:b=yes
+
+    excludes{
+    }
+  }
+
+  import_record{
+    file:t="gamedata/missions/cta/ships/enduring_confrontation/port_moresby/ct_convoys_template_part.blk"
+    importAreas:b=yes
+    importUnits:b=yes
+    importTriggers:b=yes
+    importMissionObjectives:b=yes
+    importWayPoints:b=yes
+    showAreas:b=yes
+    showUnits:b=yes
+    showTriggers:b=yes
+    showMissionObjectives:b=yes
+    showWayPoints:b=yes
+
+    excludes{
+    }
+  }
+
+  import_record{
+    file:t="gamedata/missions/cta/ships/enduring_confrontation/port_moresby/cr_carriers_template_part.blk"
+    importAreas:b=yes
+    importUnits:b=yes
+    importTriggers:b=yes
+    importMissionObjectives:b=yes
+    importWayPoints:b=yes
+    showAreas:b=yes
+    showUnits:b=yes
+    showTriggers:b=yes
+    showMissionObjectives:b=yes
+    showWayPoints:b=yes
+
+    excludes{
+    }
+  }
+}
+triggers{
+
+ isCategory:b=yes
+ is_enabled:b=yes
+ battle_start{
+
+ is_enabled:b=yes
+ props{
+
+  actionsType:t="PERFORM_ONE_BY_ONE"
+  conditionsType:t="ALL"
+  enableAfterComplete:b=no
+ 
+}
+
+ events{
+ periodicEvent{
+ time:r=0.1 
+}
+ 
+}
+
+ conditions{
+  
+}
+
+ actions{
+ unitAttackTarget{
+ object:t="enemy"
+ target:t="player"
+ playerAttracted:b=no 
+}
+
+ unitAttackTarget{
+ object:t="ally"
+ target:t="enemy"
+ playerAttracted:b=no 
+}
+
+ unitMoveTo{
+ object:t="enemy"
+ target:t="battle_center"
+ waypointReachedDist:r=50.0
+ shouldKeepFormation:b=no 
+}
+
+ unitMoveTo{
+ object:t="ally"
+ target:t="battle_center"
+ waypointReachedDist:r=50.0
+ shouldKeepFormation:b=no 
+}
+
+ unitSetProperties{
+ object:t="enemy"
+ object:t="ally"
+ speed:r=8.0
+ lockSpeed:b=no
+ startFullSpeed:b=yes 
+}
+ 
+}
+
+ else_actions{
+
+}
+
+
+}
+
+ victory{
+
+ is_enabled:b=yes
+ props{
+
+  actionsType:t="PERFORM_ONE_BY_ONE"
+  conditionsType:t="ALL"
+  enableAfterComplete:b=no
+ 
+}
+
+ events{
+ periodicEvent{
+ time:r=1.0 
+}
+ 
+}
+
+ conditions{
+ unitWhenStatus{
+ object:t="enemy"
+ object_type:t="isKilled"
+ check_objects:t="all"
+ check_period:r=1.0 
+}
+ 
+}
+
+ actions{
+ missionCompleted{
+ timer:b=no
+ debriefingTimer:i=5 
+}
+ 
+}
+
+ else_actions{
+
+}
+
+
+}
+
+ defeat{
+
+ is_enabled:b=yes
+ props{
+
+  actionsType:t="PERFORM_ONE_BY_ONE"
+  conditionsType:t="ALL"
+  enableAfterComplete:b=no
+ 
+}
+
+ events{
+ periodicEvent{
+ time:r=1.0 
+}
+ 
+}
+
+ conditions{
+ unitWhenStatus{
+ object:t="player"
+ object_type:t="isKilled"
+ check_objects:t="any"
+ check_period:r=1.0 
+}
+ 
+}
+
+ actions{
+ missionFailed{
+ timer:b=no
+ debriefingTimer:i=5 
+}
+ 
+}
+
+ else_actions{
+
+}
+
+
+}
+
+
+  mission_init{
+    is_enabled:b=yes
+    comments:t=""
+
+    props{
+      actionsType:t="PERFORM_ONE_BY_ONE"
+      conditionsType:t="ALL"
+      enableAfterComplete:b=no
+    }
+
+    events{
+
+      initMission{
+      }
+    }
+
+    conditions{
+    }
+
+    actions{
+
+      varSetInt{
+        value:i=900
+        var:t="to_delay_timer"
+      }
+
+      varSetInt{
+        value:i=3
+        var:t="to_max_templates_to_launch"
+      }
+
+      comment{
+        value:t="dostupnost~' shablonov"
+      }
+
+      comment{
+        value:t="vklyuchenie razvedki"
+      }
+
+      comment{
+        value:t="uvelichivaem kolichestvo odnovremenno zapushchennyh shablonov"
+      }
+
+      comment{
+        value:t=""
+      }
+
+      comment{
+        value:t="nastrojki avianoscev"
+      }
+
+      varSetBool{
+        value:b=no
+        var:t="ft_helicopters_pad_exclusive"
+      }
+
+      varSetBool{
+        value:b=yes
+        var:t="lpt_is_launch_alowed"
+      }
+
+      varSetBool{
+        value:b=yes
+        var:t="ft_is_launch_alowed"
+      }
+
+      varSetBool{
+        value:b=yes
+        var:t="bdt_is_launch_alowed"
+      }
+
+      varSetBool{
+        value:b=yes
+        var:t="bt_is_launch_alowed"
+      }
+
+      varSetBool{
+        value:b=yes
+        var:t="cnv_is_launch_alowed"
+      }
+
+      varSetBool{
+        value:b=yes
+        var:t="st_is_launch_alowed"
+      }
+
+      varSetBool{
+        value:b=yes
+        var:t="sbt_is_launch_alowed"
+      }
+
+      varSetBool{
+        value:b=yes
+        var:t="ad_is_launch_alowed"
+      }
+
+      varSetBool{
+        value:b=yes
+        var:t="lbt_is_launch_alowed"
+      }
+
+      varSetBool{
+        value:b=yes
+        var:t="at_is_launch_alowed"
+      }
+
+      varSetBool{
+        value:b=yes
+        var:t="cr_t1_carriers_alowed"
+        var:t="cr_t2_carriers_alowed"
+      }
+
+      varSetBool{
+        value:b=yes
+        var:t="pt_is_launch_alowed"
+      }
+
+      varSetBool{
+        value:b=yes
+        var:t="ft_is_detect_on"
+      }
+
+      varSetBool{
+        value:b=yes
+        var:t="lpt_is_detect_on"
+      }
+
+      varSetBool{
+        value:b=yes
+        var:t="bt_is_detect_on"
+      }
+
+      varSetBool{
+        value:b=yes
+        var:t="sbt_is_detect_on"
+      }
+
+      varSetBool{
+        value:b=yes
+        var:t="at_is_detect_on"
+      }
+
+      varSetBool{
+        value:b=yes
+        var:t="cr_is_detect_on"
+      }
+
+      varSetBool{
+        value:b=yes
+        var:t="cr_detection_quest_is_on"
+        var:t="cr_destroy_quest_is_on"
+      }
+
+      unitPutToSleep{
+        target:t="ft_armada"
+        target:t="bt_armada"
+        target:t="lbt_battles_armada"
+        target:t="sbt_armada"
+        target:t="at_armada"
+        target:t="flt_armada"
+      }
+    }
+
+    else_actions{
+    }
+  }
+}
+mission_objectives{
+
+}
+variables{
+}
+dialogs{
+}
+airfields{
+}
+effects{
+}
+units{
+ ships{
+
+ name:t="player"
+ tm:m=[[1.0,0.0,0.0] [0.0,1.0,0.0] [0.0,0.0,1.0] [662.422,0.5,-7.731]]
+ unit_class:t="us_pt6"
+ objLayer:i=0
+ dontOverrideHeight:b=yes
+ closed_waypoints:b=no
+ weapons:t=""
+ bulletsCount0:i=1000
+ crewSkillK:r=0.5
+ applyAllMods:b=no
+ props{
+
+  army:i=1
+  count:i=1
+  free_distance:r=70.0
+  floating_distance:r=50.0
+  minimum_distance_to_earth:r=20.0
+  altLimit:r=6000.0
+  formation_type:t="rows"
+  formation_div:i=4
+  formation_step:p2=30.0,30.0
+  formation_noise:p2=0.1,0.1
+  attack_type:t="fire_at_will"
+  skill:i=2
+  
+ 
+}
+
+ way{
+
+}
+
+
+}
+
+ships{
+
+ name:t="enemy"
+ tm:m=[[-1.0,0.0,0.0] [0.0,1.0,0.0] [0.0,0.0,-1.0] [919.442,0.5,716.59]]
+ unit_class:t="us_pt6"
+ objLayer:i=0
+ dontOverrideHeight:b=yes
+ closed_waypoints:b=no
+ weapons:t=""
+ bulletsCount0:i=1000
+ crewSkillK:r=0.5
+ applyAllMods:b=no
+ props{
+
+  army:i=2
+  count:i=8
+  free_distance:r=70.0
+  floating_distance:r=50.0
+  minimum_distance_to_earth:r=20.0
+  altLimit:r=6000.0
+  formation_type:t="rows"
+  formation_div:i=4
+  formation_step:p2=30.0,30.0
+  formation_noise:p2=0.1,0.1
+  attack_type:t="fire_at_will"
+  skill:i=2
+  
+ 
+}
+
+ way{
+
+}
+
+
+}
+
+ships{
+
+ name:t="ally"
+ tm:m=[[1.0,0.0,0.0] [0.0,1.0,0.0] [0.0,0.0,1.0] [562.422,0.5,-7.731]]
+ unit_class:t="us_pt6"
+ objLayer:i=0
+ dontOverrideHeight:b=yes
+ closed_waypoints:b=no
+ weapons:t=""
+ bulletsCount0:i=1000
+ crewSkillK:r=0.5
+ applyAllMods:b=no
+ props{
+
+  army:i=1
+  count:i=7
+  free_distance:r=70.0
+  floating_distance:r=50.0
+  minimum_distance_to_earth:r=20.0
+  altLimit:r=6000.0
+  formation_type:t="rows"
+  formation_div:i=4
+  formation_step:p2=30.0,30.0
+  formation_noise:p2=0.1,0.1
+  attack_type:t="fire_at_will"
+  skill:i=2
+  
+ 
+}
+
+ way{
+
+}
+
+
+}
+ 
+}
+areas{
+
+ battle_center{
+
+  type:t="Sphere"
+  tm:m=[[75.0,0.0,0.0] [0.0,75.0,0.0] [0.0,0.0,75.0] [800.0,0.5,350.0]]
+  objLayer:i=0
+  props{
+
+}
+
+ 
+}
+
+
+}
+objLayers{
+
+  layer{
+    enabled:b=yes
+  }
+
+  layer{
+    enabled:b=yes
+  }
+}
+wayPoints{
+}

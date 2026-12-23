@@ -1,0 +1,33 @@
+离线战局控制台 5.2.5-ec0.5-26309（海战无间断 EC + 2.63 贴花修复 + 自定义房间修复）
+
+适用 WOP 0.9.6 / 客户端 2.63.0.9。
+
+【本次 5.2.5-ec0.5-26309 更新】
+- 修复 5.2.5-ec0.4 测试包 `airtickets.nut` 中 `let amount` 重复赋值造成的 Squirrel 编译失败/黑屏；改为 `local amount`，扣票逻辑不变。
+- 修复 5.2.5-ec0.3 测试包 `airtickets.nut` 使用未定义 `max` 导致的 GUI 编译失败/游戏黑屏；票数计算改为累加，扣票逻辑不变。
+- 修复 EC AI 舰船不会向港口航行：首发和第二生命重生都改用原版 `port_way_XX_YY` 海上航线与 `unitSetRoute`，从出生港口沿水路驶向最近敌方控制港口。不会按 `flt_area` 战区格中心导航，避免许多格心位于陆地。
+- 新增 game 补丁 `wop-naval-ec-ship-route-fix-game 0.3.3-26309`，让统一重生载荷白名单支持 `unitSetRoute`；新增 GUI 补丁 `wop-naval-ec-ship-route-fix-gui`。
+- 修复玩家在地图东侧（物理 2 队）出生时计分板和击杀提示颜色反转：队友恢复蓝色、敌人恢复红色。
+- 修复 EC 炸毁敌方机场后对方不掉分/票：按原版 EC 机场中等奖励换算为每次 450 票，由 BaseHit destroyed 事件直接扣对方票；同时去除原生奖励触发器的重复扣分路径。
+- GUI 补丁链现为 23 项，game 补丁链现为 8 项；保留 5.2.4、5.2.3、5.2.2 及之前的全部功能与修复。
+
+【已包含修复】
+- 5.2.4：EC 舰船航线编译修复、首发/重生目标改为最近敌方控制港口。
+- 5.2.3：玩家海战编队可只带固定翼飞机进入普通海战、自定义房间和街机/历史 EC；目标队列和高等级飞机限制修复；自定义房间分数上限修复。
+- 5.2.2：海战“先出舰船、死亡后转飞机”的 AI 槽位重生区域修复（wop-fleet-ai-respawn-fix-gui）；海战出生位按实际 AI 数量和舰艇/快艇合计泊位校验。
+- 5.2.1：海战目标队列共享生成次数（target / maxSpawns，0 = 无限）。
+- EC game 补丁链：`wop-naval-ec-moresby-game 0.3.2-26309`（修复 `unit_spawn_and_route.das` 的 `is_in_area` 重载错误）和 `wop-naval-ec-ship-route-fix-game 0.3.3-26309`（舰船重生支持 `unitSetRoute`）；请勿再使用 0.3.0/0.3.1 旧补丁。
+- 2.63 贴花修复：wop-decal-fix-gui / wop-decal-fix-game 两个 woppatch 已包含在安装器补丁链中（GUI 23 项、game 8 项），升级本版无需额外操作；ZIP 内 decal-fix-2.63/ 也可单独取用。
+- 海战 AI 航空兵、目标队列、舰船先出/飞机优先/仅飞机模式、EC 其他修复均保留。
+
+【验证范围与提示】
+- 本包已通过控制器回归、GUI/game 补丁链合并校验、安装升级/回滚和 EC 专项静态/逻辑测试。
+- 尚未在本机实际启动游戏验证 5.2.5 实机画面；安装后请重点查看日志是否出现：
+  - `WTOFFLINE NavalEC AI initial route ... route=port_way_XX_YY`
+  - `WTOFFLINE NavalEC AI reinforcement route ... route=port_way_XX_YY`
+  - `WTOFFLINE air objective tickets kind=base team=... amount=450 percent=false`
+- 实机确认 AI 舰船沿港口间水域航线驶向敌方港口，以及炸毁敌方机场后敌方票数实际下降。
+- 本版是个人 EC 实验分支，不是 WOP 主线功能版本。
+
+安装：完全退出控制器和游戏后运行本 ZIP 内的新控制器；升级会保留既有配置和存档。
+注意：安装器会把新 GUI/game 补丁加入补丁链，并在游戏根目录保存备份；不要同时运行旧的 restore.cmd 或手动替换归档。若安装后控制器版本更新，请按提示重新适配后再安装。
