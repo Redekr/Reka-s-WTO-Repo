@@ -23,6 +23,7 @@ py -3 wiki/tools/query.py --json wtoffline_ec_capture_control
 | [`index.json`](index.json) | 所有函数条目的机器可读索引（签名、来源、行号、标签、坑点） |
 | [`game-api/wtoffline-functions.md`](game-api/wtoffline-functions.md) | 从当前 WOP `game.vromfs.bin` 提取的 `wtoffline_*` 函数签名 |
 | [`game-api/is_in_area.md`](game-api/is_in_area.md) | 原生 `is_in_area` 重载与当前构建的正确调用 |
+| [`game-api/hud-markers.md`](game-api/hud-markers.md) | HUD 昵称/机型标记的模式与单位类型差异 |
 | [`patchloader/wop_patch.md`](patchloader/wop_patch.md) | `wop_patch.py` 公开/私有函数 API |
 | [`patchloader/wop_profile.md`](patchloader/wop_profile.md) | `wop_profile.py` 函数 API |
 | [`PITFALLS.md`](PITFALLS.md) | 已确认的调用、重载、版本和补丁坑点 |

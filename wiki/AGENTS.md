@@ -16,6 +16,8 @@ py -3 wiki/tools/query.py --json <keyword>
 
 Read `wiki/PITFALLS.md` for known traps. For native APIs, verify overloads against the actual WOP build; do not infer from the function name.
 
+HUD marker display rules are documented in `wiki/game-api/hud-markers.md`; the nickname and vehicle/role fields are not merged into one label.
+
 To inspect a recent game failure, decode the newest log:
 
 ```powershell

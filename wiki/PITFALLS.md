@@ -93,3 +93,7 @@ wop_patch.setup_vromfs(Path(wop_root))
 ## 8. 原生函数不要按名字猜重载
 
 同一个原生函数在不同构建可能只有部分重载。以编译器输出为准，参考 `is_in_area`。优先使用现有代码里已经出现过的参数类型组合；`.xz`、`float2`、`float3` 和 `string` 不能互换。
+
+## 9. HUD 标记的昵称和机型不是同一个字段
+
+空战街机、海战水面舰艇和 HUD 的潜航/飞机标记会分别显示昵称或机型；原因在 WOP 的 `scripts/offline/aidirector.nut`、`botidentity.nut` 以及原生 HUD 的单位类型标记路径，不是控制器里某个 HUD 开关。详见 [`game-api/hud-markers.md`](game-api/hud-markers.md)。
