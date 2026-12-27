@@ -24,6 +24,7 @@ py -3 wiki/tools/query.py --json wtoffline_ec_capture_control
 | [`game-api/wtoffline-functions.md`](game-api/wtoffline-functions.md) | 从当前 WOP `game.vromfs.bin` 提取的 `wtoffline_*` 函数签名 |
 | [`game-api/is_in_area.md`](game-api/is_in_area.md) | 原生 `is_in_area` 重载与当前构建的正确调用 |
 | [`game-api/hud-markers.md`](game-api/hud-markers.md) | HUD 昵称/机型标记的模式与单位类型差异 |
+| [`game-api/target-locking.md`](game-api/target-locking.md) | 目标 HUD 指示、原生目标选择与 `unitSetProperties` / mission action / 地图 API 的实测记录 |
 | [`patchloader/wop_patch.md`](patchloader/wop_patch.md) | `wop_patch.py` 公开/私有函数 API |
 | [`patchloader/wop_profile.md`](patchloader/wop_profile.md) | `wop_profile.py` 函数 API |
 | [`PITFALLS.md`](PITFALLS.md) | 已确认的调用、重载、版本和补丁坑点 |
@@ -55,11 +56,13 @@ if !is_in_area(evt.areaId, footprint)
 
 完整历史见 [`game-api/is_in_area.md`](game-api/is_in_area.md) 和 [`PITFALLS.md`](PITFALLS.md)。
 
+另有一个相关但独立的坑：`unitSetIndication` 只画 HUD 标记，不保证目标能被原生 Lock Target 选中；还需要 `unitSetProperties` 的目标属性（测试中为 `forceVisibleOnMap` + `forceLockTarget`）。同组 clone 重叠时还会标记到错误成员。详见 [`game-api/target-locking.md`](game-api/target-locking.md) 和 `PITFALLS.md` 第 10–12 节。
+
 ## 数据快照
 
 - 游戏版本：WOP 0.9.6 / client 2.63.0.9
 - WOP game 归档来源：`client/game.vromfs.bin`（0.3.2 game 补丁快照）
 - WOP-PatchLoader：`3.0.0-26309`
-- 当前索引：141 个 `wtoffline_*` 游戏函数、84 个 PatchLoader 函数、1 个手工维护的原生条目。
+- 当前索引：141 个 `wtoffline_*` 游戏函数、84 个 PatchLoader 函数、9 个手工维护的原生条目（共 234 条）。
 
 重新生成方式见 [`SOURCES.md`](SOURCES.md)。

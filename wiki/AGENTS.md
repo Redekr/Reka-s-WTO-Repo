@@ -18,6 +18,8 @@ Read `wiki/PITFALLS.md` for known traps. For native APIs, verify overloads again
 
 HUD marker display rules are documented in `wiki/game-api/hud-markers.md`; the nickname and vehicle/role fields are not merged into one label.
 
+Target indication vs native Lock Target behavior, the mission-action target flags (`forceVisibleOnMap` / `forceLockTarget`), and the clone-group/`setNewTarget` diagnostics are documented in `wiki/game-api/target-locking.md`. Do not treat `unitSetIndication` alone as making a hidden ground target lockable.
+
 To inspect a recent game failure, decode the newest log:
 
 ```powershell

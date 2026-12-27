@@ -1,10 +1,10 @@
 {
   "schema": "wop-wiki-index/1",
   "sourceVersion": "WOP 0.9.6 / client 2.63.0.9",
-  "generatedAt": "2026-12-23T00:03:31Z",
+  "generatedAt": "2026-12-27T21:59:05Z",
   "counts": {
     "game": 141,
-    "native": 1,
+    "native": 9,
     "patchloader": 84
   },
   "entries": [
@@ -2409,6 +2409,110 @@
       ]
     },
     {
+      "name": "call_mission_action",
+      "kind": "native",
+      "signature": "call_mission_action(actionName: string, data: DataBlock)",
+      "source": "engine builtin (Mission); examples in game/es/offline_air_spotting.das and game/es/unit_spawn_and_route.das",
+      "line": null,
+      "visibility": "public",
+      "summary": "Invokes an engine mission action by name; requires `require Mission` in daScript.",
+      "pitfalls": [
+        "Missing `require Mission` produces a later compile error such as `no matching functions ... call_mission_action(string const, DagorDataBlock::DataBlock -const)`.",
+        "In the tested build, Squirrel had no callable call_mission_action entry (mission action probe: missionAction=missing); put runtime calls in daScript.",
+        "Parameters are action-specific DataBlock fields and are not validated at compile time."
+      ],
+      "tags": [
+        "native",
+        "das",
+        "mission",
+        "action",
+        "mission-action"
+      ]
+    },
+    {
+      "name": "getPlayerTargetPos",
+      "kind": "native",
+      "signature": "getPlayerTargetPos() -> Point2",
+      "source": "engine guiTacticalMap module (Squirrel native closure)",
+      "line": null,
+      "visibility": "public",
+      "summary": "Returns the player's current target position in tactical-map (Point2) coordinates.",
+      "pitfalls": [
+        "It is not the same thing as the point-of-interest position; test isPointOfInterestSet/isPointSettingMode before treating it as a selected map point.",
+        "In 2.63.0.32 EC tests, ordinary left-click map pings did not set a POI; POI required the actual point-setting flow.",
+        "Use mapPosToWorldPos to convert; getPlayerWorldPos/getPlayerMapPos need two arguments and are not zero-argument replacements."
+      ],
+      "tags": [
+        "native",
+        "gui",
+        "map",
+        "point2",
+        "target",
+        "squirrel"
+      ]
+    },
+    {
+      "name": "get_selectedTarget",
+      "kind": "native",
+      "signature": "get_selectedTarget(unit: Unit?) -> Unit?",
+      "source": "engine DAS binding; wrapped by get_unit_target in gamecommon/utils/utils_common.das",
+      "line": null,
+      "visibility": "public",
+      "summary": "Reads the engine-selected target for a unit; a read-only probe, not a lock setter.",
+      "pitfalls": [
+        "No direct DAS setter named playerLockTarget/forceLockTarget was found in the tested build; forceLockTarget is a unitSetProperties field.",
+        "Radar switch_to_target/radar_switch_to_target is a radar target-switching path, not a general player-lock setter."
+      ],
+      "tags": [
+        "native",
+        "das",
+        "target",
+        "selected",
+        "readonly"
+      ]
+    },
+    {
+      "name": "isPointOfInterestSet",
+      "kind": "native",
+      "signature": "isPointOfInterestSet() -> bool",
+      "source": "engine guiTacticalMap module (Squirrel native closure)",
+      "line": null,
+      "visibility": "public",
+      "summary": "Returns whether a map point of interest is currently set.",
+      "pitfalls": [
+        "In 2.63.0.32 EC tests, ordinary left-click map pings did not set a POI; activate the real point-setting flow first.",
+        "Do not infer POI state from getPlayerTargetPos() being non-null."
+      ],
+      "tags": [
+        "native",
+        "gui",
+        "map",
+        "poi",
+        "squirrel"
+      ]
+    },
+    {
+      "name": "isPointSettingMode",
+      "kind": "native",
+      "signature": "isPointSettingMode() -> bool",
+      "source": "engine guiTacticalMap module (Squirrel native closure)",
+      "line": null,
+      "visibility": "public",
+      "summary": "Returns whether the tactical map is currently waiting for a point-of-interest click.",
+      "pitfalls": [
+        "This is the input mode, not the already-set POI state; check isPointOfInterestSet for the set state.",
+        "In 2.63.0.32 EC tests, a custom tactical-ping click was not a POI click."
+      ],
+      "tags": [
+        "native",
+        "gui",
+        "map",
+        "poi",
+        "input",
+        "squirrel"
+      ]
+    },
+    {
       "name": "is_in_area",
       "kind": "native",
       "signature": "is_in_area(areaId: int, point: float2) -> bool",
@@ -2427,6 +2531,73 @@
         "overload",
         "pitfall",
         "spawn"
+      ]
+    },
+    {
+      "name": "mapPosToWorldPos",
+      "kind": "native",
+      "signature": "mapPosToWorldPos(pos: Point2) -> Point3",
+      "source": "engine guiTacticalMap module (Squirrel native closure)",
+      "line": null,
+      "visibility": "public",
+      "summary": "Converts tactical-map Point2 coordinates into world Point3 coordinates.",
+      "pitfalls": [
+        "The input is a map-space Point2, not a world-space Point3.",
+        "The returned Point3 is not a selected unit; pair it with your own map-click/target-matching logic.",
+        "getPlayerTargetPos() returns Point2 but is not guaranteed to be the POI; verify the source of the coordinates."
+      ],
+      "tags": [
+        "native",
+        "gui",
+        "map",
+        "point2",
+        "point3",
+        "squirrel"
+      ]
+    },
+    {
+      "name": "unitSetIndication",
+      "kind": "native",
+      "signature": "call_mission_action(\"unitSetIndication\", data: DataBlock)",
+      "source": "engine mission action; examples in game/es/offline_air_spotting.das and game/es/unit_spawn_and_route.das",
+      "line": null,
+      "visibility": "public",
+      "summary": "Sets or clears a HUD/map indication for an actor; it does not by itself add the target to the native target list.",
+      "pitfalls": [
+        "Observed DataBlock fields: target (actor missionName), set, ignoreLineOfSight, indicatorNotVisibleOpacity, expireDuration (seconds), blinksCount.",
+        "In a 2.63.0.32 naval EC test, unitSetIndication-only markers on port bunkers and convoy vehicles did not make them appear in native setNewTarget; airfield AAA/SPAA could be selected independently.",
+        "The target is an actor mission name, not an EID/UID."
+      ],
+      "tags": [
+        "native",
+        "mission",
+        "hud",
+        "indication",
+        "target",
+        "lock"
+      ]
+    },
+    {
+      "name": "unitSetProperties",
+      "kind": "native",
+      "signature": "call_mission_action(\"unitSetProperties\", data: DataBlock)",
+      "source": "engine mission action; stock target examples in gamedata/missions/training and pve_missions (2.63.0.32 mission data)",
+      "line": null,
+      "visibility": "public",
+      "summary": "Sets unit properties by actor; stock missions use forceVisibleOnMap/forceLockTarget on targets and detectableFromCameraPos on PvE tank squads.",
+      "pitfalls": [
+        "Use the `object` field for the actor missionName; unitSetIndication uses `target` instead.",
+        "The forceVisibleOnMap + forceLockTarget combination was followed by native ground target selection in the tested build, but the two fields were not isolated. detectableFromCameraPos effect on ship HUD/target lock was not yet verified.",
+        "Fields are not compile-time validated. checkVisibilityTarget, calmDetection and targetAir/targetGnd serve different mission/AI purposes; do not treat targetAir/targetGnd as player lockability."
+      ],
+      "tags": [
+        "native",
+        "mission",
+        "properties",
+        "forceLockTarget",
+        "forceVisibleOnMap",
+        "target",
+        "lock"
       ]
     },
     {

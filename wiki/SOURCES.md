@@ -7,7 +7,13 @@
 - Game archive snapshot: `client/game.vromfs.bin` with the 0.3.2 EC game patch
 - WOP game functions: 141 `wtoffline_*` definitions from that archive
 - PatchLoader functions: 84 functions parsed from `wop_patch.py` and `wop_profile.py`
-- Native entries: maintained manually. Currently `is_in_area`.
+- Native entries: maintained manually. Currently `is_in_area`, `call_mission_action`, `unitSetIndication`, `unitSetProperties`, `get_selectedTarget`, `getPlayerTargetPos`, `isPointOfInterestSet`, `isPointSettingMode`, and `mapPosToWorldPos`.
+
+The target-indication, Lock Target, and mission-action notes in
+`wiki/game-api/target-locking.md` were observed in OpenWT 1.0.1 / War Thunder
+2.63.0.32 tests while the automatic function snapshot above uses WOP
+0.9.6 / 2.63.0.9. Revalidate those fields and bindings against the target
+build before copying the calls.
 
 The game archive itself is not committed here. Only signatures, source member paths, line numbers, tags and curated pitfalls are stored.
 

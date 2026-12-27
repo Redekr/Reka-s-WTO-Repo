@@ -97,3 +97,48 @@ wop_patch.setup_vromfs(Path(wop_root))
 ## 9. HUD 标记的昵称和机型不是同一个字段
 
 空战街机、海战水面舰艇和 HUD 的潜航/飞机标记会分别显示昵称或机型；原因在 WOP 的 `scripts/offline/aidirector.nut`、`botidentity.nut` 以及原生 HUD 的单位类型标记路径，不是控制器里某个 HUD 开关。详见 [`game-api/hud-markers.md`](game-api/hud-markers.md)。
+
+## 10. `unitSetIndication` 只画标记，不等于可锁定
+
+以下行为已在 OpenWT 1.0.1 / War Thunder 2.63.0.32 的海战 EC 测试中确认；2.63.0.9 快照使用前请重新验证：
+
+- 在测试中，`unitSetIndication` 的 `ignoreLineOfSight=true` 只带来 HUD/地图标记显示效果；它没有把目标加入舰艇的原生目标选择器。
+- 只增加 HUD 标记时，测试中的港口工事和车队仍未进入引擎的 `setNewTarget`；同一局里机场防空单位（`exp_aaa` / `exp_SPAA`）却可以被选中，其中一个甚至在标记之前就被选中。
+- 测试中先用 `unitSetProperties` 同时设置 `forceVisibleOnMap=true` 和 `forceLockTarget=true`，之后岸防炮和地面车辆才进入 `setNewTarget`。这两个字段没有被分别隔离验证，不要假定只有其中一个生效。
+- 验证地面锁定必须使用原先不可选的工事/坦克；不要只用机场高炮或 SPAA 作对照。
+
+完整字段和用法见 [`game-api/target-locking.md`](game-api/target-locking.md)。
+
+## 11. 同组 clone 重叠时不能只标记最近一个
+
+海战 EC 中 `lbt_battle_t2_art_01_clone_*` 和 `lbt_battle_t2_bunker_01_clone_*` 等单位可以共享同一坐标。测试中只标记离地图点击最近的 clone 时：
+
+- 标记落在 `art_01_clone_2/clone_5/clone_6` 等成员上；
+- 引擎 `setNewTarget` 却选中了同组的 `clone_9`（uid 373）或 bunker `clone_4`（uid 378）；
+- HUD 上看起来没有目标提示，但目标选择器实际已选中另一个 clone。
+
+若目标命名包含 `_clone_<n>`，应去掉 clone 后缀得到组前缀，并给同组所有存活敌方目标加标记/属性。该规则依赖任务命名约定，不是引擎强制的通用 clone 分组。
+
+## 12. 地面目标锁定不要只看 `fcsState.IsTargetSelected`
+
+- `reactivegui/fcsstate.nut` 的值是 `Watched` / `ScriptValueObservable`，读取时使用 `.get()`；直接把对象写入日志只会得到 `Observable (...)`。
+- 测试中船/飞机的选中会让 `IsTargetSelected` 为 true；地面单位进入 `setNewTarget` 后它仍可能是 false。同时 `TargetType`/`TargetDistance` 也可能为空/0，即使 `IsTargetDataAvailable=true`。
+- 验证地面锁定更可靠的证据是引擎日志的 `setNewTarget targetId uid:<uid>`、该 uid 对应的单位（用 `create_unit_entity` / `[UNIT ECS] begin unit creation` 映射）以及原生目标框。
+- 不要在没有隔离验证的情况下把 `forceLockTarget` 理解为“每目标永久可锁”；测试中多个标记同时存在时只有最新标记可锁的现象尚未解释。
+
+## 13. 地图 `Target pointing` 与普通左键不是同一个事件
+
+已在 2.63.0.32 的 OpenWT 海战 EC 测试中确认：
+
+- `guiTacticalMap.getPlayerTargetPos()` 返回 `Point2`，但测试中即使没有 POI 也可能非 null，并随指针/目标位置变化；不要把它直接当作“玩家点击的点”。
+- `isPointOfInterestSet()` 只有在真正的 POI 设置流程后才为 true；OpenWT 海战 EC 的普通地图左键会被战术 ping 消费，POI 保持 false。使用 Point-of-Interest 时要真正进入设置模式。
+- `mapPosToWorldPos(Point2)` 可把地图坐标转成 `Point3`。
+- `getPlayerWorldPos` / `getPlayerMapPos` 是两参数原生闭包；无参调用会报参数数量错误，不要按零参函数使用。
+
+## 14. Squirrel/daScript 诊断小坑
+
+- 测试构建的 Squirrel 字符串没有 `.find()`，用 `.indexof()`。
+- `call_mission_action` 是 daScript 入口；测试构建的 Squirrel 全局/已加载模块里没有它，运行时调用应放在 daScript 中。缺少 `require Mission` 会导致 daScript 编译失败。
+- 诊断模块可能在多个 Squirrel 环境加载。用共享根表标记阻止后续实例注册计时器，曾让任务环境探针没有启动；防重复前先确认实际运行实例。
+- `as_gm(unit) != null` 不能单独作为“陆地单位”判断；测试中的粗略目标筛选仍包含了水面舰艇。需要陆地目标时加显式类名/组过滤。
+- 在 EC 的物理队伍轮换中玩家不一定是 team 1；目标敌我关系应使用当前控制单位的 `army` 或事件里的队伍，不要硬编码 1/2。

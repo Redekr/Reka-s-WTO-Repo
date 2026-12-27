@@ -9,6 +9,7 @@
 - [已知坑点](wiki/PITFALLS.md)
 - [.clog 解码工具](wiki/CLOG.md)
 - [WOP 游戏函数](wiki/game-api/wtoffline-functions.md)
+- [目标指示与原生锁定](wiki/game-api/target-locking.md)
 - [PatchLoader API](wiki/patchloader/README.md)
 - [数据来源与重建](wiki/SOURCES.md)
 
