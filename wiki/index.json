@@ -1,10 +1,10 @@
 {
   "schema": "wop-wiki-index/1",
   "sourceVersion": "WOP 0.9.6 / client 2.63.0.9",
-  "generatedAt": "2026-12-27T21:59:05Z",
+  "generatedAt": "2026-12-27T23:06:51Z",
   "counts": {
     "game": 141,
-    "native": 9,
+    "native": 10,
     "patchloader": 84
   },
   "entries": [
@@ -2460,7 +2460,7 @@
       "visibility": "public",
       "summary": "Reads the engine-selected target for a unit; a read-only probe, not a lock setter.",
       "pitfalls": [
-        "No direct DAS setter named playerLockTarget/forceLockTarget was found in the tested build; forceLockTarget is a unitSetProperties field.",
+        "No direct DAS setter named playerLockTarget/forceLockTarget was found; playerLockTarget is a mission action invoked via call_mission_action, while forceLockTarget is a unitSetProperties field.",
         "Radar switch_to_target/radar_switch_to_target is a radar target-switching path, not a general player-lock setter."
       ],
       "tags": [
@@ -2556,6 +2556,29 @@
       ]
     },
     {
+      "name": "playerLockTarget",
+      "kind": "native",
+      "signature": "call_mission_action(\"playerLockTarget\", data: DataBlock)",
+      "source": "engine mission action; stock examples in tutorial_tank_basics_arcade.blk, aircraft_aam_sarh.blk and aircraft_atgm_mclos_tft.blk (2.63.0.32 mission data)",
+      "line": null,
+      "visibility": "public",
+      "summary": "Locks the player's current target onto the unit named by the DataBlock `target` field; it is a separate action from the unitSetProperties forceLockTarget flag.",
+      "pitfalls": [
+        "The only stock schema field is `target` (unit mission name).",
+        "It directly changes the player's current target. Do not call it every frame or use it as a substitute for making a unit targetable.",
+        "Tutorial use includes playerLockTarget on `@player`, target_air01, target_tank01..05 and ai_enemy_bombers_01; it works for tutorial/offline mission objects. Runtime use in dynamically spawned EC units was being tested in 0.6.10.",
+        "The engine also contains an internal `__playerLockTarget` action used by aircraft_atgm_mclos_tft; do not assume the underscore-prefixed variant is stable."
+      ],
+      "tags": [
+        "native",
+        "mission",
+        "player",
+        "target",
+        "lock",
+        "action"
+      ]
+    },
+    {
       "name": "unitSetIndication",
       "kind": "native",
       "signature": "call_mission_action(\"unitSetIndication\", data: DataBlock)",
@@ -2584,10 +2607,11 @@
       "source": "engine mission action; stock target examples in gamedata/missions/training and pve_missions (2.63.0.32 mission data)",
       "line": null,
       "visibility": "public",
-      "summary": "Sets unit properties by actor; stock missions use forceVisibleOnMap/forceLockTarget on targets and detectableFromCameraPos on PvE tank squads.",
+      "summary": "Sets unit properties by actor; stock missions use forceVisibleOnMap/forceLockTarget on training targets and detectableFromCameraPos on PvE tank squads. forceLockTarget is documented by the CDK as a forced target flag, not a plain lockability flag.",
       "pitfalls": [
         "Use the `object` field for the actor missionName; unitSetIndication uses `target` instead.",
-        "The forceVisibleOnMap + forceLockTarget combination was followed by native ground target selection in the tested build, but the two fields were not isolated. detectableFromCameraPos effect on ship HUD/target lock was not yet verified.",
+        "CDK unitSetProperties.scheme.nut tooltip for forceLockTarget: \"force unit to be targeted for every player in game\". In a 2026-12 naval EC test, setting it on several pinged units made subsequent setNewTarget choose only the newest pinged target; 0.6.10 removed it for an A/B test.",
+        "The forceVisibleOnMap + forceLockTarget combination was followed by native ground target selection, but the two fields were not isolated. CDK schema defaults detectableFromCameraPos to true, so explicitly setting it true may have no effect.",
         "Fields are not compile-time validated. checkVisibilityTarget, calmDetection and targetAir/targetGnd serve different mission/AI purposes; do not treat targetAir/targetGnd as player lockability."
       ],
       "tags": [

@@ -105,6 +105,7 @@ wop_patch.setup_vromfs(Path(wop_root))
 - 在测试中，`unitSetIndication` 的 `ignoreLineOfSight=true` 只带来 HUD/地图标记显示效果；它没有把目标加入舰艇的原生目标选择器。
 - 只增加 HUD 标记时，测试中的港口工事和车队仍未进入引擎的 `setNewTarget`；同一局里机场防空单位（`exp_aaa` / `exp_SPAA`）却可以被选中，其中一个甚至在标记之前就被选中。
 - 测试中先用 `unitSetProperties` 同时设置 `forceVisibleOnMap=true` 和 `forceLockTarget=true`，之后岸防炮和地面车辆才进入 `setNewTarget`。这两个字段没有被分别隔离验证，不要假定只有其中一个生效。
+- 后来查到 CDK `unitSetProperties.scheme.nut` 对 `forceLockTarget` 的说明是 `force unit to be targeted for every player in game`。它是强制目标选择，不是普通的目标可锁定标记；测试中给多个 ping 目标设置后，后续 `setNewTarget` 只选中最新的目标。0.6.10 已移除它，正在验证地面目标是否仍能被 Lock Target。
 - 验证地面锁定必须使用原先不可选的工事/坦克；不要只用机场高炮或 SPAA 作对照。
 
 完整字段和用法见 [`game-api/target-locking.md`](game-api/target-locking.md)。
@@ -117,14 +118,14 @@ wop_patch.setup_vromfs(Path(wop_root))
 - 引擎 `setNewTarget` 却选中了同组的 `clone_9`（uid 373）或 bunker `clone_4`（uid 378）；
 - HUD 上看起来没有目标提示，但目标选择器实际已选中另一个 clone。
 
-若目标命名包含 `_clone_<n>`，应去掉 clone 后缀得到组前缀，并给同组所有存活敌方目标加标记/属性。该规则依赖任务命名约定，不是引擎强制的通用 clone 分组。
+若目标命名包含 `_clone_<n>`，应去掉 clone 后缀得到组前缀，并给同组所有存活敌方目标加标记/属性。该规则依赖任务命名约定，不是引擎强制的通用 clone 分组。0.6.9 已实现该组标记逻辑，但尚未实机确认；不要把“同组全部标记”当成已经验证过的修复。
 
 ## 12. 地面目标锁定不要只看 `fcsState.IsTargetSelected`
 
 - `reactivegui/fcsstate.nut` 的值是 `Watched` / `ScriptValueObservable`，读取时使用 `.get()`；直接把对象写入日志只会得到 `Observable (...)`。
 - 测试中船/飞机的选中会让 `IsTargetSelected` 为 true；地面单位进入 `setNewTarget` 后它仍可能是 false。同时 `TargetType`/`TargetDistance` 也可能为空/0，即使 `IsTargetDataAvailable=true`。
 - 验证地面锁定更可靠的证据是引擎日志的 `setNewTarget targetId uid:<uid>`、该 uid 对应的单位（用 `create_unit_entity` / `[UNIT ECS] begin unit creation` 映射）以及原生目标框。
-- 不要在没有隔离验证的情况下把 `forceLockTarget` 理解为“每目标永久可锁”；测试中多个标记同时存在时只有最新标记可锁的现象尚未解释。
+- 不要在没有隔离验证的情况下把 `forceLockTarget` 理解为“每目标永久可锁”；CDK 的 tooltip 表明它是强制目标选择，多个 ping 目标只会让引擎选择最新那个。移除该字段后的行为仍待 0.6.10 实测。
 
 ## 13. 地图 `Target pointing` 与普通左键不是同一个事件
 
@@ -142,3 +143,22 @@ wop_patch.setup_vromfs(Path(wop_root))
 - 诊断模块可能在多个 Squirrel 环境加载。用共享根表标记阻止后续实例注册计时器，曾让任务环境探针没有启动；防重复前先确认实际运行实例。
 - `as_gm(unit) != null` 不能单独作为“陆地单位”判断；测试中的粗略目标筛选仍包含了水面舰艇。需要陆地目标时加显式类名/组过滤。
 - 在 EC 的物理队伍轮换中玩家不一定是 team 1；目标敌我关系应使用当前控制单位的 `army` 或事件里的队伍，不要硬编码 1/2。
+
+## 15. 切换受控单位会清除原生锁定；恢复要用 `playerLockTarget`
+
+海战 EC 中从舰艇切到水上飞机再切回舰艇时，日志会清除目标选择：有时出现 `setNewTarget targetId uid:-1`，有时只表现为 `fcsState.IsTargetSelected=false`，需要重新按 Lock Target。这是引擎切换受控单位的原生行为，不是 `forceLockTarget` 造成的。
+
+原版教程中存在独立的 mission action `playerLockTarget`，DataBlock 只有 `target`（unit mission name）字段，用来直接指定玩家当前目标（例如 `tutorial_tank_basics_arcade.blk` 和 `aircraft_aam_sarh.blk`）。0.6.10 尝试在回到同一艘舰艇后延迟 0.25 秒调用它，以恢复切换前的目标：
+
+```das
+using() <| $(var blk : DataBlock)
+  add(blk, "target", savedTargetName)
+  call_mission_action("playerLockTarget", blk)
+```
+
+需要注意：
+
+- `playerLockTarget` 不是 `get_selectedTarget` 的 DAS 函数重载，而是通过 `call_mission_action` 调用的 action；
+- `get_selectedTarget` 对玩家舰艇是否返回 HUD 当前锁定目标尚未验证；
+- 该恢复方案只会在回到舰艇后恢复目标，不会在上水上飞机期间保持舰艇锁定；
+- 恢复实验尚未实机验证，日志关键字为 `OpenWT SHIP_LOCK hero/away/return/restore/lost`。

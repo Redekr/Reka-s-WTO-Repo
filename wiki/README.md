@@ -63,6 +63,6 @@ if !is_in_area(evt.areaId, footprint)
 - 游戏版本：WOP 0.9.6 / client 2.63.0.9
 - WOP game 归档来源：`client/game.vromfs.bin`（0.3.2 game 补丁快照）
 - WOP-PatchLoader：`3.0.0-26309`
-- 当前索引：141 个 `wtoffline_*` 游戏函数、84 个 PatchLoader 函数、9 个手工维护的原生条目（共 234 条）。
+- 当前索引：141 个 `wtoffline_*` 游戏函数、84 个 PatchLoader 函数、10 个手工维护的原生条目（共 235 条）。
 
 重新生成方式见 [`SOURCES.md`](SOURCES.md)。
